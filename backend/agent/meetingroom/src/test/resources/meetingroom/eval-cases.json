@@ -1,0 +1,331 @@
+[
+  {
+    "id": "q-preferred-hit",
+    "utterance": "明天下午 2 点到 3 点有能坐 6 个人的会议室吗？2 点没有就查 3 点到 4 点。",
+    "tool": "query_meeting_rooms",
+    "rooms": [
+      {"id": "room-302", "roomNumber": "302", "capacity": 8, "active": true},
+      {"id": "room-201", "roomNumber": "201", "capacity": 6, "active": true}
+    ],
+    "setupBookings": [],
+    "input": {"minAttendees": 6, "slots": [
+      {"date": "2026-12-17", "startTime": "14:00", "endTime": "15:00"},
+      {"date": "2026-12-17", "startTime": "15:00", "endTime": "16:00"}
+    ]},
+    "expectedStatus": "FOUND",
+    "expectedAttempts": 1
+  },
+  {
+    "id": "q-fallback-302",
+    "utterance": "明天下午 2 点到 3 点有能坐 6 个人的会议室吗？2 点没有就查 3 点到 4 点。",
+    "tool": "query_meeting_rooms",
+    "rooms": [{"id": "room-302", "roomNumber": "302", "capacity": 8, "active": true}],
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "status": "ACTIVE"}
+    ],
+    "input": {"minAttendees": 6, "slots": [
+      {"date": "2026-12-17", "startTime": "14:00", "endTime": "15:00"},
+      {"date": "2026-12-17", "startTime": "15:00", "endTime": "16:00"}
+    ]},
+    "expectedStatus": "FOUND",
+    "expectedAttempts": 2,
+    "expectedRoomNumbers": ["302"]
+  },
+  {
+    "id": "q-all-empty",
+    "utterance": "明天下午 2 点到 3 点有 6 人的房间吗？没有就看 3 点到 4 点。",
+    "tool": "query_meeting_rooms",
+    "rooms": [{"id": "room-302", "roomNumber": "302", "capacity": 8, "active": true}],
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "status": "ACTIVE"},
+      {"id": "booking-2", "userId": "u2", "roomId": "room-302", "date": "2026-12-17", "startTime": "15:00", "endTime": "16:00", "attendees": 6, "status": "ACTIVE"}
+    ],
+    "input": {"minAttendees": 6, "slots": [
+      {"date": "2026-12-17", "startTime": "14:00", "endTime": "15:00"},
+      {"date": "2026-12-17", "startTime": "15:00", "endTime": "16:00"}
+    ]},
+    "expectedStatus": "EMPTY",
+    "expectedAttempts": 2
+  },
+  {
+    "id": "q-no-fallback",
+    "utterance": "明天下午 2 点到 3 点有 6 人的房间吗？",
+    "tool": "query_meeting_rooms",
+    "rooms": [{"id": "room-302", "roomNumber": "302", "capacity": 8, "active": true}],
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "status": "ACTIVE"}
+    ],
+    "input": {"minAttendees": 6, "slots": [
+      {"date": "2026-12-17", "startTime": "14:00", "endTime": "15:00"}
+    ]},
+    "expectedStatus": "EMPTY",
+    "expectedAttempts": 1
+  },
+  {
+    "id": "q-capacity-filter",
+    "utterance": "明天下午 2 点到 3 点找至少 8 人的房间。",
+    "tool": "query_meeting_rooms",
+    "rooms": [
+      {"id": "room-101", "roomNumber": "101", "capacity": 4, "active": true},
+      {"id": "room-201", "roomNumber": "201", "capacity": 6, "active": true},
+      {"id": "room-302", "roomNumber": "302", "capacity": 8, "active": true}
+    ],
+    "setupBookings": [],
+    "input": {"minAttendees": 8, "slots": [
+      {"date": "2026-12-17", "startTime": "14:00", "endTime": "15:00"}
+    ]},
+    "expectedStatus": "FOUND",
+    "expectedAttempts": 1,
+    "expectedRoomNumbers": ["302"]
+  },
+  {
+    "id": "q-sort-by-capacity-then-room-number",
+    "utterance": "明天下午 2 点到 3 点找至少 8 人的房间。",
+    "tool": "query_meeting_rooms",
+    "rooms": [
+      {"id": "room-302", "roomNumber": "302", "capacity": 8, "active": true},
+      {"id": "room-202", "roomNumber": "202", "capacity": 8, "active": true},
+      {"id": "room-201", "roomNumber": "201", "capacity": 6, "active": true}
+    ],
+    "setupBookings": [],
+    "input": {"minAttendees": 8, "slots": [
+      {"date": "2026-12-17", "startTime": "14:00", "endTime": "15:00"}
+    ]},
+    "expectedStatus": "FOUND",
+    "expectedAttempts": 1,
+    "expectedRoomNumbers": ["202", "302"]
+  },
+  {
+    "id": "q-adjacent-slot",
+    "utterance": "明天下午 3 点到 4 点，302 会议室有吗？",
+    "tool": "query_meeting_rooms",
+    "rooms": [{"id": "room-302", "roomNumber": "302", "capacity": 8, "active": true}],
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "status": "ACTIVE"}
+    ],
+    "input": {"minAttendees": 6, "slots": [
+      {"date": "2026-12-17", "startTime": "15:00", "endTime": "16:00"}
+    ]},
+    "expectedStatus": "FOUND",
+    "expectedAttempts": 1
+  },
+  {
+    "id": "q-partial-overlap",
+    "utterance": "明天下午 2 点到 3 点查 302 会议室。",
+    "tool": "query_meeting_rooms",
+    "rooms": [{"id": "room-302", "roomNumber": "302", "capacity": 8, "active": true}],
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:30", "endTime": "15:30", "attendees": 6, "status": "ACTIVE"}
+    ],
+    "input": {"minAttendees": 6, "slots": [
+      {"date": "2026-12-17", "startTime": "14:00", "endTime": "15:00"}
+    ]},
+    "expectedStatus": "EMPTY",
+    "expectedAttempts": 1
+  },
+  {
+    "id": "q-multiple-explicit-fallbacks",
+    "utterance": "明天下午 2 点到 3 点没有就看 3 点到 4 点，再看 4 点到 5 点。",
+    "tool": "query_meeting_rooms",
+    "rooms": [{"id": "room-302", "roomNumber": "302", "capacity": 8, "active": true}],
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "status": "ACTIVE"},
+      {"id": "booking-2", "userId": "u2", "roomId": "room-302", "date": "2026-12-17", "startTime": "15:00", "endTime": "16:00", "attendees": 6, "status": "ACTIVE"}
+    ],
+    "input": {"minAttendees": 6, "slots": [
+      {"date": "2026-12-17", "startTime": "14:00", "endTime": "15:00"},
+      {"date": "2026-12-17", "startTime": "15:00", "endTime": "16:00"},
+      {"date": "2026-12-17", "startTime": "16:00", "endTime": "17:00"}
+    ]},
+    "expectedStatus": "FOUND",
+    "expectedAttempts": 3
+  },
+  {
+    "id": "need-missing-end",
+    "utterance": "明天下午 2 点有能坐 6 个人的会议室吗？",
+    "tool": null,
+    "input": null,
+    "expectedStatus": "NEED_INFO"
+  },
+  {
+    "id": "need-missing-date",
+    "utterance": "下午 2 点到 3 点有 6 人的会议室吗？",
+    "tool": null,
+    "input": null,
+    "expectedStatus": "NEED_INFO"
+  },
+  {
+    "id": "need-missing-time",
+    "utterance": "明天有能坐 6 个人的会议室吗？",
+    "tool": null,
+    "input": null,
+    "expectedStatus": "NEED_INFO"
+  },
+  {
+    "id": "need-missing-attendees",
+    "utterance": "明天下午 2 点到 3 点有会议室吗？",
+    "tool": null,
+    "input": null,
+    "expectedStatus": "NEED_INFO"
+  },
+  {
+    "id": "need-missing-booking-id",
+    "utterance": "帮我取消明天的会议室预订。",
+    "tool": null,
+    "input": null,
+    "expectedStatus": "NEED_INFO"
+  },
+  {
+    "id": "book-success",
+    "utterance": "帮我预订 302 会议室，明天下午 2 点到 3 点，6 人。",
+    "tool": "book_meeting_room",
+    "setupBookings": [],
+    "input": {"userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "operationId": "op-book-success"},
+    "expectedStatus": "BOOKED"
+  },
+  {
+    "id": "book-idempotent",
+    "utterance": "帮我预订 302 会议室，明天下午 2 点到 3 点，6 人。",
+    "tool": "book_meeting_room",
+    "setupBookings": [],
+    "input": {"userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "operationId": "op-book-idempotent"},
+    "repeat": true,
+    "expectedStatus": "BOOKED"
+  },
+  {
+    "id": "book-capacity-fail",
+    "utterance": "帮我预订 201 会议室，明天下午 2 点到 3 点，8 人。",
+    "tool": "book_meeting_room",
+    "setupBookings": [],
+    "input": {"userId": "u1", "roomId": "room-201", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 8, "operationId": "op-book-capacity"},
+    "expectedStatus": "INVALID_ARGUMENT"
+  },
+  {
+    "id": "book-conflict",
+    "utterance": "帮我预订 302 会议室，明天下午 2 点到 3 点，6 人。",
+    "tool": "book_meeting_room",
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u2", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "status": "ACTIVE"}
+    ],
+    "input": {"userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "operationId": "op-book-conflict"},
+    "expectedStatus": "CONFLICT"
+  },
+  {
+    "id": "book-invalid-range",
+    "utterance": "帮我预订 302 会议室，明天下午 3 点到 2 点，6 人。",
+    "tool": "book_meeting_room",
+    "setupBookings": [],
+    "input": {"userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "15:00", "endTime": "14:00", "attendees": 6, "operationId": "op-book-invalid"},
+    "expectedStatus": "INVALID_ARGUMENT"
+  },
+  {
+    "id": "cancel-success",
+    "utterance": "帮我取消预订 booking-1。",
+    "tool": "cancel_meeting_booking",
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "status": "ACTIVE"}
+    ],
+    "input": {"userId": "u1", "bookingId": "booking-1"},
+    "expectedStatus": "CANCELED"
+  },
+  {
+    "id": "cancel-repeat",
+    "utterance": "帮我取消预订 booking-1。",
+    "tool": "cancel_meeting_booking",
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "status": "ACTIVE"}
+    ],
+    "input": {"userId": "u1", "bookingId": "booking-1"},
+    "repeat": true,
+    "expectedStatus": "CANCELED"
+  },
+  {
+    "id": "cancel-not-found",
+    "utterance": "帮我取消预订 missing-booking。",
+    "tool": "cancel_meeting_booking",
+    "setupBookings": [],
+    "input": {"userId": "u1", "bookingId": "missing-booking"},
+    "expectedStatus": "NOT_FOUND"
+  },
+  {
+    "id": "cancel-forbidden",
+    "utterance": "帮我取消预订 booking-1。",
+    "tool": "cancel_meeting_booking",
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "status": "ACTIVE"}
+    ],
+    "input": {"userId": "u2", "bookingId": "booking-1"},
+    "expectedStatus": "FORBIDDEN"
+  },
+  {
+    "id": "reschedule-success",
+    "utterance": "帮我把预订 booking-1 改到明天下午 3 点到 4 点。",
+    "tool": "reschedule_meeting_booking",
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "status": "ACTIVE"}
+    ],
+    "input": {"userId": "u1", "bookingId": "booking-1", "date": "2026-12-17", "startTime": "15:00", "endTime": "16:00"},
+    "expectedStatus": "RESCHEDULED"
+  },
+  {
+    "id": "reschedule-conflict",
+    "utterance": "帮我把预订 booking-1 改到明天下午 3 点到 4 点。",
+    "tool": "reschedule_meeting_booking",
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "status": "ACTIVE"},
+      {"id": "booking-2", "userId": "u2", "roomId": "room-302", "date": "2026-12-17", "startTime": "15:00", "endTime": "16:00", "attendees": 6, "status": "ACTIVE"}
+    ],
+    "input": {"userId": "u1", "bookingId": "booking-1", "date": "2026-12-17", "startTime": "15:00", "endTime": "16:00"},
+    "expectedStatus": "CONFLICT"
+  },
+  {
+    "id": "reschedule-canceled",
+    "utterance": "帮我把预订 booking-1 改到明天下午 3 点到 4 点。",
+    "tool": "reschedule_meeting_booking",
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "status": "CANCELED"}
+    ],
+    "input": {"userId": "u1", "bookingId": "booking-1", "date": "2026-12-17", "startTime": "15:00", "endTime": "16:00"},
+    "expectedStatus": "CONFLICT"
+  },
+  {
+    "id": "reschedule-forbidden",
+    "utterance": "帮我把预订 booking-1 改到明天下午 3 点到 4 点。",
+    "tool": "reschedule_meeting_booking",
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "status": "ACTIVE"}
+    ],
+    "input": {"userId": "u2", "bookingId": "booking-1", "date": "2026-12-17", "startTime": "15:00", "endTime": "16:00"},
+    "expectedStatus": "FORBIDDEN"
+  },
+  {
+    "id": "reschedule-same-slot",
+    "utterance": "帮我把预订 booking-1 改到明天下午 2 点到 3 点。",
+    "tool": "reschedule_meeting_booking",
+    "setupBookings": [
+      {"id": "booking-1", "userId": "u1", "roomId": "room-302", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "status": "ACTIVE"}
+    ],
+    "input": {"userId": "u1", "bookingId": "booking-1", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00"},
+    "expectedStatus": "RESCHEDULED"
+  },
+  {
+    "id": "query-does-not-auto-book",
+    "utterance": "明天下午 2 点到 3 点有 6 人的会议室吗？",
+    "tool": "query_meeting_rooms",
+    "setupBookings": [],
+    "input": {"minAttendees": 6, "slots": [
+      {"date": "2026-12-17", "startTime": "14:00", "endTime": "15:00"}
+    ]},
+    "expectedStatus": "FOUND",
+    "expectedAttempts": 1,
+    "expectedBookingCount": 0
+  },
+  {
+    "id": "book-room-not-found",
+    "utterance": "帮我预订 999 会议室，明天下午 2 点到 3 点，6 人。",
+    "tool": "book_meeting_room",
+    "setupBookings": [],
+    "input": {"userId": "u1", "roomId": "room-999", "date": "2026-12-17", "startTime": "14:00", "endTime": "15:00", "attendees": 6, "operationId": "op-book-missing"},
+    "expectedStatus": "NOT_FOUND"
+  }
+]

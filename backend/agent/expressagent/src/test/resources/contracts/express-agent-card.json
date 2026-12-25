@@ -1,0 +1,40 @@
+{
+  "name": "express-agent",
+  "description": "查询快递轨迹的示例智能体：接收快递单号查询，播报承运方与最新轨迹。",
+  "version": "1.0.0",
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": false,
+    "extendedAgentCard": false
+  },
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "text/plain"
+  ],
+  "skills": [
+    {
+      "id": "query_express",
+      "name": "查询快递轨迹",
+      "description": "按快递单号播报承运方、当前状态与最近节点。",
+      "tags": [
+        "express",
+        "快递",
+        "轨迹"
+      ],
+      "examples": [
+        "SF1234567890 到哪了？",
+        "帮我查下 YTO9876543210"
+      ]
+    }
+  ],
+  "supportedInterfaces": [
+    {
+      "protocolBinding": "JSONRPC",
+      "url": "http://127.0.0.1:18083/a2a",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "preferredTransport": "JSONRPC"
+}

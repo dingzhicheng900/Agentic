@@ -1,0 +1,229 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    // R7：features/<name>/index.ts 与 entities/<name>/index.ts 是唯一 public API，
+    // 外部只能 import '@/features/sessions'，不能深入子路径；同一目录内部用相对路径。
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "regex": "^@/(features|entities)/[^/]+/.+",
+            "message": "R7 依赖方向：features/*/index.ts 与 entities/*/index.ts 才是 public API，外部不要深入子路径（同目录内部用相对路径）"
+          }
+        ]
+      }
+    ]
+  },
+  // 五层单向依赖：app → features → (entities / adapters) → shared → registry 契约区（components/ lib/utils.ts hooks/）与第三方。
+  // oxlint 的 overrides 会整条替换同名规则，所以每个 override 都要带上 R7。
+  // 新增一个 feature 时，要在下面五条 features 规则里互相补上对方的名字。
+  // 注意：所有 regex 都以 ^@/ 起头，相对路径旁路分层规则——跨目录 import 一律写 @/，
+  // 相对路径只允许同目录 / 同 feature 内部（code review 清单项，oxlint 判不了层级）。
+  "overrides": [
+    {
+      // R5 全量强制（评审 P2-2）：不依赖枚举 feature 名字，任何 features 目录（含未来新建的）都禁反向依赖 app。
+      // 放在四条 per-feature override 之前：同名规则整条替换，老目录仍由各自 override 接管（它们也含 app 禁令 + R1 枚举）
+      "files": ["src/features/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/(features|entities)/[^/]+/.+",
+                "message": "R7 依赖方向：features/*/index.ts 与 entities/*/index.ts 才是 public API，外部不要深入子路径（同目录内部用相对路径）"
+              },
+              {
+                "regex": "^@/app(/|$)",
+                "message": "R5 依赖方向：features 是 app 的下层，不能反向依赖 app"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // R1：features 之间零 import。跨 feature 共享的东西下沉到 entities / adapters / shared
+      "files": ["src/features/auth/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/(features|entities)/[^/]+/.+",
+                "message": "R7 依赖方向：features/*/index.ts 与 entities/*/index.ts 才是 public API，外部不要深入子路径（同目录内部用相对路径）"
+              },
+              {
+                "regex": "^@/(app|features/(admin|home|sessions|thread))(/|$)",
+                "message": "R1/R5 依赖方向：feature 之间零 import，也不能反向依赖 app"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/home/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/(features|entities)/[^/]+/.+",
+                "message": "R7 依赖方向：features/*/index.ts 与 entities/*/index.ts 才是 public API，外部不要深入子路径（同目录内部用相对路径）"
+              },
+              {
+                "regex": "^@/(app|features/(admin|auth|sessions|thread))(/|$)",
+                "message": "R1/R5 依赖方向：feature 之间零 import，也不能反向依赖 app"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // R1：features 之间零 import。跨 feature 共享的东西下沉到 entities / adapters / shared
+      "files": ["src/features/admin/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/(features|entities)/[^/]+/.+",
+                "message": "R7 依赖方向：features/*/index.ts 与 entities/*/index.ts 才是 public API，外部不要深入子路径（同目录内部用相对路径）"
+              },
+              {
+                "regex": "^@/(app|features/(auth|home|sessions|thread))(/|$)",
+                "message": "R1/R5 依赖方向：feature 之间零 import，也不能反向依赖 app"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/sessions/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/(features|entities)/[^/]+/.+",
+                "message": "R7 依赖方向：features/*/index.ts 与 entities/*/index.ts 才是 public API，外部不要深入子路径（同目录内部用相对路径）"
+              },
+              {
+                "regex": "^@/(app|features/(admin|auth|home|thread))(/|$)",
+                "message": "R1/R5 依赖方向：feature 之间零 import，也不能反向依赖 app"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/thread/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/(features|entities)/[^/]+/.+",
+                "message": "R7 依赖方向：features/*/index.ts 与 entities/*/index.ts 才是 public API，外部不要深入子路径（同目录内部用相对路径）"
+              },
+              {
+                "regex": "^@/(app|features/(admin|auth|home|sessions))(/|$)",
+                "message": "R1/R5 依赖方向：feature 之间零 import，也不能反向依赖 app"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // R2：entities 只能 import shared 与第三方
+      "files": ["src/entities/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/(features|entities)/[^/]+/.+",
+                "message": "R7 依赖方向：features/*/index.ts 与 entities/*/index.ts 才是 public API，外部不要深入子路径（同目录内部用相对路径）"
+              },
+              {
+                "regex": "^@/(app|features|adapters)(/|$)",
+                "message": "R2 依赖方向：entities 只能依赖 shared 与第三方，不能反向依赖 app / features / adapters"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // R3：adapters 只能 import entities / shared 与第三方
+      "files": ["src/adapters/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/(features|entities)/[^/]+/.+",
+                "message": "R7 依赖方向：features/*/index.ts 与 entities/*/index.ts 才是 public API，外部不要深入子路径（同目录内部用相对路径）"
+              },
+              {
+                "regex": "^@/(app|features)(/|$)",
+                "message": "R3 依赖方向：adapters 只能依赖 entities / shared 与第三方，不能反向依赖 app / features"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // R4：shared 与业务无关，只能 import shared 内部、registry 契约区与第三方（不设 barrel，避免循环 import）
+      "files": ["src/shared/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/(app|features|entities|adapters)(/|$)",
+                "message": "R4 依赖方向：shared 与业务无关，不能依赖 app / features / entities / adapters"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // R6：registry 契约区（components.json 的 aliases 指向这里）只能被 import，
+      // 不能反向依赖业务层，否则「按 registry 重新拉」会带出一堆业务代码
+      "files": ["src/components/**", "src/lib/**", "src/hooks/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/(app|features|entities|adapters|shared)(/|$)",
+                "message": "R6 registry 契约区：components/ lib/ hooks/ 只能被 import，不能依赖任何业务层"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

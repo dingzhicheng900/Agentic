@@ -1,0 +1,4 @@
+# A2UI 校验器与 @a2ui/web_core 共用的官方 Schema 必须逐字节一致。
+backend/agent/webagent/src/main/resources/a2ui/agent_to_renderer.json -text
+backend/agent/webagent/src/main/resources/a2ui/common_types.json -text
+backend/agent/webagent/src/main/resources/a2ui/catalog.json -text

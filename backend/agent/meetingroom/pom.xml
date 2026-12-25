@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.dzc</groupId>
+        <artifactId>agent</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>meetingroom</artifactId>
+    <description>会议室子 agent「觅室小助」：查询、预订、取消、改期四个工具，确定性业务服务，JSON mock 存储与子 agent spec 母版</description>
+
+    <dependencies>
+        <!-- 工具基类（ToolBase 等）与 Reactor：agentscope-core 传递带入。本模块不依赖 Spring 与 webagent -->
+        <dependency>
+            <groupId>io.agentscope</groupId>
+            <artifactId>agentscope-core</artifactId>
+            <version>${agentscope.version}</version>
+        </dependency>
+        <!-- agentscope-core 传递带入的是 Jackson 2（com.fasterxml），本模块用的是 Jackson 3（tools.jackson，
+             与 Spring Boot 4 一致），要自己声明；版本由上方 BOM 管理（3.1.x），java.time 支持已内置 -->
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+
+        <!-- DTO 字段文档用的纯注解包，不依赖 Spring 与 webagent -->
+        <dependency>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations</artifactId>
+        </dependency>
+
+        <!-- 真实 Harness + 脚本化模型的行为测试 -->
+        <dependency>
+            <groupId>io.agentscope</groupId>
+            <artifactId>agentscope-harness</artifactId>
+            <version>${agentscope.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <!-- 只为让 `mvn spring-boot:run -pl webagent -am` 跑得通：带 -am 时该目标也会在本模块上执行，
+                     默认因找不到 main class 失败，这里跳过，webagent 照常启动。它是构建期插件，不给主代码引入 Spring -->
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

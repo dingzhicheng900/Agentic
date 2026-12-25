@@ -1,0 +1,197 @@
+/*
+ * 纸墨工作台设计令牌：颜色 / 字体 / 字号 / 圆角 / 动效时长的唯一来源。
+ * index.css 只 @import 本文件并做 @theme inline 映射，组件里不要重复定义这些变量。
+ * 浅色 = 纸（暖米白），深色 = 墨（暖墨，不用纯黑）；赭石 --ochre 只用于「正在进行」，跑完退回中性色。
+ * 中文一律走系统字体栈，不自托管 CJK webfont；拉丁衬线 / 等宽由两个 fontsource 包自托管。
+ */
+
+:root {
+  color-scheme: light;
+
+  /* —— 纸墨基色 —— */
+  --bg: oklch(0.972 0.008 85);
+  --fg: oklch(0.22 0.015 60);
+  --quote: oklch(0.36 0.02 60); /* 用户引文：比正文淡一档的墨 */
+  --ink-muted: oklch(0.45 0.02 60);
+  --surface: oklch(0.955 0.01 85); /* 侧栏 / 输入台：靠层级而非描边分区 */
+  --raised: oklch(0.99 0.004 85); /* 卡片 / 浮层 */
+  --hover: oklch(0.925 0.012 85);
+  --line: oklch(0.88 0.012 85);
+  --rail: oklch(0.8 0.016 82); /* 竖线：过程区与引文的铅笔线 */
+  --trace: oklch(0.94 0.018 80); /* 过程区底色，与正文明确分层 */
+
+  /* —— 状态色 —— */
+  --ochre: oklch(0.56 0.14 54); /* 正在进行：running 的工具、发送按钮、聚焦环 */
+  --ochre-ink: oklch(0.46 0.11 50); /* 赭石文字（铺在纸 / 过程底上要够对比度） */
+  --on-ochre: oklch(0.99 0.004 85);
+  --ok: oklch(0.55 0.11 150); /* 只出现在「已完成」的小圆点上，不铺底 */
+  --danger: oklch(0.49 0.2 20); /* 删除 / 错误：比赭石更红、更暗、更饱和 */
+
+  /* —— 字体栈 —— */
+  --font-display:
+    'Fraunces Variable', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun',
+    serif;
+  --font-body:
+    'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei',
+    system-ui, sans-serif;
+  --font-code:
+    'JetBrains Mono Variable', ui-monospace, 'Cascadia Code', Consolas, 'Noto Sans SC', monospace;
+
+  /* —— 字号 / 行高（中文 15px、行高 1.75 是长文舒适区）—— */
+  --type-xs: 0.75rem;
+  --leading-xs: 1.4;
+  --type-sm: 0.875rem;
+  --leading-sm: 1.6;
+  --type-base: 0.9375rem;
+  --leading-base: 1.75;
+  --type-lg: 1.125rem;
+  --leading-lg: 1.5;
+  --type-xl: 1.375rem;
+  --leading-xl: 1.35;
+  --type-2xl: 1.75rem;
+  --leading-2xl: 1.25;
+
+  /* 正文稿纸栏宽：与输入台同宽（线程列 44rem 减去两侧 px-4），消息区边缘与输入框对齐 */
+  --measure: calc(var(--thread-max-width) - 2rem);
+
+  /* —— 圆角 —— */
+  --radius: 0.5rem;
+  --radius-composer: 0.75rem;
+  --radius-card: 0.75rem; /* A2UI 画面：与输入台同档 */
+
+  /* —— 投影：只给浮起来的卡片，其余靠层级而非描边分区 —— */
+  --shadow-card:
+    0 1px 2px color-mix(in oklab, var(--fg) 6%, transparent),
+    0 8px 24px -8px color-mix(in oklab, var(--fg) 10%, transparent);
+
+  /* —— 动效时长 —— */
+  --motion-fast: 120ms; /* 消息入场 */
+  --motion-base: 200ms; /* 折叠 / 展开 */
+  --motion-slow: 400ms; /* 跑完自动折叠 */
+  --motion-shimmer: 2s; /* 进行中扫光 */
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* —— registry Thread 读的几何变量（原先写死在 thread.aui.tsx 的内联 style）—— */
+  --thread-max-width: 44rem;
+  --composer-bg: var(--surface);
+  --composer-radius: var(--radius-composer);
+  --composer-padding: 0.5rem;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --bg: oklch(0.165 0.012 60);
+  --fg: oklch(0.93 0.01 85);
+  --quote: oklch(0.8 0.012 80);
+  --ink-muted: oklch(0.72 0.015 80);
+  --surface: oklch(0.205 0.014 60);
+  --raised: oklch(0.235 0.014 60);
+  --hover: oklch(0.26 0.014 60);
+  --line: oklch(0.3 0.014 60);
+  --rail: oklch(0.38 0.016 60);
+  --trace: oklch(0.23 0.016 60);
+
+  /* 墨色底上投影不能用「掺墨」算（会算出一圈亮边），直接给黑 */
+  --shadow-card: 0 8px 24px -8px rgb(0 0 0 / 0.45);
+
+  --ochre: oklch(0.78 0.12 56);
+  --ochre-ink: oklch(0.78 0.12 56);
+  --on-ochre: oklch(0.18 0.02 56);
+  --ok: oklch(0.7 0.1 150);
+  --danger: oklch(0.7 0.17 20);
+}
+
+/*
+ * shadcn 语义变量 → 纸墨基色。registry 组件按这些名字取色，所以映射放在这里而不是组件里。
+ * .dark 一起声明：深色类挂在 <html> 上时值本来就对；挂在别的祖先上时也能在那一层重新求值。
+ * 注意 shadcn 的 --accent 是「hover 底色」，不是赭石；赭石是 --ochre / --color-ochre。
+ */
+:root,
+.dark {
+  --tint: color-mix(in oklab, var(--fg) 7%, var(--raised)); /* 选中项底：纸上的一层淡墨 */
+
+  --background: var(--bg);
+  --foreground: var(--fg);
+  --card: var(--raised);
+  --card-foreground: var(--fg);
+  --popover: var(--raised);
+  --popover-foreground: var(--fg);
+  --primary: var(--fg);
+  --primary-foreground: var(--bg);
+  --secondary: var(--surface);
+  --secondary-foreground: var(--fg);
+  --muted: var(--hover);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--hover);
+  --accent-foreground: var(--fg);
+  --destructive: var(--danger);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--ochre);
+  --chart-1: var(--rail);
+  --chart-2: var(--ink-muted);
+  --chart-3: var(--fg);
+  --chart-4: var(--line);
+  --chart-5: var(--hover);
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--fg);
+  --sidebar-primary: var(--fg);
+  --sidebar-primary-foreground: var(--bg);
+  --sidebar-accent: var(--hover);
+  --sidebar-accent-foreground: var(--fg);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--ochre);
+}
+
+/*
+ * A2UI 1.0 官方基础目录的变量 → 纸墨令牌（设计 7.6）。官方默认样式是零优先级 :where()，
+ * 这里普通声明自然覆盖。这里只管「哪个令牌喂给哪个官方基础变量」（颜色 / 字体 / 字号 / 圆角 / 间距基准）；
+ * 组件级变量与内部结构的覆盖在 a2ui.css，限定在画面外壳之内。
+ * 约束：赭石只表示「正在进行」，不映射成 primary；主色用墨，卡片底 --raised，描边 --line，标题字体宋体。
+ * 官方默认给根元素设 color-scheme: light dark，本文件顶部的显式 color-scheme（普通优先级）已把它压掉，
+ * 原生控件跟随应用主题而不是系统。
+ */
+:root,
+.dark {
+  --a2ui-color-background: var(--bg);
+  --a2ui-color-on-background: var(--fg);
+  --a2ui-color-surface: var(--raised);
+  --a2ui-color-on-surface: var(--fg);
+  --a2ui-color-primary: var(--fg);
+  --a2ui-color-primary-light: var(--hover);
+  --a2ui-color-primary-dark: var(--line);
+  /* 主按钮悬停不能沿用官方的「明色主题取 primary-light」：墨底按钮悬停会变成纸色底配纸色字。改成墨里掺一点纸 */
+  --a2ui-color-primary-hover: color-mix(in oklab, var(--fg) 85%, var(--bg));
+  --a2ui-color-on-primary: var(--bg);
+  --a2ui-color-secondary: var(--hover);
+  --a2ui-color-secondary-light: var(--hover);
+  --a2ui-color-secondary-dark: var(--line);
+  --a2ui-color-secondary-hover: var(--rail);
+  --a2ui-color-on-secondary: var(--fg);
+  --a2ui-color-border: var(--line);
+  --a2ui-color-input: var(--bg); /* 输入井比卡片低一层，靠底色就能看出是个坑 */
+  --a2ui-color-on-input: var(--fg);
+  --a2ui-border-radius: var(--radius);
+  --a2ui-font-family-title: var(--font-display);
+  --a2ui-font-family-monospace: var(--font-code);
+  /* 画面里的正文字号与行高跟正文一致（中文 15px / 1.75），标题行高沿官方默认 */
+  --a2ui-font-size: var(--type-base);
+  --a2ui-line-height-body: var(--leading-base);
+  /* 字号阶梯直接对齐项目阶梯。官方按 1.2 倍从正文字号往下缩，caption 只有约 10px，中文读不清 */
+  --a2ui-font-size-xs: var(--type-xs);
+  --a2ui-font-size-s: var(--type-sm);
+  --a2ui-font-size-l: var(--type-lg);
+  --a2ui-font-size-xl: var(--type-xl);
+  --a2ui-font-size-2xl: var(--type-2xl);
+  --a2ui-line-height-headings: var(--leading-lg);
+  --a2ui-label-font-size: var(--type-sm);
+  --a2ui-label-font-weight: 600;
+  /* 官方默认是写死的 light-dark(#666, #aaa)，不在纸墨色板里 */
+  --a2ui-text-caption-color: var(--ink-muted);
+  /* 间距全套从 --a2ui-grid-base 派生（xs / s / m / l / xl）；官方 0.5rem 一档对中文 15px 正文偏挤 */
+  --a2ui-grid-base: 0.75rem;
+  --a2ui-textfield-color-error: var(--danger);
+  --a2ui-choicepicker-color-error: var(--danger);
+  --a2ui-checkbox-color-error: var(--danger);
+}

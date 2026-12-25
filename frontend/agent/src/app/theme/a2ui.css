@@ -1,0 +1,584 @@
+/*
+ * A2UI 画面的「纸墨」皮肤：画面外壳 + 官方基础目录组件（@a2ui/web_core 0.17.0）在画面里的样式。
+ * 全部规则限定在 [data-slot='a2ui-surface'] 内，取值只用 tokens.css 的令牌；外壳与内部组件放在一起，
+ * 是因为内边距与纵向节奏要对着调。
+ *
+ * 官方组件渲染在 light DOM 里（A2uiLitElement.createRenderRoot 返回 this），内部标记可以直接选到，
+ * 所以除了映射 --a2ui-* 基础变量（在 tokens.css），这里还按标签 / 类名覆盖组件内部结构，不改官方包。
+ * 和 paper.css 一样故意不加 @layer：未分层规则才盖得过官方组件采用进 document 的作用域样式与 Tailwind utilities。
+ *
+ * 选择器依赖的官方内部结构（0.17.0；升级 @a2ui/web_core 后对照检查）：
+ *   a2ui-card > .a2ui-card
+ *   a2ui-basic-column / a2ui-basic-row（直接子元素就是各组件的宿主元素）
+ *   a2ui-basic-text（display: contents，没有盒子）> .a2ui-text-body | .a2ui-text-caption > em
+ *     正文：.a2ui-text-body > a2ui-react-markdown > .aui-md（后两个来自 @a2ui/react 与本项目的 A2uiMarkdown）> p.aui-md-p
+ *   a2ui-divider > hr.a2ui-divider-horizontal
+ *   a2ui-choicepicker > label + .a2ui-choice-picker > label.a2ui-option-label > input.a2ui-option-input + span
+ *                                                                      | button.a2ui-chip
+ *   a2ui-basic-button > button.a2ui-button-default | -primary | -borderless
+ *   a2ui-basic-textfield > label + input | textarea.a2ui-textfield
+ *   a2ui-checkbox > .a2ui-checkbox-container > label.a2ui-checkbox > input + span
+ *   a2ui-tabs > .a2ui-tab-bar > button.a2ui-tab-button   a2ui-list > .a2ui-list > .a2ui-list-item-none
+ *   a2ui-slider > .a2ui-slider-container   a2ui-image > .a2ui-image
+ *   a2ui-icon > i.material-icons（连字字体由 main.tsx 导入 material-icons 包提供）
+ */
+
+/* ========== 外壳 ========== */
+
+/* 每张画面都是一张卡片：外框由外壳统一提供，不看模型给的根组件是不是 Card */
+[data-slot='a2ui-surface'] {
+  margin-block: 1rem;
+  background-color: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+[data-slot='a2ui-surface-body'] {
+  padding: 1rem;
+}
+
+@media (min-width: 36rem) {
+  [data-slot='a2ui-surface-body'] {
+    padding: 1.25rem 1.375rem;
+  }
+}
+
+/* 已提交：卡片底部的状态条。它渲染在 inert 区域之外（见 A2uiSurfacePart），读屏才读得到 */
+[data-slot='a2ui-surface-status'] {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px);
+  background-color: var(--surface);
+  color: var(--ink-muted);
+  font-size: var(--type-xs);
+  line-height: var(--leading-xs);
+}
+
+@media (min-width: 36rem) {
+  [data-slot='a2ui-surface-status'] {
+    padding-inline: 1.375rem;
+  }
+}
+
+/* 官方 Card → 令牌：嵌套在画面里的 Card 是分栏面板，比卡片低一层、不带投影 */
+[data-slot='a2ui-surface'] a2ui-card .a2ui-card {
+  --a2ui-card-padding: 0.875rem 1rem;
+  --a2ui-card-border-radius: var(--radius);
+  --a2ui-card-background: var(--bg);
+  --a2ui-card-box-shadow: none;
+  --a2ui-card-margin: 0;
+}
+
+/* 根组件是 Card：外框已经有了，不再画第二层 */
+[data-slot='a2ui-surface-body'] > a2ui-card > .a2ui-card {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* ========== 纵向节奏 ========== */
+
+/*
+ * Column 的等距 gap 换成「流距」：每个组件的上边距取它自己的 --a2ui-flow，下面的相邻规则按「前一个是什么」逐对调。
+ * Text 宿主是 display: contents，边距得落在内层 .a2ui-text 上；自定义属性会继承，所以流距统一设在宿主上。
+ */
+[data-slot='a2ui-surface'] a2ui-basic-column {
+  --a2ui-column-gap: 0;
+  --a2ui-flow: 0.875rem;
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-column > * + * {
+  margin-block-start: var(--a2ui-flow);
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-column > a2ui-basic-text > .a2ui-text {
+  margin-block-start: var(--a2ui-flow);
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-column > a2ui-basic-text:first-child > .a2ui-text {
+  margin-block-start: 0;
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-row {
+  --a2ui-row-gap: 0.75rem;
+}
+
+/* 标题之后收紧 */
+[data-slot='a2ui-surface'] a2ui-basic-column > a2ui-basic-text:first-child + * {
+  --a2ui-flow: 0.5rem;
+}
+
+/* 正文 → 眉题 → 正文：三段挨着读 */
+[data-slot='a2ui-surface'] a2ui-basic-text:has(> .a2ui-text-body) + a2ui-basic-text:has(> .a2ui-text-caption) {
+  --a2ui-flow: 0.75rem;
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-text:has(> .a2ui-text-caption) + a2ui-basic-text:has(> .a2ui-text-body) {
+  --a2ui-flow: 0.5rem;
+}
+
+/* 题组之间、题组与随后的内容之间拉开，相当于一个小节 */
+[data-slot='a2ui-surface'] a2ui-choicepicker + * {
+  --a2ui-flow: 1.25rem;
+}
+
+/* 题干 caption 贴着它的选项 */
+[data-slot='a2ui-surface'] a2ui-basic-text:has(> .a2ui-text-caption) + a2ui-choicepicker {
+  --a2ui-flow: 0.25rem;
+}
+
+/* 动作按钮前留白，像表单的底部操作区；按钮后的提示贴着按钮 */
+[data-slot='a2ui-surface'] a2ui-basic-column > * + a2ui-basic-button {
+  --a2ui-flow: 1.25rem;
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-column > a2ui-basic-text:has(> .a2ui-text-caption) + a2ui-basic-button {
+  --a2ui-flow: 0.75rem;
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-column > a2ui-basic-textfield + a2ui-basic-button {
+  --a2ui-flow: 0.75rem;
+}
+
+/* 连排的按钮是选项清单，行距收紧 */
+[data-slot='a2ui-surface'] a2ui-basic-column > a2ui-basic-button + a2ui-basic-button {
+  --a2ui-flow: 0.5rem;
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-column > a2ui-basic-button + a2ui-basic-text {
+  --a2ui-flow: 0.625rem;
+}
+
+/* 分隔线：上下各 1rem，左右对称（自身只带 4px，其余靠流距）。写在相邻规则之后，才能盖掉它们给的分隔线两侧的流距 */
+[data-slot='a2ui-surface'] a2ui-basic-column > a2ui-divider:has(> .a2ui-divider-horizontal) {
+  margin-block: 0.25rem;
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-column > a2ui-divider .a2ui-divider-horizontal {
+  margin-block: 0;
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-column > * + a2ui-divider,
+[data-slot='a2ui-surface'] a2ui-basic-column > a2ui-divider + * {
+  --a2ui-flow: 0.75rem;
+}
+
+/* ========== 文字 ========== */
+
+/*
+ * 标题：基础目录的 Text 只有 body / caption 两档，模型给不出标题档。约定「卡片里第一个正文 Text 就是标题」——
+ * 宋体、大一号。只认第一个：它要是 caption（眉题），后面的正文不会被误当成标题。
+ * 只取它的第一段：模型要是把标题和正文写进同一个 Text（空行分段），第一段之后仍是正文。
+ * 直接落在段落上而不是外层 span：A2uiMarkdown 的段落自己带了行高，不靠继承。
+ */
+[data-slot='a2ui-surface'] a2ui-basic-column > a2ui-basic-text:first-child > .a2ui-text-body > a2ui-react-markdown > .aui-md > .aui-md-p:first-child {
+  font-family: var(--font-display);
+  font-size: var(--type-lg);
+  font-weight: 600;
+  line-height: var(--leading-lg);
+  letter-spacing: -0.01em;
+}
+
+/* caption 官方包在 <em> 里；中文没有真斜体，浏览器是仿斜，小字下发虚 */
+[data-slot='a2ui-surface'] a2ui-basic-text .a2ui-text-caption,
+[data-slot='a2ui-surface'] a2ui-basic-text .a2ui-text-caption em {
+  font-style: normal;
+  line-height: var(--leading-sm);
+}
+
+/* 嵌套面板（卡片里的卡片）里的首个正文是面板标题：比主标题小一档，层级才分得开。多写一个 a2ui-card 是为了排除根卡片 */
+[data-slot='a2ui-surface'] a2ui-card a2ui-card a2ui-basic-column > a2ui-basic-text:first-child > .a2ui-text-body > a2ui-react-markdown > .aui-md > .aui-md-p:first-child {
+  font-size: var(--type-base);
+  line-height: var(--leading-base);
+}
+
+/* ========== 选项 ========== */
+
+/* 宿主被官方设成「标签字号 + 粗体」，选项文字从它继承；先归位，标签的字重字号走 --a2ui-label-* */
+[data-slot='a2ui-surface'] a2ui-choicepicker {
+  font-size: var(--type-base);
+  font-weight: 400;
+}
+
+/*
+ * 宽画面下选项排两列（窄屏单列）。画面到满栏宽时视口约 36rem，比它窄就是手机。
+ * 选项组两端各伸出 0.5rem（宽度从 100% 改回拉伸），单选钮才能悬到正文左缘上，选项文字与标题、正文左对齐。
+ */
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-options-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.125rem;
+  inline-size: auto;
+  margin-inline: -0.5rem;
+}
+
+@media (min-width: 36rem) {
+  [data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-options-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+  }
+}
+
+/* 选项行整行可点 */
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-option-label {
+  position: relative;
+  gap: 0.625rem;
+  min-block-size: 2.5rem;
+  padding: 0.375rem 0.75rem 0.375rem 0.5rem;
+  border-radius: var(--radius);
+  font-size: var(--type-base);
+  font-weight: 400;
+  line-height: var(--leading-sm);
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-option-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  [data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-option-label:hover {
+    background-color: var(--hover);
+  }
+}
+
+/* 聚焦环画在整行上：先垫一圈卡片色再画赭石，与发送按钮的做法一致 */
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-option-label:has(input:focus-visible) {
+  box-shadow:
+    0 0 0 2px var(--raised),
+    0 0 0 4px var(--ochre);
+}
+
+/* 已选：淡墨底 + 文字加一档字重 */
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-option-label:has(input:checked) {
+  background-color: var(--tint);
+}
+
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-option-label:has(input:checked) .a2ui-option-text {
+  font-weight: 500;
+}
+
+/* 选框自绘：原生控件跟纸墨色板不搭。18px，未选是铅笔线圆环，选中变墨 */
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-option-input {
+  appearance: none;
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  border: 1.5px solid var(--rail);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-option-input[type='checkbox'] {
+  border-radius: 0.3125rem;
+}
+
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-option-input:checked {
+  border-color: var(--fg);
+}
+
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-option-input[type='radio']:checked {
+  background: radial-gradient(circle, var(--fg) 0 0.275rem, transparent 0.3rem);
+}
+
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-option-input[type='checkbox']:checked {
+  background-color: var(--fg);
+}
+
+/* 胶囊样式（displayStyle: chips）：等分撑满一行，不再是长短不齐的标签 */
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-chips-group {
+  gap: 0.5rem;
+}
+
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-chip {
+  flex: 1 1 auto;
+  min-block-size: 2.5rem;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--rail);
+  border-radius: 999px;
+  background-color: transparent;
+  color: var(--fg);
+  font-family: inherit;
+  font-size: var(--type-sm);
+  font-weight: 400;
+  line-height: var(--leading-sm);
+}
+
+@media (hover: hover) {
+  [data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-chip:hover {
+    border-color: var(--fg);
+    background-color: var(--hover);
+  }
+
+  [data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-chip.a2ui-chip-selected:hover {
+    background-color: var(--a2ui-color-primary);
+  }
+}
+
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-chip.a2ui-chip-selected {
+  font-weight: 500;
+}
+
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-chip:focus-visible {
+  outline: 2px solid var(--ochre);
+  outline-offset: 2px;
+}
+
+/* ========== 按钮 ========== */
+
+[data-slot='a2ui-surface'] a2ui-basic-button .a2ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 2.5rem;
+  margin: 0;
+  padding: 0.5rem 1.125rem;
+  border-radius: calc(var(--radius) + 2px);
+  font-family: inherit;
+  font-size: var(--type-base);
+  font-weight: 500;
+  line-height: var(--leading-sm);
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
+}
+
+/* default 变体是描边按钮。官方默认「与卡片同色底 + 细线」，放进卡片里看不出是个按钮 */
+[data-slot='a2ui-surface'] a2ui-basic-button .a2ui-button-default {
+  border: 1px solid var(--rail);
+  background: transparent;
+  color: var(--fg);
+}
+
+@media (hover: hover) {
+  [data-slot='a2ui-surface'] a2ui-basic-button .a2ui-button-default:hover {
+    border-color: var(--fg);
+    background-color: var(--hover);
+  }
+}
+
+/* primary：墨底纸字（--a2ui-color-primary / on-primary 在 tokens.css 映射成墨 / 纸） */
+[data-slot='a2ui-surface'] a2ui-basic-button .a2ui-button-primary {
+  font-weight: 600;
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-button .a2ui-button-borderless {
+  inline-size: auto;
+  padding-inline: 0.5rem;
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-button .a2ui-button:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--raised),
+    0 0 0 4px var(--ochre);
+}
+
+/*
+ * 同一列里有多个按钮 = 选项清单（ask_user 的选项）：文字靠左、右侧带箭头，读起来是可供挑选的条目，
+ * 而不是一排居中的命令。
+ */
+[data-slot='a2ui-surface'] a2ui-basic-column:has(> a2ui-basic-button ~ a2ui-basic-button) > a2ui-basic-button .a2ui-button {
+  justify-content: flex-start;
+  text-align: start;
+  font-weight: 400;
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-column:has(> a2ui-basic-button ~ a2ui-basic-button) > a2ui-basic-button .a2ui-button::after {
+  content: '›';
+  margin-inline-start: auto;
+  padding-inline-start: 0.75rem;
+  color: var(--ink-muted);
+  font-family: var(--font-body);
+  font-size: var(--type-xl);
+  font-weight: 400;
+  line-height: 1;
+  transition: translate var(--motion-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  [data-slot='a2ui-surface'] a2ui-basic-column:has(> a2ui-basic-button ~ a2ui-basic-button) > a2ui-basic-button .a2ui-button:hover::after {
+    translate: 0.125rem 0;
+  }
+}
+
+/*
+ * Row 里的按钮：宿主的下限取 fit-content——文字放得下就占满文字宽，放不下才折行。
+ * 不设的话，带 weight 的按钮（官方把 weight 直接写成 flex）基准是 0，会收缩到最小内容宽度；中文逐字可断，
+ * 结果是一个汉字一行。
+ */
+[data-slot='a2ui-surface'] a2ui-basic-row > a2ui-basic-button {
+  min-inline-size: fit-content;
+}
+
+/* ========== 输入 ========== */
+
+[data-slot='a2ui-surface'] a2ui-basic-textfield {
+  gap: 0.375rem;
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-textfield .a2ui-textfield {
+  box-sizing: border-box;
+  min-block-size: 2.5rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--rail);
+  border-radius: calc(var(--radius) + 2px);
+  font-family: inherit;
+  font-size: var(--type-base);
+  line-height: var(--leading-sm);
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-textfield textarea.a2ui-textfield {
+  min-block-size: 6rem;
+  resize: vertical;
+}
+
+[data-slot='a2ui-surface'] a2ui-basic-textfield .a2ui-textfield::placeholder {
+  color: color-mix(in oklab, var(--ink-muted) 70%, transparent);
+}
+
+/* 聚焦：描边转墨 + 一圈很淡的赭石（聚焦环是赭石在本界面里的用途之一） */
+[data-slot='a2ui-surface'] a2ui-basic-textfield .a2ui-textfield:focus {
+  border-color: var(--fg);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ochre) 30%, transparent);
+}
+
+[data-slot='a2ui-surface'] a2ui-checkbox {
+  font-size: var(--type-base);
+  font-weight: 400;
+}
+
+[data-slot='a2ui-surface'] a2ui-checkbox .a2ui-checkbox-container {
+  margin: 0;
+}
+
+[data-slot='a2ui-surface'] a2ui-checkbox label.a2ui-checkbox {
+  position: relative;
+  gap: 0.625rem;
+  min-block-size: 2.5rem;
+  font-size: var(--type-base);
+  font-weight: 400;
+}
+
+[data-slot='a2ui-surface'] a2ui-checkbox input[type='checkbox'] {
+  appearance: none;
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  border: 1.5px solid var(--rail);
+  border-radius: 0.3125rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+[data-slot='a2ui-surface'] a2ui-checkbox input[type='checkbox']:checked {
+  border-color: var(--fg);
+  background-color: var(--fg);
+}
+
+/*
+ * 勾选的「勾」：input 自己画不了伪元素，落在它的 label 上，位置对准 18px 选框的中心。
+ * 偏移 = 选框左缘（选项行是行内边距 0.5rem，独立 CheckBox 是 0）+ 选框半径 − 勾的半宽。
+ */
+[data-slot='a2ui-surface'] a2ui-choicepicker .a2ui-option-label:has(input[type='checkbox']:checked)::after,
+[data-slot='a2ui-surface'] a2ui-checkbox label.a2ui-checkbox:has(input[type='checkbox']:checked)::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0.875rem;
+  inset-block-start: calc(50% - 0.375rem);
+  inline-size: 0.375rem;
+  block-size: 0.75rem;
+  border: solid var(--bg);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+[data-slot='a2ui-surface'] a2ui-checkbox label.a2ui-checkbox:has(input[type='checkbox']:checked)::after {
+  inset-inline-start: 0.375rem;
+}
+
+/* ========== 其它组件 ========== */
+
+[data-slot='a2ui-surface'] a2ui-tabs .a2ui-tab-bar {
+  gap: 0.25rem;
+  border-bottom-width: 1px;
+}
+
+[data-slot='a2ui-surface'] a2ui-tabs .a2ui-tab-button {
+  font-size: var(--type-sm);
+  color: var(--ink-muted);
+}
+
+[data-slot='a2ui-surface'] a2ui-tabs .a2ui-tab-button.a2ui-tab-button-active {
+  color: var(--fg);
+}
+
+/* 组件自带的外边距一律归零：纵向间距统一由上面的流距给 */
+[data-slot='a2ui-surface'] a2ui-slider .a2ui-slider-container {
+  margin: 0;
+}
+
+/*
+ * List：本目录的 List schema 没有 listStyle，只会渲染成无符号的缩进块（div[role=list]）。
+ * 补一个铅笔线小圆点，读起来才是清单；圆点对齐第一行正文的视觉中线。
+ */
+[data-slot='a2ui-surface'] a2ui-list .a2ui-list {
+  padding-inline-start: 0;
+}
+
+[data-slot='a2ui-surface'] a2ui-list .a2ui-list-item-none {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+
+[data-slot='a2ui-surface'] a2ui-list .a2ui-list-item-none::before {
+  content: '';
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 0.375rem;
+  block-size: 0.375rem;
+  margin-block-start: 0.625rem;
+  border: 1.5px solid var(--rail);
+  border-radius: 50%;
+}
+
+[data-slot='a2ui-surface'] a2ui-image .a2ui-image {
+  border-radius: var(--radius);
+}
+
+/*
+ * Icon：字体由 main.tsx 导入的 material-icons CSS 提供；这里只固定字体族并裁掉溢出。
+ * 字体真缺失时，图标名（如 check）会按原文溢出图标盒、叠到标题上，最坏也只是图标位空着。
+ */
+[data-slot='a2ui-surface'] a2ui-icon .material-icons {
+  font-family: 'Material Icons';
+  font-feature-settings: 'liga';
+  overflow: hidden;
+}
+
+/* ========== 已提交 ========== */
+
+/* 画面被 inert 锁住后，动作按钮看起来也要像锁住的；已选的选项保持高亮，方便回看 */
+[data-slot='a2ui-surface'][data-submitted] a2ui-basic-button .a2ui-button {
+  opacity: 0.55;
+}

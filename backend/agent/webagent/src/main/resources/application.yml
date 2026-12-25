@@ -1,0 +1,114 @@
+server:
+  # 本机 8080 已被另一常驻 java 进程占用（2026-12-08），webagent 用 18080
+  port: 18080
+  # 优雅停机（Boot 3.4 起默认就是 graceful，写出是为了能被发现）：等在跑的请求收尾再关容器；
+  # ChatService 在 ContextClosedEvent 里先中断进行中的会话，SSE 流自然结束，通常等不到超时
+  shutdown: graceful
+
+spring:
+  application:
+    name: webagent
+  threads:
+    virtual:
+      enabled: true        # 请求处理跑虚拟线程；阻塞式 JDBC 与 SSE 长连接都不占平台线程
+  lifecycle:
+    timeout-per-shutdown-phase: 30s   # 优雅停机等待窗口（默认值，显式写出）
+  datasource:
+    # PostgreSQL 连接由 agent/.env 导出为系统属性；密码不写在受版本控制的配置中。
+    url: jdbc:postgresql://${WEBAGENT_DB_HOST:localhost}:${WEBAGENT_DB_PORT:5432}/${WEBAGENT_DB_NAME:agent}
+    driver-class-name: org.postgresql.Driver
+    username: ${WEBAGENT_DB_USERNAME:postgres}
+    password: ${WEBAGENT_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  sql:
+    init:
+      mode: always          # 每次启动执行 schema.sql（建表与索引均 IF NOT EXISTS）
+  mvc:
+    async:
+      request-timeout: 0    # SSE 长流不设服务端超时；中断由前端断开与 /stop 控制
+
+mybatis-flex:
+  global-config:
+    print-banner: false
+
+logging:
+  file:
+    # main() 启动时写入系统属性（<数据目录>/logs/webagent.log）；测试不经过 main()，为空 = 只出控制台
+    name: ${webagent.log-file:}
+  pattern:
+    # 挂在 Boot 默认 pattern 的级别后面：请求线程显示 [traceId,userId]（键见 RequestLogFilter）；
+    # 非请求线程（启动、AgentScope 后台）两个键都为空时 %replace 把「 [,]」清掉，不留空括号。
+    # 语法注意（logback 1.6.6 实测）：%X 必须带 :- 默认值；%replace 的正则与替换要单括号、引号、逗号分隔
+    # （写成 ){…}{…} 双括号会让 logback 变量替换解析器直接报「All tokens consumed but was expecting }」起不来）
+    level: "%5p%replace( [%X{traceId:-},%X{userId:-}]){'^\\s*\\[,\\]$', ''}"
+  logback:
+    rollingpolicy:
+      max-file-size: 20MB
+      max-history: 14
+
+management:
+  endpoints:
+    web:
+      base-path: /api/actuator   # 落在 /api/** 内：被 Sa-Token 拦截器与 CORS 覆盖
+      exposure:
+        include: health,loggers,metrics
+    access:
+      default: none              # 以后新增端点默认不开
+  endpoint:
+    health:
+      access: read-only          # 免登录（SaTokenConfig 放行）
+    loggers:
+      # unrestricted = 可读可写（登录后可在线改日志级别）。
+      # 注意 Access 枚举只有 none / read-only / unrestricted，没有 read-write
+      access: unrestricted
+    metrics:
+      access: read-only
+
+springdoc:
+  swagger-ui:
+    path: /docs          # Swagger UI；/swagger-ui.html 与 /v3/api-docs 为 springdoc 默认路径
+    # 便于在 /docs 里直接调试：进页面展开接口列表、默认开启 Try it out、Authorize 填的 token 刷新后不丢
+    doc-expansion: list
+    try-it-out-enabled: true
+    persist-authorization: true
+  api-docs:
+    path: /v3/api-docs
+
+webagent:
+  studio:
+    # AgentScope Studio（本地开发期可视化，替代 Phoenix），默认关闭。开启后向 Studio 注册运行实例：
+    # 每次 agent 调用结束推送最终消息，并导出带模型输入输出、工具入参/结果的 Trace——这条通道不经过
+    # webagent.otel 的 Span 白名单，所以只指向本机、只在开发期开启。启动命令见 docs/observability.md
+    enabled: ${WEBAGENT_STUDIO_ENABLED:false}
+    # UI 与 OTLP/HTTP 共用一个端口；Studio 发现端口被占会自动换端口（不报错），所以 3000 上不能放别的服务
+    url: ${WEBAGENT_STUDIO_URL:http://127.0.0.1:3000}
+    project: ${WEBAGENT_STUDIO_PROJECT:webagent}
+  otel:
+    # 默认关闭；开启且配置 OTLP endpoint 后才创建网络 exporter
+    enabled: ${WEBAGENT_OTEL_ENABLED:false}
+    service-name: ${OTEL_SERVICE_NAME:webagent}
+    exporter-endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:}
+    # 可选，仅作为 OTLP exporter 的 Authorization header，不写日志
+    exporter-authorization: ${OTEL_EXPORTER_OTLP_AUTHORIZATION:}
+  cors:
+    # 独立前端跨域访问 /api/** 的来源白名单：逗号分隔，每项含协议、主机、端口。
+    # 留空用 CorsConfig 的默认值（本机 Vite dev server 的两个来源）；从局域网 IP 访问前端时要把页面来源加进来。
+    # 登录态 Cookie 是 SameSite=Lax：页面的主机名必须与 API 一致（localhost 与 127.0.0.1 是不同 site，Cookie 不带）
+    allowed-origins: ${WEBAGENT_CORS_ALLOWED_ORIGINS:}
+
+sa-token:
+  token-name: webagent-token   # Cookie 名（HttpOnly；同源自动携带，跨域由前端 fetch 的 credentials: include 携带）
+  timeout: 604800              # 7 天
+  active-timeout: -1           # 不做活跃冻结
+  is-concurrent: true
+  is-share: true
+  token-style: uuid
+  is-read-cookie: true
+  is-read-header: true
+  is-log: false
+  cookie:
+    http-only: true
+    same-site: Lax
+  # jwt-secret-key 不在此配置：由 main() 解析（.env 或随机生成）后写入系统属性 sa-token.jwt-secret-key
+  # JWT 模式（Simple）由 SaTokenConfig 注入 StpLogicJwtForSimple 启用

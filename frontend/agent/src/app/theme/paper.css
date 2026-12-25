@@ -1,0 +1,167 @@
+/*
+ * 纸墨工作台的全局样式：纸纹、排版默认值、用户引文块、过程区竖轨衔接、发送按钮、触屏目标与动效降级。
+ * 全部基于 tokens.css 的令牌。registry 组件（components/**）只在这里按类名 / data-slot 做视觉覆盖，不改它们的文件；
+ * 自研组件的样式写在各自组件里，用 @theme 映射出的 bg-trace / border-rail / text-ochre 等工具类。
+ * 下面的覆盖规则故意不加 @layer：未分层的规则优先级高于 Tailwind 的 utilities 层，才能盖住 registry 的类。
+ */
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    scrollbar-color: var(--line) transparent;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--ochre) 24%, transparent);
+  }
+}
+
+/* —— 纸纹：极低不透明度的暖色噪点，只在浅色下启用；深色换成一条极淡的顶部渐晕 —— */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0.035;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='grain' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.2  0 0 0 0 0.16  0 0 0 0 0.12  1 0 0 0 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23grain)'/%3E%3C/svg%3E");
+}
+
+.dark body::after {
+  opacity: 1;
+  mix-blend-mode: normal;
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--fg) 5%, transparent),
+    transparent 40%
+  );
+}
+
+/* —— 标题走宋体：markdown 的 h1 / h2 与空线程的欢迎语 —— */
+.aui-md-h1,
+.aui-md-h2,
+.aui-thread-welcome-message-inner {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.aui-md-h1 {
+  font-size: var(--type-xl);
+  line-height: var(--leading-xl);
+}
+
+.aui-md-h2 {
+  font-size: var(--type-lg);
+  line-height: var(--leading-lg);
+}
+
+.aui-thread-welcome-message-inner {
+  font-size: var(--type-2xl);
+  line-height: var(--leading-2xl);
+}
+
+/* —— 正文与引文共用一条稿纸栏，宽与输入台持平（--measure 派生自线程列宽）—— */
+[data-slot='aui_assistant-message-content'],
+[data-slot='aui_assistant-message-footer'],
+[data-slot='aui_user-message-root'] {
+  max-width: var(--measure);
+  margin-inline: auto;
+  font-size: var(--type-base);
+  line-height: var(--leading-base);
+}
+
+.aui-md-p,
+.aui-md-li {
+  line-height: var(--leading-base);
+}
+
+/* —— 代码块与工具参数：等宽 —— */
+.aui-md-pre {
+  font-family: var(--font-code);
+}
+
+/* —— 用户消息：右对齐引文块 + 左侧 2px 竖线，不铺底 —— */
+.aui-user-message-content {
+  background-color: transparent;
+  border-inline-start: 2px solid var(--rail);
+  border-radius: 0;
+  padding: 0.125rem 0 0.125rem 0.875rem;
+  color: var(--quote);
+}
+
+/* 「编辑消息」已从 UserActionBar 移除，空的 Root 不该留下占位 */
+.aui-user-action-bar-wrapper:has(.aui-user-action-bar-root:empty) {
+  display: none;
+}
+
+/* —— 过程区：思考与工具两条竖轨首尾相接成一条，间距由外层容器给 —— */
+[data-slot='aui_chain-of-thought'] {
+  margin-block: 0.75rem;
+}
+
+[data-slot='aui_chain-of-thought'] > [data-slot^='run-timeline'] {
+  margin-block: 0;
+}
+
+/* 思考正文在竖轨里读作「页边批注」：小一号、淡一档 */
+[data-slot='run-timeline-reasoning'] .aui-md {
+  color: var(--ink-muted);
+  font-size: var(--type-sm);
+  line-height: var(--leading-sm);
+}
+
+[data-slot='run-timeline-reasoning'] .aui-md-p,
+[data-slot='run-timeline-reasoning'] .aui-md-li {
+  line-height: var(--leading-sm);
+}
+
+/* —— 发送按钮：赭石（方案里唯一带强调色的操作）；生成中的停止按钮保持墨色 —— */
+.aui-composer-send {
+  background-color: var(--ochre);
+  color: var(--on-ochre);
+}
+
+.aui-composer-send:hover {
+  background-color: color-mix(in oklab, var(--ochre) 85%, var(--fg));
+}
+
+/* 赭石按钮上的聚焦环要与按钮底色分开：先垫一圈纸色再画环 */
+.aui-composer-send:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--ochre);
+}
+
+/* —— 触屏：registry 的按钮 / 输入框 / 建议条目撑到 40×40（只改触屏，桌面布局不动）—— */
+@media (pointer: coarse) {
+  [data-slot='button'],
+  [data-slot='input'],
+  .aui-thread-welcome-suggestion {
+    min-height: 2.5rem;
+  }
+
+  [data-slot='button'][data-size='icon-xs'],
+  [data-slot='button'][data-size='icon-sm'],
+  [data-slot='button'][data-size='icon'] {
+    min-width: 2.5rem;
+  }
+}
+
+/* —— 动效降级：系统要求减少动效时全局关掉（含时间轴的折叠动效与扫光）—— */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

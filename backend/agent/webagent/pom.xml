@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.dzc</groupId>
+        <artifactId>agent</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>webagent</artifactId>
+    <description>网页版通用 agent：用户管理、会话管理、流式输出（Spring Boot + Sa-Token + MyBatis-Flex + AgentScope）</description>
+
+    <dependencies>
+        <!-- Web（MVC，虚拟线程）+ 数据源（HikariCP）+ 测试 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <!-- Actuator：健康检查（/api/actuator/health 免登录）、在线调日志级别（loggers）、指标（metrics） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- OpenTelemetry：AgentScope tracing + 可选 OTLP trace 导出；版本由上方 1.61.0 BOM 管理 -->
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-context</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-sdk</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-exporter-otlp</artifactId>
+        </dependency>
+        <!-- 与 AgentScope 2.0.5 相同，用于把 OTel Context 显式装入 Reactor Context -->
+        <dependency>
+            <groupId>io.opentelemetry.instrumentation</groupId>
+            <artifactId>opentelemetry-reactor-3.1</artifactId>
+            <version>${opentelemetry-instrumentation.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-sdk-testing</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- 参数校验：Jakarta Bean Validation（Hibernate Validator），约束声明在请求 record 上，Controller 用 @Valid 触发 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Boot 4 模块化：MockMvc 测试装配（@AutoConfigureMockMvc）单独在此构件 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- PostgreSQL：web 层五张业务表；版本由 Spring Boot BOM 管理 -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- MyBatis-Flex：持久层（实体 + BaseMapper），processor 编译期生成 *TableDef -->
+        <dependency>
+            <groupId>com.mybatis-flex</groupId>
+            <artifactId>mybatis-flex-spring-boot4-starter</artifactId>
+            <version>${mybatis-flex.version}</version>
+        </dependency>
+
+        <!-- Sa-Token：登录鉴权 + JWT（Simple 模式，token 为 JWT 格式、会话状态在服务端内存） -->
+        <dependency>
+            <groupId>cn.dev33</groupId>
+            <artifactId>sa-token-spring-boot4-starter</artifactId>
+            <version>${sa-token.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>cn.dev33</groupId>
+            <artifactId>sa-token-jwt</artifactId>
+            <version>${sa-token.version}</version>
+        </dependency>
+        <!-- BCrypt 密码哈希：只取 crypto 单包，不引入 Security 过滤链 -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+
+        <!-- AgentScope 2.0.5：HarnessAgent + OpenAI 兼容端点模型（与 quickstart 同款） -->
+        <dependency>
+            <groupId>io.agentscope</groupId>
+            <artifactId>agentscope-harness</artifactId>
+            <version>${agentscope.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.agentscope</groupId>
+            <artifactId>agentscope-extensions-model-openai</artifactId>
+            <version>${agentscope.version}</version>
+        </dependency>
+        <!-- AG-UI 1.0 协议适配（AgentScope 官方）：AgentEvent → AG-UI 事件、RunAgentInput 解析、interrupt/resume 记账。
+             不用 agentscope-agui-spring-boot-starter：它的自动端点把错误都放进流内，挂不上 404/409、并发闸门与消息落库 -->
+        <dependency>
+            <groupId>io.agentscope</groupId>
+            <artifactId>agentscope-extensions-agui</artifactId>
+            <version>${agentscope.version}</version>
+        </dependency>
+        <!-- AgentScope Studio（本地开发期可视化，替代 Phoenix）：消息推送 + 带模型输入输出的 Trace，默认关闭
+             （webagent.studio.enabled）。传递引入 okhttp 5 与 socket.io-client；OTel 版本与上方 BOM 一致 -->
+        <dependency>
+            <groupId>io.agentscope</groupId>
+            <artifactId>agentscope-extensions-studio</artifactId>
+            <version>${agentscope.version}</version>
+        </dependency>
+
+        <!-- 会议室子 agent「觅室小助」：独立模块，工具、业务服务、spec 母版与评测都在它那里；
+             本模块只加依赖并在 AgentConfig 里装配（存储与服务的两个 bean 定义在 webagent，模块本身不依赖 Spring） -->
+        <dependency>
+            <groupId>com.dzc</groupId>
+            <artifactId>meetingroom</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- .env 读取（复用仓库 agent/.env） -->
+        <dependency>
+            <groupId>io.github.cdimascio</groupId>
+            <artifactId>dotenv-java</artifactId>
+            <version>${dotenv.version}</version>
+        </dependency>
+
+        <!-- 官方 A2A Java SDK 客户端（A2A 1.0）：a2a_delegate 工具经 JSON-RPC 调用 Nacos 名单上的远端智能体。
+             与 agent/a2a 总控用同一版本；只声明 JSONRPC 传输，REST/gRPC 不会用到 -->
+        <dependency>
+            <groupId>org.a2aproject.sdk</groupId>
+            <artifactId>a2a-java-sdk-client-transport-jsonrpc</artifactId>
+            <version>1.5.1.Final</version>
+        </dependency>
+
+        <!-- Nacos AI Registry：a2a_delegate 的远端智能体名单来源（搜索 Agent + 读卡片）。
+             与 agent/a2a 总控、agent/expressagent 注册用同一版本 -->
+        <dependency>
+            <groupId>com.alibaba.nacos</groupId>
+            <artifactId>nacos-client</artifactId>
+            <version>3.3.1</version>
+        </dependency>
+
+        <!-- A2UI 报文校验：networknt JSON Schema（draft 2020-12），加载 resources/a2ui/ 的官方 schema -->
+        <dependency>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <version>${json-schema-validator.version}</version>
+        </dependency>
+        <!-- 官方 schema 的 Extensions 定义用了 UAX #31 标识符正则（\p{XID_Start}），JDK 正则不支持，
+             配 joni（Oniguruma 移植，networknt 的可选正则后端，版本按其 pom 3.0.9 对齐 2.2.6） -->
+        <dependency>
+            <groupId>org.jruby.joni</groupId>
+            <artifactId>joni</artifactId>
+            <version>2.2.6</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jruby.jcodings</groupId>
+            <artifactId>jcodings</artifactId>
+            <version>1.0.63</version>
+        </dependency>
+
+        <!-- commons-lang3：字符串工具（StringUtils），Boot BOM 未托管，版本按上方 property 钉 -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-lang3</artifactId>
+            <version>${commons-lang3.version}</version>
+        </dependency>
+
+        <!-- Lombok：编译期生成，不进运行时 classpath -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>${lombok.version}</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <!-- Spring MVC 的 @PathVariable/@RequestParam 依赖 -parameters 保留参数名
+                         （spring-boot-starter-parent 默认开，本工程 parent 是 com.dzc:agent，需显式配） -->
+                    <parameters>true</parameters>
+                    <annotationProcessorPaths>
+                        <!-- 顺序：lombok 先生成 getter/setter，mybatis-flex-processor 再读实体生成 *TableDef -->
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                        <path>
+                            <groupId>com.mybatis-flex</groupId>
+                            <artifactId>mybatis-flex-processor</artifactId>
+                            <version>${mybatis-flex.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.dzc.webagent.WebAgentApplication</mainClass>
+                    <systemPropertyVariables>
+                        <!-- 与 quickstart 的 exec 插件同款：告诉程序 agent/（.env 与数据目录基准）在哪 -->
+                        <env.dir>${maven.multiModuleProjectDirectory}</env.dir>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

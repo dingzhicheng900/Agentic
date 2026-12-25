@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>webagent</title>
+    <script>
+      // 首帧前按 localStorage / 系统主题给 <html> 加 dark 类，避免刷新时闪白。
+      // 存储格式与 app/theme/theme-store.ts 的 zustand persist 一致：{ state: { preference } }；
+      // 取值规则与 resolveTheme 一致：只认 light / dark，其余按「跟随系统」。
+      ;(function () {
+        var preference = 'system'
+        try {
+          var raw = localStorage.getItem('webagent-theme')
+          if (raw) preference = JSON.parse(raw).state.preference || 'system'
+        } catch (e) {
+          // 隐私模式或存储被改坏：退回跟随系统
+        }
+        var dark =
+          preference === 'dark' ||
+          (preference !== 'light' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) document.documentElement.classList.add('dark')
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

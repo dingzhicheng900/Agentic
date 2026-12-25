@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.dzc</groupId>
+    <artifactId>agent</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <modules>
+        <module>meetingroom</module>
+        <module>webagent</module>
+    </modules>
+
+    <properties>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- 版本 2026-12-08 在 Maven Central 核对：均为当前 release -->
+        <spring-boot.version>4.2.0</spring-boot.version>
+        <sa-token.version>1.46.0</sa-token.version>
+        <mybatis-flex.version>1.11.8</mybatis-flex.version>
+        <!-- 接口文档（Swagger UI），springdoc.org 核对：v3.x 对应 Boot 4.x，v2.x 是 Boot 3.x 用的 -->
+        <springdoc.version>3.2.1</springdoc.version>
+        <!-- 与 springdoc 3.2.1 使用的 swagger-core 对齐；纯注解依赖，不引入 Spring 或 OpenAPI 运行时 -->
+        <swagger-annotations.version>3.0.0</swagger-annotations.version>
+        <agentscope.version>2.0.5</agentscope.version>
+        <!-- 与 AgentScope 2.0.5 官方 OTel 文档及 core POM 对齐；Reactor instrumentation 沿用 AgentScope 的版本 -->
+        <opentelemetry.version>1.61.0</opentelemetry.version>
+        <opentelemetry-instrumentation.version>2.27.0-alpha</opentelemetry-instrumentation.version>
+        <!-- A2UI 报文校验（官方 JSON Schema + networknt 校验库），2026-12-10 在 Maven Central 核对 -->
+        <json-schema-validator.version>3.0.9</json-schema-validator.version>
+        <dotenv.version>3.2.0</dotenv.version>
+        <!-- Apache commons-lang3 字符串工具，2026-12-14 在 Maven Central 核对：当前 release -->
+        <commons-lang3.version>3.22.0</commons-lang3.version>
+        <lombok.version>1.18.48</lombok.version>
+        <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.5.4</maven-surefire-plugin.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-annotations</artifactId>
+                <version>${swagger-annotations.version}</version>
+            </dependency>
+            <!-- 先导入 AgentScope 官方文档对齐的 OTel BOM，再让 Boot BOM 管理其余依赖 -->
+            <dependency>
+                <groupId>io.opentelemetry</groupId>
+                <artifactId>opentelemetry-bom</artifactId>
+                <version>${opentelemetry.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- 所有模块统一使用 Boot BOM；各模块只声明自己需要的依赖 -->
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${maven-compiler-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <!-- Maven 默认 surefire 2.12.4 不支持 JUnit 5，由父 POM 统一管理版本 -->
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${maven-surefire-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                    <version>${spring-boot.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+
+</project>
