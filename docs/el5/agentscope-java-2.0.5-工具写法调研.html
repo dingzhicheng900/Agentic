@@ -1,0 +1,1653 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="AgentScope Java 2.0.5 工具写法调研：按实现机制分类，附可核对代码示例、优缺点与选型建议。">
+  <title>AgentScope Java 2.0.5 · 工具写法调研</title>
+  <style>
+    :root {
+      --bg: #F6F6F1;
+      --surface: #FFFFFF;
+      --fg: #111827;
+      --muted: #56606F;
+      --border: #DDE0D8;
+      --border-strong: #B9C0B5;
+      --accent: #FF5701;
+      --accent-strong: #A83A00;
+      --accent-soft: #FFF0E7;
+      --success: #167244;
+      --success-soft: #EAF5EF;
+      --warn: #8B5200;
+      --warn-soft: #FFF5DF;
+      --danger: #A52B2B;
+      --danger-soft: #FCEEEE;
+      --code-bg: #171D22;
+      --code-fg: #E8EEF1;
+      --code-muted: #AAB8C2;
+      --font-display: "Iowan Old Style", "Palatino Linotype", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+      --font-body: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+      --font-mono: "Cascadia Code", "JetBrains Mono", "Consolas", "SFMono-Regular", monospace;
+      --text-xs: 12px;
+      --text-sm: 14px;
+      --text-base: 16px;
+      --text-lg: 19px;
+      --text-xl: 24px;
+      --text-2xl: 32px;
+      --text-display: 64px;
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 24px;
+      --space-6: 32px;
+      --space-7: 48px;
+      --space-8: 72px;
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 20px;
+      --shadow: 0 12px 32px rgba(17, 24, 39, 0.07);
+      --duration: 150ms;
+      --ease: cubic-bezier(.2, 0, 0, 1);
+      --sidebar-w: 248px;
+      --toc-w: 216px;
+      --topbar-h: 68px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: calc(var(--topbar-h) + 24px); }
+    body {
+      margin: 0;
+      color: var(--fg);
+      background: var(--bg);
+      font: var(--text-base)/1.65 var(--font-body);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; }
+    button, a, input, summary { -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; }
+    button { color: inherit; }
+    svg { display: block; }
+    ::selection { color: var(--fg); background: #FFD8C2; }
+    :focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 3px; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .skip-link {
+      position: fixed;
+      inset-inline-start: 16px;
+      top: -80px;
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--fg);
+      color: var(--surface);
+      text-decoration: none;
+    }
+    .skip-link:focus { top: 12px; }
+
+    .topbar {
+      position: sticky;
+      inset: 0 0 auto;
+      z-index: 50;
+      min-height: var(--topbar-h);
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) auto minmax(260px, 1fr);
+      align-items: center;
+      gap: var(--space-5);
+      padding: 10px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(246, 246, 241, .96);
+      backdrop-filter: blur(12px);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      width: fit-content;
+      color: var(--fg);
+      font-weight: 600;
+      letter-spacing: -.01em;
+      text-decoration: none;
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--fg);
+      border-radius: 50%;
+    }
+    .brand small {
+      display: block;
+      color: var(--muted);
+      font-size: var(--text-xs);
+      font-weight: 400;
+      letter-spacing: .02em;
+    }
+    .version {
+      color: var(--muted);
+      font: var(--text-sm)/1.4 var(--font-mono);
+      white-space: nowrap;
+    }
+    .search {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: min(100%, 360px);
+      min-height: 42px;
+      padding: 0 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--muted);
+      transition: border-color var(--duration) var(--ease), box-shadow var(--duration) var(--ease);
+    }
+    .search:focus-within {
+      border-color: var(--accent-strong);
+      box-shadow: 0 0 0 3px rgba(168, 58, 0, .12);
+    }
+    .search input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--fg);
+      font-size: var(--text-sm);
+    }
+    .search input::placeholder { color: var(--muted); }
+    .search kbd {
+      padding: 1px 6px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--muted);
+      background: var(--bg);
+      font: var(--text-xs)/1.5 var(--font-mono);
+    }
+    .menu-button { display: none; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--toc-w);
+      align-items: start;
+      max-width: 1680px;
+      margin-inline: auto;
+    }
+    .sidebar {
+      position: sticky;
+      top: var(--topbar-h);
+      height: calc(100vh - var(--topbar-h));
+      overflow-y: auto;
+      padding: 36px 20px 48px 24px;
+      border-inline-end: 1px solid var(--border);
+      font-size: var(--text-sm);
+    }
+    .nav-group + .nav-group { margin-top: 28px; }
+    .nav-label {
+      margin: 0 0 8px 12px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .nav-link {
+      position: relative;
+      display: block;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--muted);
+      text-decoration: none;
+      transition: color var(--duration) var(--ease), background var(--duration) var(--ease);
+    }
+    .nav-link:hover { color: var(--fg); background: var(--surface); }
+    .nav-link.active {
+      color: var(--fg);
+      background: var(--surface);
+      font-weight: 600;
+    }
+    .nav-link.active::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: 0;
+      top: 9px;
+      bottom: 9px;
+      width: 3px;
+      border-radius: 3px;
+      background: var(--accent);
+    }
+    .sidebar-note {
+      margin: 36px 12px 0;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: var(--text-xs);
+      line-height: 1.7;
+    }
+
+    main {
+      min-width: 0;
+      padding: 56px clamp(28px, 4vw, 64px) 96px;
+    }
+    .prose { max-width: 70ch; }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 18px;
+      color: var(--accent-strong);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 28px;
+      height: 1px;
+      background: currentColor;
+    }
+    h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 400; }
+    h1 {
+      max-width: 11ch;
+      margin: 0;
+      font-size: clamp(44px, 5vw, var(--text-display));
+      line-height: 1.08;
+      letter-spacing: -.035em;
+    }
+    h1 em { color: var(--accent-strong); font-style: normal; }
+    .lede {
+      max-width: 36ch;
+      margin: 24px 0 0;
+      color: var(--muted);
+      font-size: var(--text-lg);
+      line-height: 1.55;
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.03fr) minmax(300px, .97fr);
+      gap: clamp(28px, 4vw, 56px);
+      align-items: center;
+      min-height: 520px;
+      padding-bottom: 72px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tool-map {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+    .tool-map text { font-family: var(--font-body); fill: var(--fg); }
+    .tool-map .map-small { font-size: 12px; fill: var(--muted); }
+    .tool-map .map-label { font-size: 15px; font-weight: 600; }
+    .tool-map .map-mono { font-family: var(--font-mono); font-size: 12px; fill: var(--muted); }
+    .map-line { fill: none; stroke: var(--border-strong); stroke-width: 1.5; }
+    .map-dash { stroke-dasharray: 5 5; }
+    .answer-strip {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .answer-stat { padding: 20px 24px; }
+    .answer-stat + .answer-stat { border-inline-start: 1px solid var(--border); }
+    .answer-stat strong {
+      display: block;
+      font: 400 30px/1.1 var(--font-display);
+      letter-spacing: -.02em;
+    }
+    .answer-stat span { display: block; margin-top: 6px; color: var(--muted); font-size: var(--text-sm); }
+
+    section { scroll-margin-top: calc(var(--topbar-h) + 24px); }
+    .section { padding-top: 80px; }
+    .section-heading {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+      margin-bottom: 28px;
+    }
+    .section-number {
+      padding-top: 7px;
+      color: var(--muted);
+      font: var(--text-sm)/1.4 var(--font-mono);
+    }
+    h2 {
+      margin: 0;
+      font-size: clamp(28px, 3vw, 38px);
+      line-height: 1.2;
+      letter-spacing: -.02em;
+    }
+    .section-deck { margin: 10px 0 0; color: var(--muted); font-size: var(--text-base); }
+
+    .eli5-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 32px;
+    }
+    .eli5-step {
+      min-height: 190px;
+      padding: 22px 18px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+    }
+    .step-icon {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      margin-bottom: 26px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+    .eli5-step h3 { margin: 0 0 6px; font-size: var(--text-lg); }
+    .eli5-step p { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.6; }
+    .step-index {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font: var(--text-xs)/1.4 var(--font-mono);
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 28px;
+    }
+    .split-card {
+      padding: 26px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+    }
+    .split-card h3 { margin: 0 0 10px; font-size: var(--text-xl); }
+    .split-card p { margin: 0; color: var(--muted); }
+    .split-card .mini-tag {
+      display: inline-block;
+      margin-bottom: 14px;
+      color: var(--accent-strong);
+      font: var(--text-xs)/1.4 var(--font-mono);
+      letter-spacing: .04em;
+    }
+    .callout {
+      margin-top: 20px;
+      padding: 18px 22px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--warn-soft);
+      color: #5F3A05;
+    }
+    .callout strong { font-weight: 600; }
+
+    .style-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 30px 0 20px;
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip, .quiet-button, .primary-button {
+      min-height: 40px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background var(--duration) var(--ease), border-color var(--duration) var(--ease), color var(--duration) var(--ease);
+    }
+    .chip {
+      padding: 7px 14px;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--muted);
+      font-size: var(--text-sm);
+    }
+    .chip:hover { border-color: var(--fg); color: var(--fg); }
+    .chip[aria-pressed="true"] { border-color: var(--fg); background: var(--fg); color: var(--surface); }
+    .toolbar-actions { display: flex; gap: 8px; }
+    .quiet-button {
+      padding: 7px 13px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: var(--text-sm);
+    }
+    .quiet-button:hover { color: var(--fg); border-color: var(--border-strong); }
+    .result-line { margin: 0 0 16px; color: var(--muted); font-size: var(--text-sm); }
+    .style-list { display: grid; gap: 24px; }
+    .style-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      overflow: hidden;
+      box-shadow: 0 1px 0 rgba(17, 24, 39, .02);
+    }
+    .style-card[hidden] { display: none; }
+    .style-card-head { padding: 28px 30px 22px; }
+    .style-card-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .style-kicker {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 9px;
+      color: var(--muted);
+      font: var(--text-xs)/1.4 var(--font-mono);
+      letter-spacing: .04em;
+    }
+    .family-tag {
+      padding: 2px 7px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      font-family: var(--font-body);
+      letter-spacing: .02em;
+    }
+    .style-card h3 { margin: 0; font-size: var(--text-2xl); line-height: 1.2; letter-spacing: -.02em; }
+    .style-one-liner { margin: 10px 0 0; color: var(--muted); }
+    .style-number {
+      flex: none;
+      color: var(--border-strong);
+      font: 400 44px/1 var(--font-display);
+      letter-spacing: -.04em;
+    }
+    .style-body { padding: 0 30px 28px; }
+    .analogy {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      margin: 0 0 22px;
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      background: var(--bg);
+    }
+    .analogy svg { color: var(--accent-strong); margin-top: 2px; }
+    .analogy p { margin: 0; font-size: var(--text-sm); }
+    .analogy strong { font-weight: 600; }
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      margin: 0 0 22px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--border);
+      overflow: hidden;
+    }
+    .fact { padding: 12px 14px; background: var(--surface); }
+    .fact dt { margin-bottom: 3px; color: var(--muted); font-size: 11px; letter-spacing: .06em; }
+    .fact dd { margin: 0; font-size: var(--text-sm); line-height: 1.5; }
+    .code-drawer {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .code-drawer summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 48px;
+      padding: 10px 16px;
+      cursor: pointer;
+      list-style: none;
+      background: var(--bg);
+      font-size: var(--text-sm);
+      font-weight: 600;
+    }
+    .code-drawer summary::-webkit-details-marker { display: none; }
+    .code-drawer summary::after {
+      content: "+";
+      color: var(--muted);
+      font: 400 22px/1 var(--font-mono);
+    }
+    .code-drawer[open] summary::after { content: "−"; }
+    .code-caption { color: var(--muted); font-family: var(--font-mono); font-size: 11px; font-weight: 400; }
+    .code-shell { background: var(--code-bg); }
+    .code-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 14px;
+      border-bottom: 1px solid rgba(255,255,255,.09);
+      color: var(--code-muted);
+      font: var(--text-xs)/1.4 var(--font-mono);
+    }
+    .copy-button {
+      min-height: 30px;
+      padding: 3px 9px;
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 5px;
+      background: transparent;
+      color: var(--code-fg);
+      cursor: pointer;
+      font-size: 11px;
+    }
+    .copy-button:hover { border-color: var(--code-fg); }
+    pre {
+      margin: 0;
+      padding: 18px;
+      overflow-x: auto;
+      color: var(--code-fg);
+      font: 13px/1.65 var(--font-mono);
+      tab-size: 4;
+    }
+    pre code { font: inherit; }
+    .token-comment { color: #93A4AF; }
+    .token-keyword { color: #FFB48F; }
+    .token-string { color: #B8D8A8; }
+    .token-type { color: #8ECAE6; }
+    .token-number { color: #F4C95D; }
+    .pros-cons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 22px;
+    }
+    .pros-cons > div { padding: 18px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .pros-cons h4 { margin: 0 0 10px; font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600; }
+    .pros-cons ul { margin: 0; padding-inline-start: 18px; color: var(--muted); font-size: var(--text-sm); }
+    .pros-cons li + li { margin-top: 6px; }
+    .pros { background: var(--success-soft); }
+    .cons { background: var(--danger-soft); }
+    .source-note {
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: var(--text-xs);
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+    }
+    .source-note code { font-family: var(--font-mono); }
+    .empty-state {
+      padding: 48px 24px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      text-align: center;
+      color: var(--muted);
+    }
+    .empty-state[hidden] { display: none; }
+
+    .table-wrap {
+      margin-top: 28px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      background: var(--surface);
+    }
+    table { width: 100%; min-width: 880px; border-collapse: collapse; font-size: var(--text-sm); }
+    caption { padding: 16px 18px; text-align: start; color: var(--muted); font-size: var(--text-xs); }
+    th, td { padding: 15px 16px; border-top: 1px solid var(--border); text-align: start; vertical-align: top; }
+    th { color: var(--muted); background: var(--bg); font-size: 11px; font-weight: 600; letter-spacing: .06em; }
+    td:first-child { font-weight: 600; }
+    .rating { display: inline-flex; gap: 3px; }
+    .rating i { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
+    .rating i.on { background: var(--accent-strong); }
+
+    .decision-grid {
+      display: grid;
+      grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+      gap: 24px;
+      margin-top: 30px;
+      align-items: start;
+    }
+    .scenario-list { display: grid; gap: 10px; }
+    .scenario {
+      width: 100%;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      text-align: start;
+      cursor: pointer;
+      transition: border-color var(--duration) var(--ease), background var(--duration) var(--ease);
+    }
+    .scenario:hover { border-color: var(--border-strong); }
+    .scenario[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-soft); }
+    .scenario strong { display: block; font-weight: 600; }
+    .scenario span { display: block; margin-top: 3px; color: var(--muted); font-size: var(--text-sm); }
+    .recommendation {
+      position: sticky;
+      top: calc(var(--topbar-h) + 24px);
+      padding: 28px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .recommendation .rec-label { color: var(--accent-strong); font: var(--text-xs)/1.4 var(--font-mono); letter-spacing: .08em; }
+    .recommendation h3 { margin: 12px 0 10px; font-size: var(--text-xl); }
+    .recommendation p { margin: 0; color: var(--muted); }
+    .recommendation .rec-rule { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--fg); font-size: var(--text-sm); }
+    .text-link { color: var(--accent-strong); text-underline-offset: 3px; }
+
+    .pitfall-list { display: grid; gap: 0; margin-top: 28px; border-top: 1px solid var(--border); }
+    .pitfall {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr);
+      gap: 16px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .pitfall-index { color: var(--accent-strong); font: var(--text-sm)/1.6 var(--font-mono); }
+    .pitfall h3 { margin: 0 0 6px; font-family: var(--font-body); font-size: var(--text-lg); font-weight: 600; }
+    .pitfall p { margin: 0; color: var(--muted); }
+    .pitfall code, .inline-code { font-family: var(--font-mono); font-size: .9em; }
+
+    .evidence-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 28px; }
+    .evidence-card { padding: 22px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+    .evidence-card h3 { margin: 0 0 10px; font-size: var(--text-xl); }
+    .evidence-card ul { margin: 0; padding-inline-start: 18px; color: var(--muted); font-size: var(--text-sm); }
+    .evidence-card li + li { margin-top: 8px; }
+    .evidence-card code { font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; }
+    .method-note { margin-top: 20px; color: var(--muted); font-size: var(--text-sm); }
+
+    .toc {
+      position: sticky;
+      top: var(--topbar-h);
+      max-height: calc(100vh - var(--topbar-h));
+      overflow-y: auto;
+      padding: 48px 22px 48px 8px;
+      color: var(--muted);
+      font-size: var(--text-xs);
+    }
+    .toc-title { margin: 0 0 12px; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+    .toc a {
+      display: block;
+      padding: 5px 0 5px 14px;
+      border-inline-start: 1px solid var(--border);
+      color: var(--muted);
+      text-decoration: none;
+      line-height: 1.5;
+    }
+    .toc a:hover { color: var(--fg); }
+    .toc a.active { border-inline-start-color: var(--accent); color: var(--fg); }
+    .toc .toc-sub { padding-inline-start: 26px; font-size: 11px; }
+
+    footer {
+      padding: 28px clamp(28px, 4vw, 64px) 40px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: var(--text-xs);
+    }
+    .footer-inner { max-width: 1060px; margin-inline: auto; display: flex; justify-content: space-between; gap: 20px; }
+    .toast {
+      position: fixed;
+      inset-inline-end: 24px;
+      bottom: 24px;
+      z-index: 80;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: var(--fg);
+      color: var(--surface);
+      font-size: var(--text-sm);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity var(--duration) var(--ease), transform var(--duration) var(--ease);
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .menu-scrim { display: none; }
+
+    @media (max-width: 1240px) {
+      .layout { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
+      .toc { display: none; }
+      .topbar { grid-template-columns: minmax(210px, 1fr) auto minmax(230px, .8fr); }
+    }
+    @media (max-width: 980px) {
+      .hero { grid-template-columns: 1fr; min-height: auto; }
+      .hero-copy { max-width: 680px; }
+      .tool-map { max-width: 720px; margin-inline: auto; }
+      .eli5-grid { grid-template-columns: 1fr 1fr; }
+      .decision-grid { grid-template-columns: 1fr; }
+      .recommendation { position: static; }
+      .evidence-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 900px) {
+      :root { --topbar-h: 64px; }
+      .topbar {
+        grid-template-columns: 1fr auto;
+        gap: 10px 16px;
+        padding: 10px 18px;
+      }
+      .version { display: none; }
+      .search { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; width: 100%; min-height: 38px; }
+      .search kbd { display: none; }
+      .menu-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 40px;
+        padding: 7px 12px;
+        border: 1px solid var(--border-strong);
+        border-radius: 999px;
+        background: var(--surface);
+        cursor: pointer;
+        font-size: var(--text-sm);
+      }
+      .layout { display: block; }
+      .sidebar {
+        position: fixed;
+        inset-block: 0;
+        inset-inline-start: 0;
+        z-index: 70;
+        top: 0;
+        width: min(310px, 86vw);
+        height: 100dvh;
+        padding-top: 28px;
+        background: var(--bg);
+        transform: translateX(-105%);
+        transition: transform 220ms var(--ease);
+      }
+      .menu-open .sidebar { transform: translateX(0); }
+      .menu-scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: block;
+        background: rgba(17,24,39,.35);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 220ms var(--ease), visibility 220ms var(--ease);
+      }
+      .menu-open .menu-scrim { opacity: 1; visibility: visible; }
+      body.menu-open { overflow: hidden; }
+      main { padding: 42px 24px 80px; }
+      .section { padding-top: 64px; }
+    }
+    @media (max-width: 640px) {
+      .topbar { padding-inline: 14px; }
+      .brand small { display: none; }
+      .brand-mark { width: 30px; height: 30px; }
+      main { padding: 34px 16px 64px; }
+      h1 { font-size: 44px; }
+      .lede { font-size: 17px; }
+      .hero { padding-bottom: 48px; }
+      .answer-strip { grid-template-columns: 1fr; }
+      .answer-stat { padding: 16px 18px; }
+      .answer-stat + .answer-stat { border-inline-start: 0; border-top: 1px solid var(--border); }
+      .answer-stat strong { font-size: 26px; }
+      .section-heading { grid-template-columns: 38px minmax(0, 1fr); gap: 8px; }
+      h2 { font-size: 28px; }
+      .eli5-grid, .split-grid, .pros-cons { grid-template-columns: 1fr; }
+      .eli5-step { min-height: 0; }
+      .step-icon { margin-bottom: 16px; }
+      .style-card-head { padding: 22px 18px 18px; }
+      .style-body { padding: 0 18px 22px; }
+      .style-card h3 { font-size: 27px; }
+      .style-number { font-size: 34px; }
+      .facts { grid-template-columns: 1fr; }
+      .analogy { grid-template-columns: 28px minmax(0, 1fr); padding: 14px; }
+      .code-caption { display: none; }
+      pre { padding: 14px; font-size: 12px; }
+      .style-toolbar { align-items: flex-start; }
+      .toolbar-actions { width: 100%; }
+      .quiet-button { flex: 1; }
+      .pitfall { grid-template-columns: 28px minmax(0, 1fr); gap: 8px; }
+      .footer-inner { flex-direction: column; }
+      .toast { inset-inline: 16px; bottom: 16px; text-align: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="返回报告开头">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 4H5a1 1 0 0 0-1 1v3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>
+          <path d="m8 9 4 3-4 3M13 15h3"/>
+        </svg>
+      </span>
+      <span>工具写法调研<small>AgentScope Java · 源码核对版</small></span>
+    </a>
+    <div class="version">VERSION 2.0.5</div>
+    <label class="search">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>
+      </svg>
+      <span class="sr-only">搜索工具写法</span>
+      <input id="search" type="search" placeholder="搜索写法、API 或场景" autocomplete="off">
+      <kbd>/</kbd>
+    </label>
+    <button class="menu-button" id="menuButton" type="button" aria-expanded="false" aria-controls="sidebar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16"/>
+      </svg>
+      目录
+    </button>
+  </header>
+
+  <div class="menu-scrim" id="menuScrim" aria-hidden="true"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="sidebar" aria-label="报告目录">
+      <div class="nav-group">
+        <p class="nav-label">先建立直觉</p>
+        <a class="nav-link" data-section-link href="#top">结论速览</a>
+        <a class="nav-link" data-section-link href="#eli5">把工具想成插座</a>
+        <a class="nav-link" data-section-link href="#taxonomy">实现方式 ≠ 注册方式</a>
+      </div>
+      <div class="nav-group">
+        <p class="nav-label">逐个拆解</p>
+        <a class="nav-link" data-section-link href="#styles">工具写法与示例</a>
+        <a class="nav-link" data-section-link href="#compare">横向对比</a>
+        <a class="nav-link" data-section-link href="#decision">怎么选</a>
+      </div>
+      <div class="nav-group">
+        <p class="nav-label">收尾</p>
+        <a class="nav-link" data-section-link href="#pitfalls">常见误区</a>
+        <a class="nav-link" data-section-link href="#evidence">证据与核对方法</a>
+      </div>
+      <p class="sidebar-note">本报告只针对 <strong>AgentScope Java 2.0.5</strong>。示例已按该版本源码核对；不是 Python 版 API 的逐字翻译。</p>
+    </nav>
+
+    <main id="main">
+      <section class="hero" id="top" aria-labelledby="report-title">
+        <div class="hero-copy">
+          <p class="eyebrow">源码核对 · 2026-12-16</p>
+          <h1 id="report-title">工具，有<em>几种</em>写法？</h1>
+          <p class="lede">把 AgentScope Java 2.0.5 的工具 API 拆开看：哪些是真写法，哪些只是同一把扳手的开关。</p>
+        </div>
+
+        <svg class="tool-map" viewBox="0 0 620 360" role="img" aria-labelledby="map-title map-desc">
+          <title id="map-title">模型、工具箱与工具之间的调用关系</title>
+          <desc id="map-desc">模型提出需求，Toolkit 选中合适的工具，Java 代码执行业务，结果再回到模型。</desc>
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#B9C0B5"/>
+            </marker>
+          </defs>
+          <path class="map-line" d="M164 94H254" marker-end="url(#arrow)"/>
+          <path class="map-line map-dash" d="M442 94H516" marker-end="url(#arrow)"/>
+          <path class="map-line" d="M568 132V244" marker-end="url(#arrow)"/>
+          <path class="map-line map-dash" d="M516 276H292" marker-end="url(#arrow)"/>
+          <rect x="20" y="50" width="144" height="88" rx="16" fill="#FFFFFF" stroke="#DDE0D8"/>
+          <circle cx="52" cy="82" r="13" fill="#FFF0E7" stroke="#A83A00"/>
+          <path d="M46 82h12M52 76v12" stroke="#A83A00" stroke-width="1.5" stroke-linecap="round"/>
+          <text x="76" y="86" class="map-label">模型</text>
+          <text x="40" y="116" class="map-small"> decides “要做什么”</text>
+          <rect x="254" y="30" width="188" height="128" rx="16" fill="#111827"/>
+          <text x="278" y="62" class="map-label" style="fill:#FFFFFF">Toolkit</text>
+          <text x="278" y="84" class="map-small" style="fill:#AAB8C2">工具箱 / 目录</text>
+          <rect x="278" y="100" width="54" height="34" rx="6" fill="#FF5701"/>
+          <rect x="342" y="100" width="54" height="34" rx="6" fill="#FFFFFF" fill-opacity=".14" stroke="#FFFFFF" stroke-opacity=".35"/>
+          <rect x="406" y="100" width="14" height="34" rx="4" fill="#FFFFFF" fill-opacity=".14"/>
+          <text x="278" y="146" class="map-mono" style="fill:#AAB8C2">name · schema · call</text>
+          <rect x="516" y="50" width="84" height="82" rx="14" fill="#FFFFFF" stroke="#DDE0D8"/>
+          <path d="M541 75h34M541 87h34M541 99h22" stroke="#56606F" stroke-width="2" stroke-linecap="round"/>
+          <text x="536" y="119" class="map-small">Java 代码</text>
+          <rect x="292" y="244" width="224" height="64" rx="14" fill="#FFFFFF" stroke="#DDE0D8"/>
+          <path d="M316 264v24h18l7 8v-8h15" fill="none" stroke="#A83A00" stroke-width="1.6" stroke-linejoin="round"/>
+          <text x="374" y="274" class="map-label">ToolCallResult</text>
+          <text x="374" y="294" class="map-small">把结果交回模型</text>
+          <text x="20" y="328" class="map-mono">写法 = 你怎样把 Java 代码接进这套插槽</text>
+        </svg>
+
+        <div class="answer-strip" aria-label="结论速览">
+          <div class="answer-stat"><strong id="styleCount">4</strong><span>条落地路径</span></div>
+          <div class="answer-stat"><strong>2</strong><span>种本地实现：程序式 / 注解式</span></div>
+          <div class="answer-stat"><strong>0</strong><span>个独立 lambda 工具入口</span></div>
+        </div>
+      </section>
+
+      <section class="section" id="eli5" aria-labelledby="eli5-title">
+        <div class="section-heading">
+          <span class="section-number">01</span>
+          <div>
+            <h2 id="eli5-title">先把工具想成一只插座</h2>
+            <p class="section-deck">模型会提需求，但不会真的查数据库、订会议室。它需要一只插头，接上你写的 Java 代码。</p>
+          </div>
+        </div>
+        <div class="prose">
+          <p>你可以把 <code>Tool</code> 理解成一份“带说明书的插头”：说明书告诉模型它叫什么、要传什么；插头内部则是一段真正干活的 Java 代码。不同写法，只是在用不同方式制作这只插头。</p>
+        </div>
+        <div class="eli5-grid">
+          <article class="eli5-step">
+            <span class="step-index">STEP 01</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path d="M8 12h8M12 15v6M8 21h8"/></svg>
+            </span>
+            <h3>模型说“我要用”</h3>
+            <p>它先看工具名称、用途和参数清单，再决定调用哪一个。</p>
+          </article>
+          <article class="eli5-step">
+            <span class="step-index">STEP 02</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4zM8 7V4h8v3M8 12h8M8 16h5"/></svg>
+            </span>
+            <h3>工具箱找到插头</h3>
+            <p><code>Toolkit</code> 按名字挑工具，并把参数交给它。</p>
+          </article>
+          <article class="eli5-step">
+            <span class="step-index">STEP 03</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 3l-4 18"/></svg>
+            </span>
+            <h3>Java 代码干活</h3>
+            <p>查数据库、调接口、算价格，都由你的业务方法完成。</p>
+          </article>
+          <article class="eli5-step">
+            <span class="step-index">STEP 04</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2V11.5A8.5 8.5 0 0 1 10.5 3h2A8.5 8.5 0 0 1 21 11.5Z"/><path d="M7 10h10M7 14h6"/></svg>
+            </span>
+            <h3>结果回到模型</h3>
+            <p>返回值会变成模型能读懂的内容，它再组织下一步。</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="taxonomy" aria-labelledby="taxonomy-title">
+        <div class="section-heading">
+          <span class="section-number">02</span>
+          <div>
+            <h2 id="taxonomy-title">先拆开两个问题</h2>
+            <p class="section-deck">“怎么写工具”和“怎么把工具交给 Agent”不是同一件事。把两者混在一起，数量就会越数越多。</p>
+          </div>
+        </div>
+        <div class="split-grid">
+          <article class="split-card">
+            <span class="mini-tag">IMPLEMENTATION</span>
+            <h3>工具实现方式</h3>
+            <p>你用什么 Java 形态提供名称、参数说明与执行逻辑：实现接口、写 lambda、给方法加注解，还是接入外部工具源。</p>
+          </article>
+          <article class="split-card">
+            <span class="mini-tag">REGISTRATION</span>
+            <h3>注册与组织方式</h3>
+            <p>工具做好后，怎样进入 <code>Toolkit</code>：单个注册、批量注册、分组、动态增删、随子 Agent 继承。它们不改变工具的本质。</p>
+          </article>
+        </div>
+        <div class="callout" role="note"><strong>本报告的计数口径：</strong>源码里真正的本地工具实现只有 <strong>2 种</strong>——程序式 <code>AgentTool/ToolBase</code>、注解反射式 <code>@Tool</code>。再把“本地不执行、交给外部”和“复用 MCP 生态”算作扩展路径，一共 <strong>4 条常见落地路径</strong>。同步/异步、流式进度、分组、动态注册不重复凑数。</div>
+      </section>
+
+      <section class="section" id="styles" aria-labelledby="styles-title">
+        <div class="section-heading">
+          <span class="section-number">03</span>
+          <div>
+            <h2 id="styles-title">逐个拆解：每种写法长什么样</h2>
+            <p class="section-deck">先看直觉，再展开代码。示例尽量保持最小，但保留该版本真实 API 的形状。</p>
+          </div>
+        </div>
+        <div class="style-toolbar">
+          <div class="filters" role="group" aria-label="按实现家族筛选">
+            <button class="chip" type="button" data-filter="all" aria-pressed="true">全部</button>
+            <button class="chip" type="button" data-filter="contract" aria-pressed="false">程序式</button>
+            <button class="chip" type="button" data-filter="annotation" aria-pressed="false">注解式</button>
+            <button class="chip" type="button" data-filter="external" aria-pressed="false">外部执行</button>
+            <button class="chip" type="button" data-filter="mcp" aria-pressed="false">MCP</button>
+            <button class="chip" type="button" data-filter="capability" aria-pressed="false">横切能力</button>
+          </div>
+          <div class="toolbar-actions">
+            <button class="quiet-button" id="expandAll" type="button">展开全部代码</button>
+            <button class="quiet-button" id="collapseAll" type="button">收起全部</button>
+          </div>
+        </div>
+        <p class="result-line" id="resultLine" aria-live="polite"></p>
+        <div class="style-list" id="styleList">
+        <article class="style-card" id="style-contract" data-category="contract" data-counted="true" data-search="程序式 AgentTool ToolBase inputSchema callAsync registerAgentTool 权限 复杂 schema 同步 异步">
+          <div class="style-card-head">
+            <div class="style-card-title-row">
+              <div>
+                <div class="style-kicker"><span>PATH 01</span><span class="family-tag">本地实现 A</span></div>
+                <h3>程序式：实现 AgentTool，通常继承 ToolBase</h3>
+                <p class="style-one-liner">把契约、参数 Schema、权限与执行逻辑放在一个类里，控制最充分。</p>
+              </div>
+              <span class="style-number" aria-hidden="true">01</span>
+            </div>
+          </div>
+          <div class="style-body">
+            <div class="analogy">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="m8 9 4 3-4 3M13 15h3"/></svg>
+              <p><strong>像一只自带规格书的插头。</strong>你亲手写清每个针脚、权限和执行动作；框架只负责把它插进 Agent。</p>
+            </div>
+            <dl class="facts">
+              <div class="fact"><dt>参数 Schema</dt><dd>手写 JSON Schema Map</dd></div>
+              <div class="fact"><dt>执行入口</dt><dd><code>Mono&lt;ToolResultBlock&gt; callAsync</code></dd></div>
+              <div class="fact"><dt>注册入口</dt><dd><code>registerAgentTool</code></dd></div>
+            </dl>
+            <details class="code-drawer">
+              <summary><span>查看最小代码</span><span class="code-caption">ToolBaseSample.java · 省略 import</span></summary>
+              <div class="code-shell">
+                <div class="code-tools"><span>JAVA · AgentScope 2.0.5</span><button class="copy-button" type="button">复制代码</button></div>
+                <pre><code>public final class AddTool extends ToolBase {
+
+    public AddTool() {
+        super(ToolBase.builder()
+                .name("add")
+                .description("计算两个整数的和")
+                .inputSchema(Map.of(
+                        "type", "object",
+                        "properties", Map.of(
+                                "a", Map.of("type", "integer", "description", "第一个整数"),
+                                "b", Map.of("type", "integer", "description", "第二个整数")),
+                        "required", List.of("a", "b"),
+                        "additionalProperties", false))
+                .readOnly(true)
+                .concurrencySafe(true));
+    }
+
+    @Override
+    public Mono&lt;PermissionDecision&gt; checkPermissions(
+            Map&lt;String, Object&gt; input, PermissionContextState context) {
+        return Mono.just(PermissionDecision.allow("纯计算，无副作用"));
+    }
+
+    @Override
+    public Mono&lt;ToolResultBlock&gt; callAsync(ToolCallParam param) {
+        int a = ((Number) param.getInput().get("a")).intValue();
+        int b = ((Number) param.getInput().get("b")).intValue();
+        return Mono.just(ToolResultBlock.builder()
+                .id(param.getToolUseBlock().getId())
+                .name(getName())
+                .state(ToolResultState.SUCCESS)
+                .output(List.of(TextBlock.builder()
+                        .text("结果是 " + (a + b))
+                        .build()))
+                .build());
+    }
+}
+
+Toolkit toolkit = new Toolkit();
+toolkit.registerAgentTool(new AddTool());</code></pre>
+              </div>
+            </details>
+            <div class="pros-cons">
+              <div class="pros"><h4>优点</h4><ul><li>复杂 Schema、权限、并发与返回状态都能显式控制。</li><li>边界清楚，容易独立单测和长期维护。</li><li>能从 <code>ToolCallParam</code> 取用户上下文，不暴露 <code>userId</code> 给模型。</li></ul></div>
+              <div class="cons"><h4>代价</h4><ul><li>样板代码多，小工具也至少要建一个类。</li><li>参数解析与业务校验仍要自己写。</li><li>手写 Schema 与 DTO 容易漂移，需要测试守着。</li></ul></div>
+            </div>
+            <p class="source-note">源码：<code>core/tool/AgentTool.java</code>、<code>ToolBase.java</code>、<code>Toolkit.java</code>。也可直接 <code>implements AgentTool</code>，但 4 个抽象方法都要自己实现；<code>ToolBase</code> 是更常用的基类，并不是第三种契约。仓库实践：<code>MeetingRoomQueryTool</code> 等 6 个工具全部走这条路。</p>
+          </div>
+        </article>
+
+        <article class="style-card" id="style-annotation" data-category="annotation" data-counted="true" data-search="注解式 @Tool @ToolParam ReflectiveFunctionTool registerTool 自动 schema 注入 同步 Mono CompletableFuture">
+          <div class="style-card-head">
+            <div class="style-card-title-row">
+              <div>
+                <div class="style-kicker"><span>PATH 02</span><span class="family-tag">本地实现 B</span></div>
+                <h3>注解式：给普通 Java 方法加 @Tool</h3>
+                <p class="style-one-liner">最轻量的本地写法。框架反射扫描方法，自动生成 Schema 并包装执行结果。</p>
+              </div>
+              <span class="style-number" aria-hidden="true">02</span>
+            </div>
+          </div>
+          <div class="style-body">
+            <div class="analogy">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4z"/><path d="m14 16 3 3 4-5"/></svg>
+              <p><strong>像给现有电器贴一张“可接入”标签。</strong>方法还是那个方法，框架根据注解知道怎样把它暴露给模型。</p>
+            </div>
+            <dl class="facts">
+              <div class="fact"><dt>参数 Schema</dt><dd>由 Java 类型与注解推导</dd></div>
+              <div class="fact"><dt>执行入口</dt><dd>同步方法 / <code>Mono</code> / <code>CompletableFuture</code></dd></div>
+              <div class="fact"><dt>注册入口</dt><dd><code>registerTool(Object)</code></dd></div>
+            </dl>
+            <details class="code-drawer">
+              <summary><span>查看最小代码</span><span class="code-caption">AnnotationSample.java · 省略 import</span></summary>
+              <div class="code-shell">
+                <div class="code-tools"><span>JAVA · AgentScope 2.0.5</span><button class="copy-button" type="button">复制代码</button></div>
+                <pre><code>public final class TimeTools {
+
+    @Tool(name = "get_current_time",
+            description = "返回指定 IANA 时区的当前时间",
+            readOnly = true,
+            concurrencySafe = true)
+    public String getCurrentTime(
+            @ToolParam(name = "timezone", description = "例如 Asia/Shanghai")
+            String timezone) {
+        return LocalDateTime.now(ZoneId.of(timezone))
+                .format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+    }
+}
+
+Toolkit toolkit = new Toolkit();
+toolkit.registerTool(new TimeTools());</code></pre>
+              </div>
+            </details>
+            <div class="pros-cons">
+              <div class="pros"><h4>优点</h4><ul><li>代码最少，适合小工具和快速验证。</li><li>Schema 从类型推导，少写一份参数定义。</li><li><code>RuntimeContext</code>、<code>AgentState</code>、<code>ToolEmitter</code> 可自动注入。</li></ul></div>
+              <div class="cons"><h4>代价</h4><ul><li>反射入口较隐蔽，工具行为不全在一个类里。</li><li>复杂 Schema 的自定义空间不如手写 Map 直接。</li><li>2.0.5 没有 <code>Flux</code> 返回分支；不要把它当成通用响应式接口。</li></ul></div>
+            </div>
+            <p class="source-note">源码：<code>Tool.java</code> 是注解而不是接口；<code>ReflectiveFunctionTool</code>、<code>ToolMethodInvoker</code>、<code>ToolSchemaGenerator</code> 负责适配。<code>registerTool(Object)</code> 若发现对象本身是 <code>AgentTool</code>，会直接转程序式注册，因此它本身不是第三种写法。</p>
+          </div>
+        </article>
+
+        <article class="style-card" id="style-external" data-category="external" data-counted="true" data-search="外部执行 externalTool SchemaOnlyTool ToolSchema ToolRequestConfig 人工审批 human in the loop suspended 请求级">
+          <div class="style-card-head">
+            <div class="style-card-title-row">
+              <div>
+                <div class="style-kicker"><span>PATH 03</span><span class="family-tag">扩展路径 A</span></div>
+                <h3>外部执行：只声明 Schema，让运行时之外干活</h3>
+                <p class="style-one-liner">本地不实现执行体，调用时挂起；人工或外部系统完成后回传结果。</p>
+              </div>
+              <span class="style-number" aria-hidden="true">03</span>
+            </div>
+          </div>
+          <div class="style-body">
+            <div class="analogy">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v6M13 8a2 2 0 0 1 4 0v4M17 10a2 2 0 0 1 4 0v5a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-3l-4-6a2 2 0 0 1 3-2l2 2"/></svg>
+              <p><strong>像点了一份“由别人来做”的工单。</strong>你只写清要做什么、需要哪些参数；真正执行的人或系统在框架之外。</p>
+            </div>
+            <dl class="facts">
+              <div class="fact"><dt>参数 Schema</dt><dd>手写，或来自 <code>ToolSchema</code></dd></div>
+              <div class="fact"><dt>执行方式</dt><dd>挂起 → 外部执行 → 回传结果</dd></div>
+              <div class="fact"><dt>注册入口</dt><dd><code>registerAgentTool</code> / <code>registerSchema</code></dd></div>
+            </dl>
+            <details class="code-drawer">
+              <summary><span>写法 A：全局外部工具</span><span class="code-caption">ToolBase.externalTool(true) · 省略 import</span></summary>
+              <div class="code-shell">
+                <div class="code-tools"><span>JAVA · AgentScope 2.0.5</span><button class="copy-button" type="button">复制代码</button></div>
+                <pre><code>public final class HumanApprovalTool extends ToolBase {
+
+    public HumanApprovalTool() {
+        super(ToolBase.builder()
+                .name("HumanApproval")
+                .description("请求人工批准敏感操作")
+                .inputSchema(Map.of(
+                        "type", "object",
+                        "properties", Map.of(
+                                "action", Map.of("type", "string", "description", "待批准动作"),
+                                "reason", Map.of("type", "string", "description", "原因")),
+                        "required", List.of("action", "reason")))
+                .externalTool(true));
+    }
+
+    @Override
+    public Mono&lt;PermissionDecision&gt; checkPermissions(
+            Map&lt;String, Object&gt; input, PermissionContextState context) {
+        return Mono.just(PermissionDecision.allow("交给外部审批流程"));
+    }
+    // 不实现 callAsync：执行交给运行时之外
+}
+
+Toolkit toolkit = new Toolkit();
+toolkit.registerAgentTool(new HumanApprovalTool());</code></pre>
+              </div>
+            </details>
+            <details class="code-drawer">
+              <summary><span>写法 B：请求级 SchemaOnlyTool</span><span class="code-caption">只影响本次请求 · 省略 import</span></summary>
+              <div class="code-shell">
+                <div class="code-tools"><span>JAVA · AgentScope 2.0.5</span><button class="copy-button" type="button">复制代码</button></div>
+                <pre><code>ToolSchema schema = ToolSchema.builder()
+        .name("lookup_order")
+        .description("查询外部订单系统中的订单状态")
+        .parameters(Map.of(
+                "type", "object",
+                "properties", Map.of(
+                        "orderId", Map.of("type", "string", "description", "订单号")),
+                "required", List.of("orderId")))
+        .build();
+
+ToolRequestConfig tools = new ToolRequestConfig(
+        Map.of(schema.getName(), new SchemaOnlyTool(schema)),
+        ToolMergeMode.MERGE_EXTERNAL_PRIORITY);
+
+RuntimeContext context = RuntimeContext.builder()
+        .userId("user-1")
+        .sessionId("session-1")
+        .toolRequestConfig(tools)
+        .build();</code></pre>
+              </div>
+            </details>
+            <div class="pros-cons">
+              <div class="pros"><h4>优点</h4><ul><li>适合人工审批、外部工作流和客户端工具。</li><li>请求级视图不会修改共享 Toolkit，会话隔离更清楚。</li><li>不暴露本地实现，只暴露调用契约。</li></ul></div>
+              <div class="cons"><h4>代价</h4><ul><li>你必须实现“挂起—回传—继续”的完整协议。</li><li><code>SchemaOnlyTool.callAsync</code> 直接调用会抛挂起异常，不能当普通工具测试。</li><li>请求级 Map 的 key 必须与 Schema 名称一致。</li></ul></div>
+            </div>
+            <p class="source-note">源码：<code>ToolBase.externalTool</code> 是布尔元数据；<code>SchemaOnlyTool extends ToolBase</code>，固定 <code>externalTool(true)</code>，没有本地执行逻辑。它不是第三种本地工具契约。官方文档：<code>docs/building-blocks/tool.md</code> 的“定义外部执行 Tool”和“请求级工具视图与会话隔离”。</p>
+          </div>
+        </article>
+
+        <article class="style-card" id="style-mcp" data-category="mcp" data-counted="true" data-search="MCP McpClientBuilder McpTool registerMcpClient STDIO SSE Streamable HTTP 协议适配 外部工具">
+          <div class="style-card-head">
+            <div class="style-card-title-row">
+              <div>
+                <div class="style-kicker"><span>PATH 04</span><span class="family-tag">扩展路径 B</span></div>
+                <h3>MCP：复用外部工具生态，不手写执行体</h3>
+                <p class="style-one-liner">连接 MCP Server，框架发现工具、转换 Schema，并把调用包装成 AgentTool。</p>
+              </div>
+              <span class="style-number" aria-hidden="true">04</span>
+            </div>
+          </div>
+          <div class="style-body">
+            <div class="analogy">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v4M15 3v4M7 7h10v4a5 5 0 0 1-10 0zM12 16v5M8 21h8"/></svg>
+              <p><strong>像接上一个统一的万能插座转接器。</strong>外面可能是一门语言、一个服务或一套协议，Agent 看到的仍是一只标准插头。</p>
+            </div>
+            <dl class="facts">
+              <div class="fact"><dt>参数 Schema</dt><dd>由 MCP Server 发现</dd></div>
+              <div class="fact"><dt>执行入口</dt><dd><code>McpTool.callAsync</code> 适配</dd></div>
+              <div class="fact"><dt>注册入口</dt><dd><code>registerMcpClient</code></dd></div>
+            </dl>
+            <details class="code-drawer">
+              <summary><span>查看最小代码</span><span class="code-caption">McpSample.java · 省略 import</span></summary>
+              <div class="code-shell">
+                <div class="code-tools"><span>JAVA · 按 2.0.5 jar 修正</span><button class="copy-button" type="button">复制代码</button></div>
+                <pre><code>McpClientWrapper weather = McpClientBuilder.create("weather")
+        .streamableHttpTransport("https://example.com/mcp")
+        .buildSync();
+
+Toolkit toolkit = new Toolkit();
+toolkit.registerMcpClient(weather).block();</code></pre>
+              </div>
+            </details>
+            <div class="callout" role="note"><strong>文档漂移提醒：</strong>快照写的是 <code>McpClientBuilder.streamableHttp().url(...).build()</code>；2.0.5 sources jar 实际提供的是 <code>create(name).streamableHttpTransport(url).buildSync()</code>。上面这段已通过该版本编译。</div>
+            <div class="pros-cons">
+              <div class="pros"><h4>优点</h4><ul><li>复用现成工具，不必用 Java 重写一遍。</li><li>支持 STDIO、SSE、Streamable HTTP 三种传输。</li><li>工具发现、协议协商和结果转换由框架处理。</li></ul></div>
+              <div class="cons"><h4>代价</h4><ul><li>Schema 与行为由远端决定，可控性较低。</li><li>多一层网络、鉴权、超时与可用性风险。</li><li>重名会 fail-fast，需要前缀或显式命名策略。</li></ul></div>
+            </div>
+            <p class="source-note">源码：<code>McpTool extends ToolBase</code>，负责 Schema、权限、调用与结果适配；同步/异步 MCP 客户端最终都返回 <code>Mono</code>。MCP 是独立协议适配实现，但不是第三种本地工具编写契约。</p>
+          </div>
+        </article>
+
+        <article class="style-card" id="style-async" data-category="capability" data-counted="false" data-search="横切能力 异步 Mono CompletableFuture ToolEmitter 进度流 Flux 非阻塞 取消 超时">
+          <div class="style-card-head">
+            <div class="style-card-title-row">
+              <div>
+                <div class="style-kicker"><span>CAPABILITY</span><span class="family-tag">不计入 4 条路径</span></div>
+                <h3>异步与进度：同一种写法，不同的执行模型</h3>
+                <p class="style-one-liner">程序式和注解式都能异步；进度事件也不是新的工具种类。</p>
+              </div>
+              <span class="style-number" aria-hidden="true">＋</span>
+            </div>
+          </div>
+          <div class="style-body">
+            <div class="analogy">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="3"/></svg>
+              <p><strong>像同一只插头接了“快充”或“进度灯”。</strong>工具还是那只工具，只是执行方式与过程反馈变了。</p>
+            </div>
+            <dl class="facts">
+              <div class="fact"><dt>同步方法</dt><dd>框架包成 <code>Mono.fromCallable</code></dd></div>
+              <div class="fact"><dt>异步返回</dt><dd><code>Mono</code> / <code>CompletableFuture</code></dd></div>
+              <div class="fact"><dt>进度反馈</dt><dd><code>ToolEmitter.emit</code>，仅用于展示</dd></div>
+            </dl>
+            <details class="code-drawer">
+              <summary><span>查看最小代码</span><span class="code-caption">AsyncProgressSample.java · 省略 import</span></summary>
+              <div class="code-shell">
+                <div class="code-tools"><span>JAVA · AgentScope 2.0.5</span><button class="copy-button" type="button">复制代码</button></div>
+                <pre><code>public final class ProgressTools {
+
+    @Tool(name = "scan_files", description = "扫描文件并汇报进度", readOnly = true)
+    public String scanFiles(ToolEmitter emitter) {
+        emitter.emit(ToolResultBlock.text("正在扫描 3 个目录..."));
+        emitter.emit(ToolResultBlock.text("正在汇总结果..."));
+        return "共找到 12 个文件"; // 只有最终返回值会发给模型
+    }
+
+    @Tool(name = "async_add", description = "异步计算两个整数的和", readOnly = true)
+    public Mono&lt;ToolResultBlock&gt; asyncAdd(
+            @ToolParam(name = "a", description = "第一个整数") int a,
+            @ToolParam(name = "b", description = "第二个整数") int b) {
+        return Mono.fromCallable(() -&gt; a + b)
+                .map(sum -&gt; ToolResultBlock.builder()
+                        .state(ToolResultState.SUCCESS)
+                        .output(List.of(TextBlock.builder()
+                                .text("结果是 " + sum)
+                                .build()))
+                        .build());
+    }
+}</code></pre>
+              </div>
+            </details>
+            <div class="pros-cons">
+              <div class="pros"><h4>优点</h4><ul><li>慢任务可以返回 <code>Mono</code>，避免把阻塞写进方法签名。</li><li><code>ToolEmitter</code> 能让用户看到过程，而不只是等最终结果。</li><li>程序式工具同样可以使用 <code>param.getEmitter()</code>。</li></ul></div>
+              <div class="cons"><h4>代价</h4><ul><li><code>Mono.just(同步调用)</code> 仍是阻塞执行，不等于非阻塞 I/O。</li><li><code>ToolEmitter</code> 的进度不会作为最终工具结果发给 LLM。</li><li>2.0.5 注解调用器没有 <code>Flux</code> 返回分支。</li></ul></div>
+            </div>
+            <p class="source-note">源码：<code>ToolMethodInvoker</code> 只分流 <code>CompletableFuture</code>、<code>Mono</code> 和同步返回；<code>ToolEmitter</code> 进入事件流。取消、超时与重试仍要结合具体工具设计。</p>
+          </div>
+        </article>
+        </div>
+        <div class="empty-state" id="emptyState" hidden>没有匹配的写法。试试“异步”“注解”“MCP”或“Schema”。</div>
+      </section>
+
+      <section class="section" id="compare" aria-labelledby="compare-title">
+        <div class="section-heading">
+          <span class="section-number">04</span>
+          <div>
+            <h2 id="compare-title">放在一起看</h2>
+            <p class="section-deck">“代码少”不等于“更适合生产”。真正的分水岭是：你需要多少控制权，以及工具是否会长成一套业务模块。</p>
+          </div>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="工具写法横向对比表，可横向滚动">
+          <table>
+            <caption>控制权与样板代码是本报告的定性比较，不是性能基准测试。</caption>
+            <thead>
+              <tr>
+                <th scope="col">写法</th>
+                <th scope="col">参数说明控制</th>
+                <th scope="col">执行模型</th>
+                <th scope="col">样板代码</th>
+                <th scope="col">最适合</th>
+                <th scope="col">主要代价</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>程序式 AgentTool / ToolBase</td>
+                <td>高：手写 Map</td>
+                <td><code>Mono&lt;ToolResultBlock&gt;</code></td>
+                <td><span class="rating" aria-label="样板代码较多"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></td>
+                <td>业务工具、复杂 Schema、权限、长期维护</td>
+                <td>样板代码与手工解析</td>
+              </tr>
+              <tr>
+                <td>注解式 @Tool / @ToolParam</td>
+                <td>中：类型推导，可扩展</td>
+                <td>同步 / Mono / CompletableFuture</td>
+                <td><span class="rating" aria-label="样板代码较少"><i class="on"></i><i></i><i></i><i></i><i></i></span></td>
+                <td>小工具、快速验证、暴露已有方法</td>
+                <td>反射隐式行为；无 Flux 分支</td>
+              </tr>
+              <tr>
+                <td>外部执行 / SchemaOnlyTool</td>
+                <td>高：显式声明</td>
+                <td>挂起后由外部回传</td>
+                <td><span class="rating" aria-label="样板代码中等"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></td>
+                <td>人工审批、客户端工具、外部工作流</td>
+                <td>挂起与回传协议复杂</td>
+              </tr>
+              <tr>
+                <td>MCP 适配</td>
+                <td>低：远端决定</td>
+                <td>协议客户端 → Mono</td>
+                <td><span class="rating" aria-label="样板代码少"><i class="on"></i><i></i><i></i><i></i><i></i></span></td>
+                <td>复用现成 MCP 服务</td>
+                <td>网络、鉴权、Schema 可控性</td>
+              </tr>
+              <tr>
+                <td>异步 / ToolEmitter（横切）</td>
+                <td>不决定</td>
+                <td>Mono；进度仅展示</td>
+                <td><span class="rating" aria-label="样板代码很少"><i class="on"></i><i></i><i></i><i></i><i></i></span></td>
+                <td>慢调用、远程 I/O、过程反馈</td>
+                <td>不是独立写法；取消需业务处理</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section" id="decision" aria-labelledby="decision-title">
+        <div class="section-heading">
+          <span class="section-number">05</span>
+          <div>
+            <h2 id="decision-title">怎么选：先看工具会长多大</h2>
+            <p class="section-deck">选一个最接近你的场景，右侧会给出推荐与理由。</p>
+          </div>
+        </div>
+        <div class="decision-grid">
+          <div class="scenario-list" role="group" aria-label="选择使用场景">
+            <button class="scenario" type="button" data-scenario="quick" aria-pressed="true"><strong>一个几十行的小工具</strong><span>逻辑简单，想快速接通，不值得为它建一套类层次。</span></button>
+            <button class="scenario" type="button" data-scenario="business" aria-pressed="false"><strong>有明确输入、输出和业务规则</strong><span>需要参数校验、结构化返回、单测和长期维护。</span></button>
+            <button class="scenario" type="button" data-scenario="existing" aria-pressed="false"><strong>已经有一批@Service 方法</strong><span>想少写适配代码，把现有能力暴露给 Agent。</span></button>
+            <button class="scenario" type="button" data-scenario="async" aria-pressed="false"><strong>慢调用、远程接口或流式输出</strong><span>不想让线程一直等，或希望过程分片返回。</span></button>
+            <button class="scenario" type="button" data-scenario="mcp" aria-pressed="false"><strong>工具已经在 MCP 生态里</strong><span>想复用外部服务，而不是在 Java 里重新实现一遍。</span></button>
+          </div>
+          <article class="recommendation" id="recommendation" aria-live="polite">
+            <span class="rec-label">RECOMMENDATION</span>
+            <h3 id="recTitle">先用函数式，别提前设计</h3>
+            <p id="recBody">小工具的价值在于把模型和一段 Java 逻辑接起来。接口、注解能带来的结构收益还不大，先用最少的代码跑通调用链。</p>
+            <p class="rec-rule" id="recRule">规则：工具变大、返回变复杂、需要独立测试时，再升级为显式接口式。</p>
+            <a class="text-link" id="recLink" href="#style-annotation">查看对应写法</a>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="pitfalls" aria-labelledby="pitfalls-title">
+        <div class="section-heading">
+          <span class="section-number">06</span>
+          <div>
+            <h2 id="pitfalls-title">五个最容易数错、写错的点</h2>
+            <p class="section-deck">这些不是风格偏好，而是会直接影响工具是否被模型正确调用、是否能稳定运行的事实。</p>
+          </div>
+        </div>
+        <div class="pitfall-list">
+          <article class="pitfall"><span class="pitfall-index">01</span><div><h3>把注册方式当成新写法</h3><p><code>registerTool</code>、批量注册、分组、动态注册、子 Agent 继承，改变的是工具“在哪里可见”，不是工具“怎么实现”。</p></div></article>
+          <article class="pitfall"><span class="pitfall-index">02</span><div><h3>把同步/异步当成两套 API 家族</h3><p>它们可以落在同一种实现入口上。异步是一种执行与返回模型，不是另一把扳手。</p></div></article>
+          <article class="pitfall"><span class="pitfall-index">03</span><div><h3>模型看到的 Schema，不等于你心里想的 Schema</h3><p>参数名、类型、必填项和中文描述都会影响调用成功率。返回给模型的正文也应可读、可控，不要直接倾倒整个内部对象。</p></div></article>
+          <article class="pitfall"><span class="pitfall-index">04</span><div><h3>MCP 是扩展入口，不是手写 Tool 的替代语法</h3><p>MCP 解决“工具从哪里来”；接入后仍要进入框架的工具发现与调用链路。</p></div></article>
+          <article class="pitfall"><span class="pitfall-index">05</span><div><h3>工具超时、失败和中断，要当成产品行为设计</h3><p>能重试吗？失败返回什么？用户中断后还会落库吗？这些不是框架替你决定的业务规则。</p></div></article>
+        </div>
+      </section>
+
+      <section class="section" id="evidence" aria-labelledby="evidence-title">
+        <div class="section-heading">
+          <span class="section-number">07</span>
+          <div>
+            <h2 id="evidence-title">证据与核对方法</h2>
+            <p class="section-deck">结论以本机 2.0.5 sources jar 为准，再用官方文档快照和仓库真实用法交叉核对。</p>
+          </div>
+        </div>
+        <div class="evidence-grid">
+          <article class="evidence-card">
+            <h3>第一手：sources jar</h3>
+            <ul>
+              <li><code>agentscope-core-2.0.5-sources.jar</code></li>
+              <li><code>agentscope-harness-2.0.5-sources.jar</code></li>
+              <li>重点核对 <code>io.agentscope.core.tool</code> 下的接口、注解、结果类型与 Toolkit 注册逻辑。</li>
+            </ul>
+          </article>
+          <article class="evidence-card">
+            <h3>第二手：文档与仓库</h3>
+            <ul>
+              <li><code>参考/agentscope-java-2.0.5/</code> 官方文档快照。</li>
+              <li><code>agent/</code> 中 quickstart、meetingroom、webagent 的工具实现与注册点。</li>
+              <li>示例以 JDK 21 + AgentScope 2.0.5 编译核对；不借用更新版本的 API。</li>
+            </ul>
+          </article>
+        </div>
+        <p class="method-note">核对结果：报告中的 6 段最小示例已用 JDK 21 + AgentScope 2.0.5 实际编译通过；5 个本地工具还做了注册与 Schema 生成 smoke 验证。MCP 示例只验证编译，未连接真实 Server。文档快照里的 <code>ToolResultBlock.success(String)</code> 在该版本 jar 中不存在，因此程序式示例使用 <code>builder().state(ToolResultState.SUCCESS)</code>；MCP Builder 也按 jar 的真实方法签名修正。报告回答“Java 侧有哪些工具实现与扩展入口”，不把内置工具、动态发现或分组注册夸大成新的手写语法。</p>
+      </section>
+    </main>
+
+    <aside class="toc" aria-label="本页目录">
+      <p class="toc-title">On this page</p>
+      <a data-section-link href="#top">结论速览</a>
+      <a data-section-link href="#eli5">把工具想成插座</a>
+      <a data-section-link href="#taxonomy">实现方式 ≠ 注册方式</a>
+      <a data-section-link href="#styles">工具写法与示例</a>
+      <a class="toc-sub" href="#compare">横向对比</a>
+      <a class="toc-sub" href="#decision">怎么选</a>
+      <a data-section-link href="#pitfalls">常见误区</a>
+      <a data-section-link href="#evidence">证据与核对方法</a>
+    </aside>
+  </div>
+
+  <footer>
+    <div class="footer-inner">
+      <span>AgentScope Java 2.0.5 · 工具写法调研 · 2026-12-16</span>
+      <span>单文件 · 离线可读 · 代码可复制</span>
+    </div>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const cards = [...document.querySelectorAll('.style-card')];
+      const chips = [...document.querySelectorAll('[data-filter]')];
+      const search = document.getElementById('search');
+      const resultLine = document.getElementById('resultLine');
+      const emptyState = document.getElementById('emptyState');
+      const menuButton = document.getElementById('menuButton');
+      const menuScrim = document.getElementById('menuScrim');
+      let activeFilter = 'all';
+
+      function applyFilter() {
+        const query = search.value.trim().toLocaleLowerCase('zh-CN');
+        let visible = 0;
+        let visiblePaths = 0;
+        cards.forEach((card) => {
+          const categoryMatch = activeFilter === 'all' || card.dataset.category === activeFilter;
+          const queryMatch = !query || card.dataset.search.toLocaleLowerCase('zh-CN').includes(query);
+          const show = categoryMatch && queryMatch;
+          card.hidden = !show;
+          if (show) {
+            visible += 1;
+            if (card.dataset.counted === 'true') visiblePaths += 1;
+          }
+        });
+        resultLine.textContent = `显示 ${visible} / ${cards.length} 张示例卡 · 其中 ${visiblePaths} / 4 条落地路径`;
+        emptyState.hidden = visible !== 0;
+      }
+
+      chips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          activeFilter = chip.dataset.filter;
+          chips.forEach((item) => item.setAttribute('aria-pressed', String(item === chip)));
+          applyFilter();
+        });
+      });
+      search.addEventListener('input', applyFilter);
+      document.addEventListener('keydown', (event) => {
+        if (event.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+          event.preventDefault();
+          search.focus();
+        }
+        if (event.key === 'Escape') closeMenu();
+      });
+
+      document.getElementById('expandAll').addEventListener('click', () => {
+        cards.filter((card) => !card.hidden).forEach((card) => card.querySelector('details').open = true);
+      });
+      document.getElementById('collapseAll').addEventListener('click', () => {
+        cards.forEach((card) => card.querySelector('details').open = false);
+      });
+
+      const toast = document.getElementById('toast');
+      let toastTimer;
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+      }
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        const copied = document.execCommand('copy');
+        area.remove();
+        if (!copied) throw new Error('copy failed');
+      }
+      document.querySelectorAll('.copy-button').forEach((button) => {
+        button.addEventListener('click', async () => {
+          const code = button.closest('.code-shell').querySelector('code').innerText;
+          try {
+            await copyText(code);
+            button.textContent = '已复制';
+            showToast('代码已复制');
+            setTimeout(() => button.textContent = '复制代码', 1600);
+          } catch {
+            showToast('复制失败，请手动选择代码');
+          }
+        });
+      });
+
+      const scenarios = {
+        quick: {
+          title: '先用注解式，别提前设计',
+          body: '小工具的价值在于把模型和一段 Java 逻辑接起来。独立 ToolBase 类能带来的结构收益还不大，先用普通方法加注解跑通调用链。',
+          rule: '规则：工具变大、返回变复杂、需要独立测试时，再升级为程序式 ToolBase。',
+          href: '#style-annotation'
+        },
+        business: {
+          title: '显式接口式：把契约写清楚',
+          body: '业务工具有明确输入、输出、异常与测试边界。独立 Tool 类让 Schema、执行逻辑和返回结构都稳定，适合长期维护。',
+          rule: '规则：返回 DTO 的字段也要给模型看得懂的中文说明；内部实体不要直接暴露。',
+          href: '#style-contract'
+        },
+        existing: {
+          title: '注解式：给现有方法加一扇门',
+          body: '已经存在一批 Service 方法时，用注解暴露能力可以减少重复适配。但反射入口更隐蔽，团队必须约定扫描范围与参数规则。',
+          rule: '规则：只注解“适合被模型调用”的方法，不要把整个 Service 无差别暴露。',
+          href: '#style-annotation'
+        },
+        async: {
+          title: '先选实现，再选执行模型',
+          body: '远程调用和慢任务优先返回 Mono，避免占住调用线程；需要分片反馈时再用 ToolEmitter。写法和执行模型是两个维度。',
+          rule: '规则：2.0.5 的注解工具没有 Flux 返回分支；进度事件也不是模型的最终结果。',
+          href: '#style-async'
+        },
+        mcp: {
+          title: '先接入 MCP，再考虑是否自写',
+          body: '如果能力已由 MCP 服务提供，优先复用生态。你仍需配置客户端、发现工具并让它们进入 Agent 的工具链路。',
+          rule: '规则：外部工具的参数与返回不完全受你控制，接入前先验证真实 Schema 和错误行为。',
+          href: '#style-mcp'
+        }
+      };
+      const scenarioButtons = [...document.querySelectorAll('[data-scenario]')];
+      scenarioButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+          scenarioButtons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+          const item = scenarios[button.dataset.scenario];
+          document.getElementById('recTitle').textContent = item.title;
+          document.getElementById('recBody').textContent = item.body;
+          document.getElementById('recRule').textContent = item.rule;
+          document.getElementById('recLink').setAttribute('href', item.href);
+        });
+      });
+
+      function closeMenu() {
+        document.body.classList.remove('menu-open');
+        menuButton.setAttribute('aria-expanded', 'false');
+      }
+      menuButton.addEventListener('click', () => {
+        const open = document.body.classList.toggle('menu-open');
+        menuButton.setAttribute('aria-expanded', String(open));
+      });
+      menuScrim.addEventListener('click', closeMenu);
+      document.querySelectorAll('.sidebar a').forEach((link) => link.addEventListener('click', closeMenu));
+
+      const sectionLinks = [...document.querySelectorAll('[data-section-link]')];
+      const sections = sectionLinks.map((link) => document.querySelector(link.getAttribute('href'))).filter(Boolean);
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            sectionLinks.forEach((link) => {
+              const active = link.getAttribute('href') === `#${entry.target.id}`;
+              link.classList.toggle('active', active);
+              if (active) link.setAttribute('aria-current', 'location');
+              else link.removeAttribute('aria-current');
+            });
+          });
+        }, { rootMargin: '-20% 0px -65% 0px', threshold: 0 });
+        sections.forEach((section) => observer.observe(section));
+      }
+      applyFilter();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 的试菜间与录像机 · 五分钟看懂</title>
+<style>
+  :root {
+    --ink: #24312e;
+    --muted: #68756f;
+    --paper: #f7f4ed;
+    --card: #fffdf8;
+    --green: #2f6b54;
+    --green-soft: #dfece2;
+    --orange: #c76636;
+    --orange-soft: #fae5d4;
+    --blue: #3d6685;
+    --blue-soft: #dfebf3;
+    --line: #dddcd2;
+    --shadow: 0 14px 35px rgba(45, 54, 45, .08);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  button { font: inherit; }
+  .wrap { width: min(1120px, calc(100% - 40px)); margin: auto; }
+  .hero { padding: 70px 0 50px; text-align: center; }
+  .eyebrow { font-size: 13px; letter-spacing: .18em; color: var(--green); font-weight: 800; }
+  h1 { font-size: clamp(34px, 5vw, 62px); line-height: 1.18; margin: 18px 0; letter-spacing: -.03em; }
+  .hero p { font-size: clamp(17px, 2vw, 22px); color: var(--muted); margin: 0; }
+  .hero-art { display: flex; justify-content: center; align-items: center; gap: 18px; margin: 38px 0 8px; }
+  .hero-badge { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 16px 24px; box-shadow: var(--shadow); font-size: 18px; font-weight: 800; }
+  .plus { font-size: 30px; color: var(--muted); }
+  .nav { position: sticky; top: 12px; z-index: 5; display: flex; justify-content: center; gap: 8px; margin-bottom: 38px; }
+  .nav a { color: var(--ink); background: rgba(255,253,248,.93); border: 1px solid var(--line); padding: 9px 18px; border-radius: 99px; text-decoration: none; font-size: 14px; font-weight: 700; backdrop-filter: blur(8px); }
+  .nav a:hover { border-color: var(--green); }
+  section { scroll-margin-top: 85px; margin-bottom: 70px; }
+  .section-head { display: grid; grid-template-columns: 82px 1fr; gap: 22px; align-items: center; margin-bottom: 24px; }
+  .number { width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; font-size: 32px; font-weight: 900; }
+  .experiment .number { background: var(--orange-soft); color: var(--orange); }
+  .observe .number { background: var(--blue-soft); color: var(--blue); }
+  h2 { font-size: clamp(26px, 4vw, 42px); line-height: 1.2; margin: 0 0 6px; }
+  .subtitle { color: var(--muted); font-size: 18px; margin: 0; }
+  .picture { background: var(--card); border: 1px solid var(--line); border-radius: 28px; padding: clamp(22px, 4vw, 42px); box-shadow: var(--shadow); overflow: hidden; }
+  .question { display: inline-block; font-weight: 800; font-size: 20px; padding: 8px 16px; border-radius: 12px; margin-bottom: 30px; }
+  .experiment .question { background: var(--orange-soft); color: #8e431e; }
+  .observe .question { background: var(--blue-soft); color: #2d526d; }
+  .flow { display: flex; align-items: stretch; justify-content: center; gap: 10px; }
+  .flow-step { flex: 1; text-align: center; padding: 18px 8px; border-radius: 18px; background: #f5f2e9; min-width: 0; }
+  .flow-step .icon { font-size: 42px; line-height: 1.2; display: block; margin-bottom: 10px; }
+  .flow-step b { display: block; font-size: 17px; }
+  .flow-step small { display: block; color: var(--muted); font-size: 13px; line-height: 1.5; margin-top: 4px; }
+  .arrow { align-self: center; color: #9a9f94; font-size: 25px; font-weight: 900; }
+  .caption { text-align: center; color: var(--muted); font-size: 14px; margin: 18px 0 0; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 22px; }
+  .mini { border: 1px solid var(--line); background: var(--card); border-radius: 20px; padding: 22px 18px; }
+  .mini .emoji { font-size: 30px; }
+  .mini h3 { font-size: 17px; margin: 10px 0 6px; }
+  .mini p { font-size: 14px; color: var(--muted); margin: 0; line-height: 1.65; }
+  .experiment .mini:hover { border-color: #dfaa87; transform: translateY(-2px); }
+  .observe .mini:hover { border-color: #9db8cb; transform: translateY(-2px); }
+  .mini { transition: .2s ease; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+  .recipe { padding: 22px; border-radius: 20px; border: 1px dashed #d5b29a; }
+  .recipe.blue { border-color: #a8bfce; }
+  .recipe-title { display: flex; align-items: center; justify-content: space-between; font-weight: 800; margin-bottom: 12px; }
+  .tag { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--orange-soft); color: #8e431e; }
+  .blue .tag { background: var(--blue-soft); color: #2d526d; }
+  .score { display: flex; align-items: baseline; gap: 8px; }
+  .score strong { font-size: 48px; line-height: 1; }
+  .score span { color: var(--muted); font-size: 14px; }
+  .bar { height: 10px; border-radius: 99px; background: #eeeae0; margin: 14px 0 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: inherit; background: var(--orange); width: 75%; }
+  .blue .bar i { background: var(--blue); width: 90%; }
+  .winner { text-align: center; font-size: 14px; color: var(--green); font-weight: 800; margin-top: 14px; }
+  .timeline { padding: 14px 0 4px; }
+  .trace-row { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: center; margin: 12px 0; }
+  .trace-label { font-size: 14px; font-weight: 700; text-align: right; }
+  .track { height: 45px; background: #eeece3; border-radius: 12px; position: relative; overflow: hidden; }
+  .span { position: absolute; top: 7px; height: 31px; border-radius: 8px; display: flex; align-items: center; padding: 0 10px; font-size: 12px; color: white; white-space: nowrap; overflow: hidden; font-weight: 700; }
+  .s1 { left: 1%; width: 9%; background: #769a83; }
+  .s2 { left: 11%; width: 24%; background: #6c91aa; }
+  .s3 { left: 36%; width: 43%; background: var(--blue); }
+  .s4 { left: 80%; width: 18%; background: #769a83; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 20px; justify-content: center; margin-top: 18px; font-size: 13px; color: var(--muted); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  .callout { margin-top: 24px; padding: 20px 24px; border-left: 5px solid var(--green); background: var(--green-soft); border-radius: 4px 16px 16px 4px; font-size: 17px; }
+  .diff { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .diff-card { border-radius: 24px; padding: 28px; border: 1px solid var(--line); background: var(--card); }
+  .diff-card h3 { font-size: 22px; margin: 0 0 12px; }
+  .diff-card ul { margin: 0; padding-left: 22px; color: var(--muted); }
+  .diff-card li { margin: 7px 0; }
+  .big-idea { text-align: center; background: var(--green); color: white; border-radius: 30px; padding: 44px 24px; }
+  .big-idea .small { font-size: 13px; letter-spacing: .15em; opacity: .7; font-weight: 700; }
+  .big-idea h2 { margin: 12px 0; font-size: clamp(25px, 4vw, 38px); }
+  .big-idea p { margin: 0; font-size: 18px; opacity: .9; }
+  .glossary { margin-top: 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .term { font-size: 14px; color: var(--muted); padding: 16px; border: 1px solid var(--line); border-radius: 16px; }
+  .term b { display: block; color: var(--ink); margin-bottom: 4px; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 10px 0 45px; }
+  @media (max-width: 800px) {
+    .cards { grid-template-columns: 1fr 1fr; }
+    .flow { flex-direction: column; }
+    .arrow { transform: rotate(90deg); line-height: 1; }
+    .trace-row { grid-template-columns: 76px 1fr; gap: 8px; }
+    .trace-label { font-size: 12px; }
+    .span { font-size: 10px; padding: 0 4px; }
+    .glossary { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .wrap { width: min(100% - 24px, 1120px); }
+    .hero { padding-top: 42px; }
+    .hero-art { gap: 8px; }
+    .hero-badge { padding: 12px 14px; font-size: 15px; }
+    .section-head { grid-template-columns: 54px 1fr; gap: 14px; }
+    .number { width: 52px; height: 52px; border-radius: 16px; font-size: 24px; }
+    .compare, .diff { grid-template-columns: 1fr; }
+    .nav a { padding: 7px 12px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">5 分钟 · 零基础 · 看图就懂</div>
+    <h1>给 AI 系统配上<br>「试菜间」和「录像机」</h1>
+    <p>一个帮你选更好的方案，一个帮你看清发生了什么。</p>
+    <div class="hero-art" aria-hidden="true">
+      <div class="hero-badge">🧪 实验管理</div><div class="plus">+</div><div class="hero-badge">🎥 可观测性</div>
+    </div>
+  </header>
+
+  <nav class="nav" aria-label="页面导航">
+    <a href="#experiment">① 实验管理</a>
+    <a href="#observe">② 可观测性</a>
+    <a href="#difference">两者的区别</a>
+  </nav>
+
+  <section id="experiment" class="experiment">
+    <div class="section-head">
+      <div class="number">1</div>
+      <div><h2>实验管理 = AI 的试菜间</h2><p class="subtitle">同样一份食材，让几位厨师各做一遍，比比谁更好。</p></div>
+    </div>
+    <div class="picture">
+      <div class="question">核心问题：改了配方，真的更好吃吗？</div>
+      <div class="flow">
+        <div class="flow-step"><span class="icon">🥬</span><b>准备测试题</b><small>固定的题目<br>就像统一的食材</small></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><span class="icon">👨‍🍳</span><b>AI 轮流作答</b><small>配方 A / 配方 B<br>自动跑，不偷懒</small></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><span class="icon">⚖️</span><b>裁判打分</b><small>对不对？快不快？<br>有没有守规矩？</small></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><span class="icon">📊</span><b>看出谁更好</b><small>比较分数<br>决定用哪个配方</small></div>
+      </div>
+      <p class="caption">这里的「配方」可以是提示词、模型、参数或工具配置。</p>
+    </div>
+
+    <div class="cards">
+      <article class="mini"><div class="emoji">🤖</div><h3>自动执行</h3><p>点一下「开始」，电脑就自动跑完一批测试，不用人守着。</p></article>
+      <article class="mini"><div class="emoji">📈</div><h3>结果分析</h3><p>不只给总分，还看正确率、耗时、失败原因，像一张成绩单。</p></article>
+      <article class="mini"><div class="emoji">🎮</div><h3>实验控制</h3><p>开始、停止、重新跑、删掉旧实验，都由你掌控。</p></article>
+      <article class="mini"><div class="emoji">🍽️</div><h3>批量对比</h3><p>一次测试多个配方，用同一套题，公平地排个名。</p></article>
+    </div>
+
+    <div class="compare" aria-label="实验结果对比示例">
+      <div class="recipe">
+        <div class="recipe-title"><span>配方 A · 原来的提示词</span><span class="tag">旧方案</span></div>
+        <div class="score"><strong>15</strong><span>/ 20 题正确</span></div>
+        <div class="bar"><i></i></div>
+        <p class="caption" style="text-align:left;margin-top:0">平均用时 8 秒</p>
+      </div>
+      <div class="recipe blue">
+        <div class="recipe-title"><span>配方 B · 新的提示词</span><span class="tag">新方案</span></div>
+        <div class="score"><strong>18</strong><span>/ 20 题正确</span></div>
+        <div class="bar"><i></i></div>
+        <p class="caption" style="text-align:left;margin-top:0">平均用时 6 秒</p>
+        <div class="winner">✓ 看起来 B 更值得用，但还要检查那 2 道错题</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="observe" class="observe">
+    <div class="section-head">
+      <div class="number">2</div>
+      <div><h2>可观测性 = 后厨录像 + 心跳监护</h2><p class="subtitle">不做实验时，它也在盯着：每一次请求到底经历了什么。</p></div>
+    </div>
+    <div class="picture">
+      <div class="question">核心问题：刚才这一单，卡在哪一步了？</div>
+      <div class="flow">
+        <div class="flow-step"><span class="icon">🧾</span><b>收到请求</b><small>用户问了一个问题</small></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><span class="icon">🧠</span><b>AI 思考</b><small>决定下一步做什么</small></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><span class="icon">🔧</span><b>调用工具</b><small>查资料、搜网页<br>或访问业务系统</small></div>
+        <div class="arrow">→</div>
+        <div class="flow-step"><span class="icon">💬</span><b>生成回答</b><small>把结果说给用户听</small></div>
+      </div>
+      <p class="caption">一条 Trace（追踪记录）= 这一单从头到尾的完整录像。</p>
+
+      <div class="timeline" aria-label="一次请求各步骤耗时示意">
+        <div class="trace-row"><div class="trace-label">接收请求</div><div class="track"><div class="span s1">0.1 秒</div></div></div>
+        <div class="trace-row"><div class="trace-label">AI 思考</div><div class="track"><div class="span s2">0.8 秒</div></div></div>
+        <div class="trace-row"><div class="trace-label">调用工具</div><div class="track"><div class="span s3">2.6 秒 ← 最慢</div></div></div>
+        <div class="trace-row"><div class="trace-label">生成回答</div><div class="track"><div class="span s4">0.7 秒</div></div></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#769a83"></i>正常</span>
+          <span><i class="dot" style="background:#6c91aa"></i>AI 推理</span>
+          <span><i class="dot" style="background:#3d6685"></i>工具调用</span>
+          <span>每个小片段叫 Span，记录一步的耗时和状态</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="cards">
+      <article class="mini"><div class="emoji">🧵</div><h3>全程追踪</h3><p>给每次请求一条记录，串起 AI、工具和服务，不再像黑盒。</p></article>
+      <article class="mini"><div class="emoji">🩺</div><h3>服务监控</h3><p>一眼看到有多少请求、多少错误、速度快不快。</p></article>
+      <article class="mini"><div class="emoji">🔍</div><h3>链路分析</h3><p>顺着录像找细节：哪一步失败、哪一步特别慢、输入输出是什么。</p></article>
+      <article class="mini"><div class="emoji">📡</div><h3>OpenTelemetry</h3><p>一套通用的「录像标准」，让不同系统都能记录和收集运行数据。</p></article>
+    </div>
+    <div class="callout"><b>就像看病：</b>「服务监控」看整体体温、血压；「Trace 分析」用来找出这次到底是哪儿不舒服。</div>
+  </section>
+
+  <section id="difference">
+    <div class="section-head">
+      <div class="number" style="background:var(--green-soft);color:var(--green)">≠</div>
+      <div><h2>千万别把两者弄混</h2><p class="subtitle">一个横向比版本，一个纵向查过程。</p></div>
+    </div>
+    <div class="diff">
+      <div class="diff-card">
+        <h3>🧪 实验管理：哪套配方更好？</h3>
+        <ul><li>一次看<b>很多次测试</b></li><li>关心准确率、速度、成本</li><li>用来做决定：要不要上新方案？</li><li>像试菜比赛，看的是成绩单</li></ul>
+      </div>
+      <div class="diff-card">
+        <h3>🎥 可观测性：这次为什么这样？</h3>
+        <ul><li>深入看<b>一次请求的内部</b></li><li>关心哪一步出错、耗时多久</li><li>用来查原因：为什么又慢又错？</li><li>像查监控录像，看的是过程</li></ul>
+      </div>
+    </div>
+    <div class="callout"><b>搭配使用效果最好：</b>实验发现「新方案有两题答错」→ 打开那两题的 Trace → 发现工具查错了数据 → 修好工具，再跑一次实验。</div>
+  </section>
+
+  <div class="big-idea">
+    <div class="small">一句话带走</div>
+    <h2>实验管理负责「变好」，可观测性负责「看清」。</h2>
+    <p>先看清哪里有问题，再科学地验证改进有没有用。</p>
+  </div>
+
+  <div class="glossary">
+    <div class="term"><b>实验（Experiment）</b>一套带名字的测试，比如「提示词 B 对 20 道题的测试」。</div>
+    <div class="term"><b>Trace（追踪）</b>一次请求从进入到结束的完整记录，像一盒录像带。</div>
+    <div class="term"><b>Span（片段）</b>Trace 中的一步，比如一次模型调用或一次工具调用。</div>
+  </div>
+  <footer>零基础图解 · 实验管理与可观测性 · 不依赖网络，可离线打开</footer>
+</div>
+</body>
+</html>

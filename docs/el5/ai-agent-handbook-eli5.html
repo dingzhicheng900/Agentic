@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agent Handbook · ELI5 通俗解读（附面试弹药）</title>
+<style>
+  :root {
+    --ink: #2b2a26;
+    --ink-soft: #6b675e;
+    --paper: #f8f7f3;
+    --card: #fffdf9;
+    --line: #e5e1d8;
+    --ochre: #b4622d;
+    --ochre-soft: #f3e3d3;
+    --green: #4a7c59;
+    --green-soft: #e6efe9;
+    --blue: #3d5a80;
+    --blue-soft: #e4ebf3;
+    --red: #a4433c;
+    --red-soft: #f5e4e2;
+    --code-bg: #f0eee8;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    font-size: 15.5px;
+    line-height: 1.85;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 20px 80px; }
+
+  header.hero {
+    padding: 64px 0 40px;
+    border-bottom: 1px solid var(--line);
+  }
+  .kicker {
+    display: inline-block;
+    font-size: 12.5px;
+    letter-spacing: 0.18em;
+    color: var(--ochre);
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-size: 34px;
+    line-height: 1.35;
+    margin: 0 0 14px;
+    font-weight: 700;
+  }
+  .hero-sub { color: var(--ink-soft); font-size: 16.5px; max-width: 720px; }
+  .hero-meta { margin-top: 22px; font-size: 13.5px; color: var(--ink-soft); }
+  .hero-meta a { color: var(--blue); }
+
+  h2 {
+    font-size: 24px;
+    margin: 64px 0 6px;
+    padding-top: 12px;
+  }
+  h2 .no { color: var(--ochre); font-size: 15px; margin-right: 10px; font-weight: 600; letter-spacing: 0.08em; }
+  h2 + .lead { color: var(--ink-soft); margin: 4px 0 20px; }
+  h3 { font-size: 18px; margin: 34px 0 10px; }
+  p { margin: 12px 0; }
+
+  .tldr {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--ochre);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 28px 0;
+    font-size: 16px;
+  }
+  .tldr strong { color: var(--ochre); }
+
+  .analogy {
+    background: var(--ochre-soft);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 18px 0;
+  }
+  .analogy .tag {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ochre);
+    letter-spacing: 0.1em;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 20px 0; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .card h4 { margin: 0 0 8px; font-size: 15.5px; }
+  .card .en { font-size: 12px; color: var(--ink-soft); letter-spacing: 0.06em; }
+  .card p { font-size: 14px; margin: 6px 0 0; color: var(--ink); }
+  .card .say { font-size: 13.5px; color: var(--ink-soft); margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+  .card .say b { color: var(--ochre); font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; margin: 18px 0; background: var(--card); font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--code-bg); font-weight: 600; white-space: nowrap; }
+  td .lvl { font-weight: 700; color: var(--ochre); white-space: nowrap; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin: 20px 0; }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat .num { font-size: 28px; font-weight: 800; color: var(--ochre); line-height: 1.2; }
+  .stat .desc { font-size: 13px; color: var(--ink-soft); margin-top: 6px; }
+
+  .quote {
+    border-left: 3px solid var(--blue);
+    background: var(--blue-soft);
+    padding: 14px 20px;
+    border-radius: 0 10px 10px 0;
+    margin: 18px 0;
+    font-size: 14.5px;
+  }
+  .quote b { color: var(--blue); }
+
+  .script {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 14px 0;
+  }
+  .script .label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--green);
+    letter-spacing: 0.08em;
+    display: block;
+    margin-bottom: 8px;
+  }
+  .script .label.warn { color: var(--red); }
+  .script .label.q { color: var(--blue); }
+
+  code {
+    background: var(--code-bg);
+    border-radius: 5px;
+    padding: 1px 7px;
+    font-family: "JetBrains Mono", Consolas, "Courier New", monospace;
+    font-size: 13.5px;
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+  pre code { background: none; padding: 0; }
+
+  .warnbox {
+    background: var(--red-soft);
+    border: 1px solid #e5c4c0;
+    border-radius: 10px;
+    padding: 14px 20px;
+    margin: 18px 0;
+    font-size: 14.5px;
+  }
+  .warnbox b { color: var(--red); }
+
+  .goodbox {
+    background: var(--green-soft);
+    border: 1px solid #c9ddd0;
+    border-radius: 10px;
+    padding: 14px 20px;
+    margin: 18px 0;
+    font-size: 14.5px;
+  }
+  .goodbox b { color: var(--green); }
+
+  ul, ol { padding-left: 24px; }
+  li { margin: 6px 0; }
+
+  .footer {
+    margin-top: 72px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-soft);
+    font-size: 13px;
+  }
+  .toc { font-size: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 22px; }
+  .toc a { color: var(--ink); text-decoration: none; border-bottom: 1px dotted var(--ochre); }
+  .toc a:hover { color: var(--ochre); }
+  .toc li { margin: 4px 0; }
+  @media (max-width: 640px) { h1 { font-size: 26px; } body { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <span class="kicker">ELI5 · 调研笔记 · 2026-12-12</span>
+  <h1>阿里云《AI Agent Handbook》<br>到底是什么？——讲给五岁小孩听的版本</h1>
+  <p class="hero-sub">
+    仓库：<a href="https://github.com/aliyun/ai-agent-handbook">aliyun/ai-agent-handbook</a>（Apache-2.0 开源，每周更新）
+    · 在线阅读：<a href="https://aliyun.github.io/ai-agent-handbook/">aliyun.github.io/ai-agent-handbook</a>
+  </p>
+  <p class="hero-meta">本文 = 全书主干 ELI5 通俗版 + 关键概念小词典 + 行业数据 + 面试话术。依据：README、前言、第 01–02 章、2026-11 开发者调研报告（2026-12-12 抓取）。</p>
+</header>
+
+<div class="toc">
+  <b>目录</b>
+  <ol>
+    <li><a href="#tldr">30 秒版：这份资料是什么</a></li>
+    <li><a href="#analogy">一个比喻看懂全书：把 AI 当新员工来管</a></li>
+    <li><a href="#why">它为什么出现（三大挑战）</a></li>
+    <li><a href="#map">七篇 30 章地图（每篇一句话）</a></li>
+    <li><a href="#concepts">最值得记住的 6 个概念</a></li>
+    <li><a href="#data">行业数据卡：背下来就能用</a></li>
+    <li><a href="#interview">面试专区：话术、弹药、项目挂钩</a></li>
+    <li><a href="#use">怎么用这份资料</a></li>
+  </ol>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="tldr"><span class="no">01</span>30 秒版：这份资料是什么</h2>
+
+<div class="tldr">
+  一句话：<strong>阿里云把「企业里怎么把 AI Agent 用起来不出事」的全部经验，写成了一本 30 章的开源白皮书</strong>——从想清楚要不要做（架构）、怎么做出来（构建）、怎么让它天天稳定跑（运行）、怎么管住它（治理）、怎么越用越好（调优），五个阶段走完一个完整生命周期。它不是代码教程，是<strong>方法论 + 一线案例集</strong>，2026 年每周还在往里加新案例。
+</div>
+
+<p>它前身是 2025 年 9 月的《AI 原生应用架构白皮书》。一年后阿里云发现市场关心的问题变了——不再是「怎么快速搭一个 Agent Demo」，于是推倒重来，以开源方式重写了这本 Handbook，17+ 篇企业案例还在持续增加。</p>
+
+<!-- ============================================================ -->
+<h2 id="analogy"><span class="no">02</span>一个比喻看懂全书：把 AI 当新员工来管</h2>
+
+<p>整本手册只讲一件事，用公司里的比喻就是：</p>
+
+<div class="analogy">
+  <span class="tag">全书核心比喻</span>
+  <b>AI Agent = 一个会自己干活的新员工。</b>模型是他的脑子（聪明但不稳定），Harness 是他的工位、工具和规章制度（让他干活有章法）。整本手册讲的是人事管理的全套流程：<b>想清楚招什么岗位 → 给他配工位和工具 → 让他能连续上班不出事 → 装摄像头、发权限卡、转正要答辩 → 定期复盘错题本持续培训。</b>五步对应五篇，一步都不能少——脑子聪明只是入职第一天的事，能不能独立顶岗才是企业关心的事。
+</div>
+
+<p>书名副标题「从模型能力，到可靠的 Agent 系统」说的就是这个转折：<b>「能回答问题」和「能交活」是两码事。</b>Demo 里惊艳的 Agent，放到生产环境里面对长周期任务、权限边界、故障恢复、成本核算，会死得很难看。这本手册就是把「从惊艳到可靠」中间那段没人写的脏活，系统地写了下来。</p>
+
+<!-- ============================================================ -->
+<h2 id="why"><span class="no">03</span>它为什么出现（三大挑战）</h2>
+
+<p>2025 年那本白皮书讲的是「怎么把 Agent 造出来」。到 2026 年，行业的问题变成了三个：</p>
+
+<div class="cards">
+  <div class="card">
+    <h4>① 工程化挑战</h4>
+    <p><b>从概率智能到可靠生产力。</b>模型输出是概率的，但业务要的结果是确定的。Agent 能不能承担关键任务，错了会扣钱、会出事故的那种？</p>
+  </div>
+  <div class="card">
+    <h4>② 规模化挑战</h4>
+    <p><b>从单点试验到智能基础设施。</b>一个 Agent 好搭，一千个 Agent 稳定、安全、性能、成本全都可控，才是真问题。</p>
+  </div>
+  <div class="card">
+    <h4>③ 组织化挑战</h4>
+    <p><b>从 Agent 孤岛到智能组织。</b>每个部门各养一个 Agent 互相不通气，还是让 Agent 进入核心业务流程，跨角色、跨系统干活？</p>
+  </div>
+</div>
+
+<p>前言里还有一句很值得引用的大判断：</p>
+
+<div class="quote">
+  <b>「思考正在成为一种价格快速下降的商品。」</b>工业革命把「力」变廉价，AI 把「认知」变廉价。但蒸汽机最先只被用来抽水，真正重塑社会的是后来的铁路和工厂——今天的 Chatbot、Copilot、Agent，可能都还只是智能时代的「抽水泵」，真正定义这个时代的产品形态还没出现。所以工程重心正在从「模型调用」转向 <b>Harness 工程</b>：把智能组织起来、约束起来，变成可规模化交付的生产力。
+</div>
+
+<!-- ============================================================ -->
+<h2 id="map"><span class="no">04</span>七篇 30 章地图（每篇一句话）</h2>
+
+<table>
+  <tr><th>篇章</th><th>章</th><th>讲什么（ELI5）</th></tr>
+  <tr>
+    <td><b>架构篇</b></td><td>01–02</td>
+    <td><b>先想清楚招什么岗位，别急着写代码。</b>判断业务该用 Chatbot / RAG / Workflow / Agent / 多 Agent 哪种形态；给出 L1–L4 成熟度模型（见下）；强调「最低充分架构」——能用简单方案就别上复杂方案。</td>
+  </tr>
+  <tr>
+    <td><b>构建篇</b></td><td>03–06</td>
+    <td><b>给新员工配工位。</b>围绕 Harness 讲四件事：范式（谁握缰绳、责任边界在哪）、任务（编排、长程推进、协作流转）、信息（上下文 / 状态 / 记忆 / 知识 / 技能要分开，别塞一个窗口里）、行动（工具受控执行 + 结果验证）。</td>
+  </tr>
+  <tr>
+    <td><b>运行篇</b></td><td>07–12</td>
+    <td><b>让他能连续上班，下班了活也不丢。</b>运行时与沙箱（工位隔离）、状态存储（交接班记录）、AI 网关（门禁 + 流量调度 + 智能路由省钱）、异步任务 / Durable Agent（进程挂了任务能续）、多 Agent 协作编排、分布式通信。</td>
+  </tr>
+  <tr>
+    <td><b>治理篇</b></td><td>13–16</td>
+    <td><b>装摄像头、发权限卡、转正答辩。</b>可观测性（他干了什么看得见）、安全（不越权、防 Prompt Injection、防被外部内容操纵）、AI 资产管理（Prompt / Skill / MCP / Agent 散落各处要统一登记）、上线前质量验证。</td>
+  </tr>
+  <tr>
+    <td><b>调优篇</b></td><td>17–24</td>
+    <td><b>复盘 + 培训体系。</b>模型线和 Agent 线两条路：轨迹数据（工作日志）、运行时数据处理、黄金数据集（标准考卷）、Badcase 优化（错题本）、AgentLoop 数据飞轮（错题本自动变教材）、受控自进化、边缘运行时。</td>
+  </tr>
+  <tr>
+    <td><b>实践篇</b></td><td>25–29 + 专题</td>
+    <td><b>各部门老员工的真实带教笔记。</b>研发效能（Code Review Agent、内核补丁 Agent）、运维（吉利汽车、塔斯汀万店连锁）、客户运营（MiniMax 记忆底座、滔搏体育）等 17+ 案例；另有 FDE、Personal Agent、决策模型（Jev）专题。</td>
+  </tr>
+  <tr>
+    <td><b>总结与展望</b></td><td>30</td>
+    <td><b>从 Agentic Application 到 Agentic OS：</b>从「给每件事雇个智能员工」，走向「整个公司长在智能操作系统上」。</td>
+  </tr>
+</table>
+
+<h3>全书最硬的一个模型：L1–L4 应用成熟度（第 1 章表 1-4）</h3>
+
+<table>
+  <tr><th>级别</th><th>典型应用</th><th>ELI5</th></tr>
+  <tr><td><span class="lvl">L1 辅助生成</span></td><td>Chat、RAG、基础 Copilot</td><td>实习生只能提建议，活还得你干、你验收。系统基本不保存执行状态。</td></tr>
+  <tr><td><span class="lvl">L2 受控自动化</span></td><td>Workflow（局部用 Agent）</td><td>流水线工人：流程固定、输出结构化、关键节点有人审批。碰到没见过的路径就懵。</td></tr>
+  <tr><td><span class="lvl">L3 Agentic Execution</span></td><td>单/长程/多 Agent</td><td>能独立顶岗的员工：自己规划、操作工具、多步执行、保存状态、故障恢复。代价是成本、权限、错误传播都要管。</td></tr>
+  <tr><td><span class="lvl">L4 规模运营与持续优化</span></td><td>多任务/多租户稳定运行</td><td>不是一个员工，是一套 HR 制度：共享资源、策略控制、过程记录、安全、离线在线评估、灰度验证，配上平台和组织。</td></tr>
+</table>
+
+<div class="goodbox">
+  <b>这个模型最妙的两个观点（面试可以直接说）：</b>
+  <ol style="margin:8px 0 0;">
+    <li><b>形态和成熟度是两回事。</b>单 Agent / 多 Agent 只说明「任务怎么组织」（形态），L1–L4 说明「能不能可靠运行」（成熟度）。一个 Workflow 系统可能已经做到 L4，一个多 Agent 系统可能连 L3 都不算。</li>
+    <li><b>「最低充分架构」原则。</b>四个级别不是必经关卡：低风险知识助手可以一辈子停在 L1。选型先用「能满足需求、成本和风险都能接受」的最简单方案——成熟度模型用来发现缺什么，不是催你升级。</li>
+  </ol>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="concepts"><span class="no">05</span>最值得记住的 6 个概念</h2>
+
+<div class="cards">
+  <div class="card">
+    <h4>Harness <span class="en">缰绳 / 工具包</span></h4>
+    <p>全书的中心词。模型是脑子，Harness 是让脑子能干活的身体：运行时 + 沙箱 + 网关 + 工具协议 + 记忆技能资产 + 可观测评估调试。<b>模型不再构成应用架构的中心，Harness 才是。</b></p>
+    <p class="say">面试一句话：<b>「模型决定聪明上限，Harness 决定能不能交付。」</b></p>
+  </div>
+  <div class="card">
+    <h4>最低充分架构 <span class="en">Minimum Sufficient Architecture</span></h4>
+    <p>能用 Chatbot 解决就别上 Agent，能用单 Agent 就别上多 Agent。复杂度必须由「当前方案无法可靠完成任务」来触发，而不是由技术热情触发。</p>
+    <p class="say">面试一句话：<b>「我选型先问能不能用更简单的形态完成任务。」</b></p>
+  </div>
+  <div class="card">
+    <h4>Agent Release <span class="en">第 2 章</span></h4>
+    <p>Agent 时代的「发布单元」：模型版本 + Prompt + 工具集 + 策略配置的组合快照。像 Docker 镜像一样可复现、可回滚——Agent 的 CI/CD 就围绕它做。</p>
+    <p class="say">面试一句话：<b>「Agent 的版本管理对象不是代码，是一整套行为定义。」</b></p>
+  </div>
+  <div class="card">
+    <h4>数据飞轮 <span class="en">AgentLoop，第 18 章</span></h4>
+    <p>把线上运行的轨迹数据接回来 → 自动评估 → 挖 Badcase → 回测实验 → 沉淀成经验资产 → 再反哺 Agent。让系统「越用越聪明」的自动化闭环，五讲连载。</p>
+    <p class="say">面试一句话：<b>「评估不是验收动作，是飞轮的燃料。」</b></p>
+  </div>
+  <div class="card">
+    <h4>黄金数据集 + Rubric <span class="en">第 21 章</span></h4>
+    <p>标准考卷 + 评分细则。轨迹评估看的是「过程对不对」（调了哪些工具、走了什么路径），不只看最终答案。配合 LLM-as-Judge 做可重复的自动化评分。</p>
+    <p class="say">面试一句话：<b>「57% 的团队还在人工抽检，可重复评估是明显的工程分水岭。」</b></p>
+  </div>
+  <div class="card">
+    <h4>Durable Agent <span class="en">第 10 章</span></h4>
+    <p>进程挂了、机器重启了，任务从断点继续而不是从头再来。类似数据库的 WAL / 工作流的 durable execution，但是给长周期 Agent 任务用的。注意：<b>里面有 AgentScope Durable 详解专节。</b></p>
+    <p class="say">面试一句话：<b>「长任务的三种死法：超时、断连、重启——Durable 就是每种都有续上来的办法。」</b></p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="data"><span class="no">06</span>行业数据卡：背下来就能用</h2>
+
+<p>附在仓库里的《AI Agent 开发者调研报告（2026 年 11 月）》有几个数字，面试时甩出来非常唬人：</p>
+
+<div class="stat-grid">
+  <div class="stat"><div class="num">57.8%</div><div class="desc">开发者已进入 Agent 开发，其中 32.4% 已上线</div></div>
+  <div class="stat"><div class="num">66.8%</div><div class="desc">反馈多 Agent 协作时「任务信息容易丢失」</div></div>
+  <div class="stat"><div class="num">54.7%</div><div class="desc">被「检索不准」困扰（上下文取回不对）</div></div>
+  <div class="stat"><div class="num">51.6%</div><div class="desc">遇到「工具幻觉调用」（调错工具、乱传参数）</div></div>
+  <div class="stat"><div class="num">63.3%</div><div class="desc">需要模型路由与自动降级（贵活便宜干）</div></div>
+  <div class="stat"><div class="num">57.0%</div><div class="desc">评估仍靠人工抽检，轨迹评估采用很少</div></div>
+</div>
+
+<p style="color:var(--ink-soft);font-size:14px;">这组数据讲了一个完整的故事：行业已经从「搭 Demo」进入「保运行」，最大的坑不在模型能力，而在<b>信息传递（上下文 / 多 Agent 协作）</b>和<b>验证（评估还停留在人肉）</b>——这正好就是 Handbook 治理篇和调优篇要解决的问题。</p>
+
+<!-- ============================================================ -->
+<h2 id="interview"><span class="no">07</span>面试专区：话术、弹药、项目挂钩</h2>
+
+<h3>7.1 三段开场白（30 秒定位自己）</h3>
+
+<div class="script">
+  <span class="label">场景：被问「你最近在关注什么 / 对 AI 转型怎么打算」</span>
+  我最近在系统性地补企业级 Agent 的工程方法论，主要读阿里云开源的《AI Agent Handbook》——它把 Agent 落地拆成架构、构建、运行、治理、调优五段生命周期，30 章，每周还在更新一线案例。我自己的体会是：行业最大的变化是重心从「把模型调通」转向「Harness 工程」——运行时、沙箱、网关、可观测、评估这些让 Agent 可靠交付的工程层。我也照着这套框架审视了自己做的 Agent 项目，发现踩过的坑基本都能对上号，比如中断恢复、工具调用落库、上下文分层这些点。
+</div>
+
+<div class="script">
+  <span class="label warn">禁忌：别说「我看过一本白皮书」就完了</span>
+  白皮书人人会看。值钱的说法是<b>「用它的框架解释我自己的项目决策」</b>——见 7.3 的映射表，那才是把阅读变成生产力。
+</div>
+
+<h3>7.2 概念弹药库（用对了显专业，用错了显背书）</h3>
+
+<table>
+  <tr><th>概念</th><th>错误示范（背书感）</th><th>正确打开方式（工程感）</th></tr>
+  <tr>
+    <td><b>Harness</b></td>
+    <td>「Harness 就是个框架。」</td>
+    <td>「模型是概率的，Harness 负责把概率性输出组织成可控执行——工具怎么注册、状态怎么存、失败了怎么恢复，都是 Harness 的责任边界。所以我项目里上下文交给 AgentScope 记忆自管，数据库只存 web 层痕迹，就是在划这条边界。」</td>
+  </tr>
+  <tr>
+    <td><b>成熟度模型</b></td>
+    <td>「要做到 L4 才算成功。」</td>
+    <td>「我遵循『最低充分架构』：我的场景单 Agent 够用，就停在 L3 的形态，但把 L4 要求的过程记录（工具调用落库）、行为边界（中断与权限）先补上——形态按任务定，治理能力提前铺。」</td>
+  </tr>
+  <tr>
+    <td><b>评估</b></td>
+    <td>「我们做了效果评估。」</td>
+    <td>「调研里 57% 团队还在人工抽检，我按 Handbook 的思路把过程也纳入评估：工具调用带起止时间落库，能复盘每轮轨迹；下一步想把典型会话沉淀成黄金数据集做 Badcase 回归。」</td>
+  </tr>
+  <tr>
+    <td><b>多 Agent</b></td>
+    <td>「多 Agent 就是多个模型互相对话。」</td>
+    <td>「66.8% 的团队反馈多 Agent 协作信息会丢——所以我先问任务是不是真的需要拆多 Agent；拆了的话状态传递、任务交接要有一等公民的机制，不能全靠 prompt 里贴上下文。」</td>
+  </tr>
+  <tr>
+    <td><b>成本</b></td>
+    <td>「调用大模型很贵所以要用小模型。」</td>
+    <td>「63.3% 的团队要模型路由——正确做法是网关层智能路由：简单活路由到便宜模型，难活才上主力模型。Handbook 里有个真实案例：一个月 300 亿 Token 的 AI Coding 就是靠路由把智价比做起来的。」</td>
+  </tr>
+</table>
+
+<h3>7.3 把自己的项目挂上去（关键：读过 → 做过）</h3>
+
+<p>你的 webagent 项目几乎每一块都能映射到 Handbook 的章节上。面试时按这张表讲，「项目」就从玩具变成了「按生命周期方法论做过工程取舍」的系统：</p>
+
+<table>
+  <tr><th>你做过的</th><th>对应 Handbook 位置</th><th>面试一句话</th></tr>
+  <tr>
+    <td>断连即中断（doOnCancel → interrupt）+ /stop 协作式收尾，两种语义分开落库（stopped vs completed）</td>
+    <td>运行篇·异步任务 / Durable；治理篇·行为边界</td>
+    <td>「我区分了『断连硬中断』和『协作式优雅收尾』两种停止语义，落库状态推导不猜 reason 字符串，用 interrupt outcome 对照工具名判定。」</td>
+  </tr>
+  <tr>
+    <td>工具调用过程落库（参数拼接 / 结果 / 起止时间 / seq 排序）</td>
+    <td>治理篇·可观测性；调优篇·轨迹数据</td>
+    <td>「轨迹数据是数据飞轮的燃料——我把每轮的工具调用轨迹带计时落库，这就是将来做轨迹评估和 Badcase 回归的原料。」</td>
+  </tr>
+  <tr>
+    <td>上下文由 AgentScope 自管，SQLite 只存 web 层四张表，删会话 = 删行 + clearContext</td>
+    <td>构建篇·信息：Context / State / Memory 分层</td>
+    <td>「Handbook 说不要用一个上下文包含一切——我按这个原则划了存储边界：会话记忆归框架，业务痕迹归数据库，两边永不混。」</td>
+  </tr>
+  <tr>
+    <td>A2UI：Agent 回复带可交互界面（JSON Schema 校验 + 官方渲染器 + 动作回传）</td>
+    <td>实践篇·设计工程：GenUI「从给出答案走向交付结果」</td>
+    <td>「我做过 GenUI 方向的落地：Agent 不只给文本答案，还能渲染出可交互画面并回收用户动作——Handbook 实践篇专门有 GenUI 章节，说明这是行业认可的方向。」</td>
+  </tr>
+  <tr>
+    <td>SSE 流式（AG-UI 协议）+ 同会话内存闸门 409 + 拦截器/网关层 CORS</td>
+    <td>运行篇·AI 网关与流量治理</td>
+    <td>「我在网关层处理过并发与会话闸门：同一会话第二条流直接 409，流式协议用 AG-UI 标准事件，不拼私有帧。」</td>
+  </tr>
+  <tr>
+    <td>用的框架是 AgentScope</td>
+    <td>运行篇第 10 章《AgentScope Durable 详解》+ 实践篇《AgentScope 的 Agent as a Service 架构》</td>
+    <td>「这本 Handbook 里讲 Durable Agent 的专节用的就是 AgentScope——我选它不是随便挑的，它的记忆管理、工具注册、中断模型和业界总结的生命周期能力是对得上的。」</td>
+  </tr>
+</table>
+
+<h3>7.4 反问面试官（加分题，显得你在更高层面思考）</h3>
+
+<div class="script">
+  <span class="label q">可以挑一两个问</span>
+  <ul style="margin:8px 0 0;">
+    <li>「咱们 Agent 的效果评估现在靠人工抽检还是有轨迹评估 / 黄金数据集？出 Badcase 之后回归怎么做的？」</li>
+    <li>「多 Agent 场景里任务状态怎么传递？调研里 66.8% 的团队都反馈协作时信息会丢。」</li>
+    <li>「模型调用有没有做路由分层，简单任务走便宜模型？成本归因能不能追到单次会话？」</li>
+    <li>「Prompt、Skill、MCP 这些 AI 资产有没有统一登记管理，还是散在各处？」</li>
+  </ul>
+</div>
+
+<h3>7.5 诚实的边界（吹牛的安全气囊）</h3>
+
+<div class="warnbox">
+  <b>它不是什么：</b>不是代码教程、不是框架文档。全书几乎没有可运行代码，讲的是<b>概念框架、选型判断、真实案例和失败教训</b>。如果面试官追问「具体怎么实现」，要靠你自己的项目接住， Handbook 给你的是「为什么这么做」的行业坐标系。
+  另外：它是阿里云出品，案例天然偏向云上架构（AI 网关、沙箱、Runtime 服务化），自部署 / 本地优先的视角要自己补。<b>别把它说成「业界共识」，说「阿里云与社区的一线实践总结」更稳。</b>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="use"><span class="no">08</span>怎么用这份资料</h2>
+
+<ul>
+  <li><b>系统读</b>：<a href="https://aliyun.github.io/ai-agent-handbook/">在线阅读站</a>体验最好，支持全书搜索；也有 <a href="https://github.com/aliyun/ai-agent-handbook">GitHub 上的 PDF 下载</a>（中英文两版）。</li>
+  <li><b>当 Agent 的知识库喂</b>：官方明说收录前有人工审核、与本书工程体系契合，适合直接作为 RAG 知识库按需调用。</li>
+  <li><b>当面试题库练</b>：<a href="https://aliyun.github.io/ai-agent-handbook/challenges/">官方测试题</a>，代码题，可以自测。</li>
+  <li><b>按需查</b>：不必从头读到尾。被某个问题卡住（比如「长任务断点续跑」「评估怎么做」）时直接翻对应篇——运行篇第 10 章和调优篇第 18 章是含金量最高的两块。</li>
+  <li><b>每周跟新</b>：仓库每周收录新实践，实践篇案例数还在涨；对你来说，案例篇是「别人家怎么落地」的最省钱素材库。</li>
+</ul>
+
+<div class="footer">
+  调研时间 2026-12-12 · 依据 aliyun/ai-agent-handbook 当日 README、00-preface、01-architecture（第 01/02 章）、00-preface/2026-agent-survey-report.md ·
+  数字均为该调研报告自报口径 · 本文件为个人调研笔记，未纳入版本控制
+</div>
+
+</div>
+</body>
+</html>

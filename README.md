@@ -82,6 +82,5 @@ npm run build
 - [会议室委派](backend/agent/webagent/docs/meeting-room-delegation.md)
 - [日志、指标与链路追踪](backend/agent/webagent/docs/observability.md)
 - [前端组件维护约定](frontend/agent/src/components/README.md)
-- [工程迁移验收报告](docs/工程迁移验收报告.md)
 
 带日期的设计文档保留当时的设计背景，其中涉及的旧仓库约定和其他示例工程仅供追溯。日常启动和测试以本页为准。

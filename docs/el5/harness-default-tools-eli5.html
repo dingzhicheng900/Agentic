@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>什么都没配，它掏出 23 件工具 · HarnessAgent 默认工具大白话</title>
+<style>
+  :root {
+    --ink: #232e2a;
+    --muted: #68736d;
+    --paper: #f6f3ea;
+    --card: #fffdf8;
+    --green: #2f6b54;
+    --green-deep: #1f4c3a;
+    --green-soft: #dfece2;
+    --green-line: #b9d3c3;
+    --orange: #c76636;
+    --orange-deep: #8e431e;
+    --orange-soft: #fae5d4;
+    --orange-line: #e8c3a4;
+    --blue: #3d6685;
+    --blue-deep: #2d526d;
+    --blue-soft: #dfebf3;
+    --blue-line: #bcd0de;
+    --plum: #6b4f7a;
+    --plum-deep: #513a5e;
+    --plum-soft: #ece1f0;
+    --plum-line: #d4c1dd;
+    --gray-soft: #efebe0;
+    --gray-line: #d5cfbf;
+    --gray-ink: #6f6e66;
+    --line: #ddd8ca;
+    --shadow: 0 14px 35px rgba(45, 54, 45, .08);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  code {
+    background: #ece8db;
+    border-radius: 6px;
+    padding: 1px 7px;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: .9em;
+    overflow-wrap: anywhere;
+  }
+  b { font-weight: 800; }
+  .wrap { width: min(1120px, calc(100% - 40px)); margin: auto; }
+
+  /* 顶部主视觉 */
+  .hero { padding: 62px 0 30px; text-align: center; }
+  .eyebrow { font-size: 13px; letter-spacing: .18em; color: var(--green); font-weight: 800; }
+  h1 { font-size: clamp(32px, 5vw, 60px); line-height: 1.18; margin: 18px 0; letter-spacing: -.03em; }
+  .hero > p { font-size: clamp(16px, 2vw, 21px); color: var(--muted); margin: 0; }
+  .hero-art { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 32px 0 10px; flex-wrap: wrap; }
+  .hero-badge { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 15px 24px; box-shadow: var(--shadow); font-size: 18px; font-weight: 800; }
+  .hero-badge.win { background: var(--green); color: #fff; border-color: var(--green); }
+  .plus { font-size: 28px; color: var(--muted); font-weight: 900; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 28px 0 8px; text-align: left; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px; box-shadow: var(--shadow); }
+  .stat b { display: block; font-size: clamp(30px, 4vw, 42px); line-height: 1.1; color: var(--green); letter-spacing: -.02em; }
+  .stat span { display: block; font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+  .stat.s2 b { color: var(--blue); }
+  .stat.s3 b { color: var(--orange); }
+  .stat.s4 b { color: var(--plum); }
+
+  .nav { position: sticky; top: 12px; z-index: 5; display: flex; justify-content: center; gap: 8px; margin: 30px 0 36px; flex-wrap: wrap; }
+  .nav a { color: var(--ink); background: rgba(255, 253, 248, .93); border: 1px solid var(--line); padding: 8px 16px; border-radius: 99px; text-decoration: none; font-size: 14px; font-weight: 700; backdrop-filter: blur(8px); }
+  .nav a:hover, .nav a:focus-visible { border-color: var(--green); outline: none; }
+
+  section { scroll-margin-top: 85px; margin-bottom: 66px; }
+  .section-head { display: grid; grid-template-columns: 82px 1fr; gap: 22px; align-items: center; margin-bottom: 22px; }
+  .number { width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; font-size: 32px; font-weight: 900; background: var(--green-soft); color: var(--green); }
+  h2 { font-size: clamp(25px, 4vw, 40px); line-height: 1.2; margin: 0 0 6px; letter-spacing: -.02em; }
+  .subtitle { color: var(--muted); font-size: 17px; margin: 0; }
+  .picture { background: var(--card); border: 1px solid var(--line); border-radius: 28px; padding: clamp(20px, 4vw, 40px); box-shadow: var(--shadow); overflow: hidden; }
+  .question { display: inline-block; font-weight: 800; font-size: 19px; padding: 8px 16px; border-radius: 12px; margin-bottom: 24px; background: var(--green-soft); color: var(--green-deep); }
+  .caption { text-align: center; color: var(--muted); font-size: 14px; margin: 18px 0 0; }
+  .callout { margin-top: 22px; padding: 18px 22px; border-left: 5px solid var(--green); background: var(--green-soft); border-radius: 4px 16px 16px 4px; font-size: 16px; }
+  .callout.orange { border-color: var(--orange); background: var(--orange-soft); }
+  .callout.blue { border-color: var(--blue); background: var(--blue-soft); }
+  .callout b { color: var(--green-deep); }
+  .callout.orange b { color: var(--orange-deep); }
+  .callout.blue b { color: var(--blue-deep); }
+
+  /* 1. 30 秒答案 */
+  .formula { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; align-items: stretch; }
+  .formula-card { border: 1px solid var(--line); border-radius: 22px; padding: 22px; background: #fbf8ef; }
+  .formula-card h3 { margin: 0 0 10px; font-size: 19px; }
+  .formula-card.you { background: var(--blue-soft); border-color: var(--blue-line); }
+  .formula-card.you h3 { color: var(--blue-deep); }
+  .formula-card.result { background: var(--green); border-color: var(--green); color: #fff; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+  .formula-card.result .big { font-size: clamp(64px, 10vw, 104px); font-weight: 900; line-height: .95; letter-spacing: -.04em; }
+  .formula-card.result .word { font-size: 19px; font-weight: 800; margin-top: 4px; }
+  .formula-card.result .chips { margin-top: 14px; }
+  .formula-card.result .chip { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .35); color: #fff; }
+  .formula-op { display: grid; place-items: center; font-size: 42px; font-weight: 900; color: #9a9f94; }
+  .code-lines { list-style: none; margin: 0; padding: 0; }
+  .code-lines li { padding: 8px 0; border-top: 1px dashed rgba(0, 0, 0, .1); font-size: 14px; }
+  .code-lines li:first-child { border-top: 0; }
+  .code-lines code { background: rgba(255, 255, 255, .72); }
+  .code-lines small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .chips { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 4px 13px; font-size: 13px; font-weight: 700; }
+
+  /* 2. 打开工具箱 */
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 20px; font-size: 14px; color: var(--muted); }
+  .legend .badge { font-size: 12.5px; padding: 3px 12px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 800; border-radius: 99px; padding: 1px 8px; white-space: nowrap; line-height: 1.6; }
+  .badge.ro { background: var(--green-soft); color: var(--green-deep); }
+  .badge.rw { background: var(--orange-soft); color: var(--orange-deep); }
+  .toolboxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .tbox { --tb-soft: var(--green-soft); --tb-line: var(--green-line); --tb-deep: var(--green-deep);
+    border: 1.5px solid var(--tb-line); border-radius: 22px; padding: 18px 16px 16px; background: var(--card); display: flex; flex-direction: column; gap: 12px; }
+  .tbox.tg { --tb-soft: var(--green-soft); --tb-line: var(--green-line); --tb-deep: var(--green-deep); }
+  .tbox.tb { --tb-soft: var(--blue-soft); --tb-line: var(--blue-line); --tb-deep: var(--blue-deep); }
+  .tbox.to { --tb-soft: var(--orange-soft); --tb-line: var(--orange-line); --tb-deep: var(--orange-deep); }
+  .tbox.tp { --tb-soft: var(--plum-soft); --tb-line: var(--plum-line); --tb-deep: var(--plum-deep); }
+  .tbox-head { display: flex; align-items: center; gap: 12px; }
+  .tbox-emoji { width: 46px; height: 46px; flex: none; border-radius: 14px; background: var(--tb-soft); display: grid; place-items: center; font-size: 25px; }
+  .tbox-head h3 { margin: 0; font-size: 18px; line-height: 1.3; }
+  .tbox-head small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  .tbox-count { margin-left: auto; flex: none; min-width: 46px; height: 46px; padding: 0 10px; border-radius: 14px; background: var(--tb-deep); color: #fff; display: grid; place-items: center; font-size: 25px; font-weight: 900; line-height: 1; }
+  .tools { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .tools.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tool { background: #fbf9f2; border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .tool-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .tool code { font-size: 13px; padding: 1px 6px; background: #ece8db; }
+  .tool small { color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .sum-line { text-align: center; margin: 20px 0 0; font-size: 15px; color: var(--muted); }
+  .sum-line b { color: var(--green-deep); }
+
+  /* 3. 流水线 */
+  .pipe { display: flex; flex-direction: column; align-items: stretch; }
+  .step { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px; align-items: start; background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--green); border-radius: 18px; padding: 14px 16px; }
+  .step-no { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; font-size: 24px; background: var(--green-soft); }
+  .step-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .step-title b { font-size: 16.5px; }
+  .step-body p { margin: 3px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+  .step-body p code { font-size: 12.5px; }
+  .total { font-size: 12px; font-weight: 800; border-radius: 99px; padding: 1px 10px; background: var(--green-soft); color: var(--green-deep); white-space: nowrap; }
+  .loc { display: inline-block; margin-top: 5px; font-family: "JetBrains Mono", Consolas, monospace; font-size: 11.5px; color: var(--muted); background: #f1ede1; border-radius: 6px; padding: 1px 7px; overflow-wrap: anywhere; }
+  .step.copy { border-left-color: var(--gray-ink); }
+  .step.copy .step-no { background: var(--gray-soft); }
+  .step.copy .total { background: var(--gray-soft); color: var(--gray-ink); }
+  .step.optional { border-left-color: var(--orange); background: #fffaf4; }
+  .step.optional .step-no { background: var(--orange-soft); }
+  .step.optional .total { background: var(--orange-soft); color: var(--orange-deep); }
+  .down { text-align: center; color: #9a9f94; font-size: 24px; font-weight: 900; line-height: 1.35; }
+  .skipped-title { margin: 30px 0 4px; font-size: 17px; font-weight: 800; color: var(--gray-ink); }
+  .skipped-sub { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .skipped { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .skip { background: var(--gray-soft); border: 1px dashed var(--gray-line); border-radius: 16px; padding: 12px 14px; color: #55554f; }
+  .skip b { display: block; font-size: 14px; line-height: 1.4; }
+  .skip code { background: rgba(255, 255, 255, .65); font-size: 12px; }
+  .skip small { display: block; font-size: 12px; color: var(--gray-ink); margin-top: 5px; line-height: 1.5; }
+
+  /* 4. 开关 */
+  .switch-label { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; margin: 26px 0 12px; }
+  .switch-label:first-of-type { margin-top: 0; }
+  .switch-label small { font-weight: 600; font-size: 13px; color: var(--muted); }
+  .toggle-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .toggle { background: #fbf8ef; border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .toggle-top { display: flex; justify-content: space-between; align-items: center; }
+  .pill { font-size: 11.5px; font-weight: 800; border-radius: 99px; padding: 2px 10px; }
+  .pill.on { background: var(--green-soft); color: var(--green-deep); }
+  .pill.off { background: var(--gray-soft); color: var(--gray-ink); }
+  .switch { width: 42px; height: 24px; border-radius: 99px; background: var(--green); position: relative; display: inline-block; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+  .switch.off { background: #c9c4b5; }
+  .switch.off::after { right: auto; left: 3px; }
+  .toggle-name { font-size: 13.5px; align-self: flex-start; }
+  .toggle-num { display: flex; align-items: baseline; gap: 8px; }
+  .toggle-num b { font-size: 34px; line-height: 1; letter-spacing: -.02em; }
+  .toggle-num .from { color: var(--ink); }
+  .toggle-num .arrow { color: var(--muted); font-weight: 900; font-size: 18px; }
+  .toggle-num .to { color: var(--orange); }
+  .toggle.extra .toggle-num .to { color: var(--green); }
+  .toggle-num em { font-style: normal; font-weight: 800; font-size: 13px; color: var(--muted); margin-left: auto; background: #f1ede1; padding: 2px 8px; border-radius: 99px; }
+  .toggle p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+  .toggle p code { font-size: 12px; }
+  .allow-card { margin-top: 14px; background: var(--blue-soft); border: 1.5px solid var(--blue-line); border-radius: 20px; padding: 18px 20px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
+  .allow-num { text-align: center; background: var(--card); border-radius: 16px; padding: 10px 16px; border: 1px solid var(--blue-line); }
+  .allow-num b { display: block; font-size: 44px; line-height: 1; color: var(--blue-deep); }
+  .allow-num small { font-size: 12px; color: var(--muted); }
+  .allow-card h4 { margin: 0 0 4px; font-size: 16.5px; }
+  .allow-card p { margin: 0; font-size: 13.5px; color: #3f5566; }
+
+  /* 5. 误会 */
+  .myths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .myth { background: #fbf8ef; border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; }
+  .myth .m-emoji { font-size: 30px; line-height: 1.2; }
+  .myth h3 { font-size: 17px; margin: 6px 0 10px; line-height: 1.4; }
+  .m-row { display: flex; gap: 10px; padding: 9px 0; border-top: 1px dashed rgba(0, 0, 0, .1); font-size: 14.5px; align-items: flex-start; }
+  .m-row .mark { flex: none; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 900; margin-top: 2px; }
+  .m-row.wrong .mark { background: var(--orange-soft); color: var(--orange-deep); }
+  .m-row.right .mark { background: var(--green-soft); color: var(--green-deep); }
+  .m-row span { flex: 1; min-width: 0; }
+  .m-row code { font-size: 12.5px; }
+  .bonus-title { margin: 26px 0 10px; font-size: 16px; font-weight: 800; color: var(--muted); }
+  .myths.bonus .myth { background: var(--card); }
+
+  /* 6. 怎么证明 */
+  .how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .how-step { background: #fbf8ef; border: 1px solid var(--line); border-radius: 22px; padding: 20px; display: flex; flex-direction: column; }
+  .how-step .n { width: 38px; height: 38px; border-radius: 12px; background: var(--green); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 18px; margin-bottom: 12px; flex: none; }
+  .how-step b { display: block; font-size: 17px; margin-bottom: 6px; }
+  .how-step p { font-size: 13.5px; color: var(--muted); margin: 0; }
+  .pathbox { display: block; margin-top: 8px; background: #f1ede1; border-radius: 10px; padding: 8px 10px; font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; line-height: 1.55; word-break: break-all; }
+  .cmd { display: inline-block; margin-top: 10px; background: #24312e; color: #eaf3ee; border-radius: 10px; padding: 7px 14px; font-family: "JetBrains Mono", Consolas, monospace; font-size: 13.5px; font-weight: 700; overflow-x: auto; max-width: 100%; }
+  .result-badge { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: 12px; background: var(--green-soft); color: var(--green-deep); border-radius: 99px; padding: 4px 13px; font-size: 12.5px; font-weight: 800; }
+  .assert { list-style: none; margin: 0; padding: 0; }
+  .assert li { padding: 6px 0 6px 22px; position: relative; font-size: 13px; color: var(--muted); border-top: 1px dashed rgba(0, 0, 0, .08); line-height: 1.55; }
+  .assert li:first-child { border-top: 0; padding-top: 0; }
+  .assert li::before { content: "✅"; position: absolute; left: 0; top: 6px; font-size: 12px; }
+  .assert li:first-child::before { top: 0; }
+  .assert code { font-size: 12px; }
+  .linkrow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  a.file-link { color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 9px 15px; text-decoration: none; font-size: 13.5px; font-weight: 700; overflow-wrap: anywhere; }
+  a.file-link:hover, a.file-link:focus-visible { border-color: var(--green); outline: none; }
+
+  details.evidence { margin-top: 14px; background: #fbf8ef; border: 1px solid var(--line); border-radius: 18px; padding: 0 18px; }
+  details.evidence summary { cursor: pointer; font-weight: 800; font-size: 15.5px; padding: 15px 0; list-style: none; }
+  details.evidence summary::-webkit-details-marker { display: none; }
+  details.evidence summary::before { content: "▸ "; color: var(--green); }
+  details.evidence[open] summary::before { content: "▾ "; }
+  details.evidence[open] summary { padding-bottom: 8px; }
+  details.evidence .details-body { padding: 0 0 18px; }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+  table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 12.5px; line-height: 1.55; }
+  th, td { text-align: left; padding: 9px 11px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--green-soft); color: var(--green-deep); font-size: 12.5px; border-top: 0; white-space: nowrap; }
+  td code { font-size: 11.5px; background: #f1ede1; }
+  .coordgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .coord { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 13px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .coord b { display: block; color: var(--ink); font-size: 13px; margin-bottom: 2px; }
+  .coord code { font-size: 11.5px; }
+
+  .big-idea { text-align: center; background: var(--green); color: #fff; border-radius: 30px; padding: 42px 24px; margin: 10px 0 34px; }
+  .big-idea .small { font-size: 13px; letter-spacing: .15em; opacity: .78; font-weight: 700; }
+  .big-idea h2 { margin: 12px 0; font-size: clamp(24px, 4vw, 36px); }
+  .big-idea p { margin: 0; font-size: 17px; opacity: .92; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 20px 0 45px; line-height: 1.9; }
+
+  @media (max-width: 900px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .toolboxes { grid-template-columns: 1fr; }
+    .skipped { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .toggle-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .how { grid-template-columns: 1fr; }
+    .formula { grid-template-columns: 1fr; }
+    .formula-op { transform: rotate(90deg); padding: 4px 0; }
+  }
+  @media (max-width: 640px) {
+    .wrap { width: min(100% - 24px, 1120px); }
+    section { scroll-margin-top: 132px; }
+    .hero { padding-top: 40px; }
+    .hero-badge { padding: 12px 15px; font-size: 15px; }
+    .plus { font-size: 22px; }
+    .section-head { grid-template-columns: 54px 1fr; gap: 14px; }
+    .number { width: 52px; height: 52px; border-radius: 16px; font-size: 24px; }
+    .subtitle { font-size: 15px; }
+    .question { font-size: 16px; }
+    .stats { gap: 8px; }
+    .stat { padding: 12px 13px; }
+    .nav { gap: 6px; top: 8px; margin-bottom: 28px; }
+    .nav a { padding: 6px 11px; font-size: 12px; }
+    .tools.two { grid-template-columns: 1fr; }
+    .skipped { grid-template-columns: 1fr; }
+    .toggle-grid { grid-template-columns: 1fr; }
+    .myths { grid-template-columns: 1fr; }
+    .allow-card { grid-template-columns: 1fr; gap: 10px; }
+    .allow-num { justify-self: start; text-align: left; display: flex; align-items: baseline; gap: 8px; }
+    .allow-num b { font-size: 34px; }
+    .coordgrid { grid-template-columns: 1fr; }
+    .step { grid-template-columns: 42px minmax(0, 1fr); gap: 10px; padding: 12px; }
+    .step-no { width: 40px; height: 40px; border-radius: 12px; font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">AGENTSCOPE 2.0.5 · HARNESSAGENT · 5 分钟 · 零基础 · 看图就懂</div>
+    <h1>几乎什么都没配，<br>它自己掏出 23 件工具</h1>
+    <p>你只写了名字、人设、模型、工作区和压缩配置；<br><code>HarnessAgent.build()</code> 会自动往工具箱里塞进 23 个工具。</p>
+    <div class="hero-art" aria-hidden="true">
+      <div class="hero-badge">📝 5 行配置</div><div class="plus">+</div>
+      <div class="hero-badge">🤖 HarnessAgent.build()</div><div class="plus">=</div>
+      <div class="hero-badge win">🧰 23 个默认工具</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>23</b><span>个默认注册的工具</span></div>
+      <div class="stat s2"><b>8</b><span>个讲解用「概念盒」</span></div>
+      <div class="stat s3"><b>0</b><span>个 Toolkit 分组（全部 ungrouped）</span></div>
+      <div class="stat s4"><b>13 / 10</b><span>只读 13 个 · 非只读 10 个</span></div>
+    </div>
+  </header>
+
+  <nav class="nav" aria-label="页面导航">
+    <a href="#answer">① 30 秒答案</a>
+    <a href="#box">② 打开工具箱</a>
+    <a href="#pipeline">③ 怎么装进去</a>
+    <a href="#switches">④ 开关对比</a>
+    <a href="#myths">⑤ 容易误会</a>
+    <a href="#proof">⑥ 怎么证明</a>
+  </nav>
+
+  <!-- ① 30 秒答案 -->
+  <section id="answer">
+    <div class="section-head">
+      <div class="number">1</div>
+      <div>
+        <h2>30 秒答案：你几乎没配，它全装好了</h2>
+        <p class="subtitle">官方 quickstart 的「FirstAgent」最小配置，build() 之后工具箱里就是 23 个工具。</p>
+      </div>
+    </div>
+    <div class="picture">
+      <div class="question">你写的配置 → 它给你的工具箱</div>
+      <div class="formula">
+        <div class="formula-card you">
+          <h3>📝 你写的（FirstAgent / quickstart）</h3>
+          <ul class="code-lines">
+            <li><code>name("note-taker")</code><small>给它起个名字</small></li>
+            <li><code>sysPrompt("你是一个帮助用户做笔记的助手。")</code><small>一句人设</small></li>
+            <li><code>model(非空模型)</code><small>只要不是空的就行</small></li>
+            <li><code>workspace(空目录)</code><small>没有 tools.json、skills/、subagents/</small></li>
+            <li><code>compaction(trigger 30 · keep 10)</code><small>上下文压缩，不影响工具注册</small></li>
+          </ul>
+        </div>
+        <div class="formula-op" aria-hidden="true">→</div>
+        <div class="formula-card result">
+          <div class="big">23</div>
+          <div class="word">个默认工具，一个不少</div>
+          <div class="chips">
+            <span class="chip">8 个概念盒</span>
+            <span class="chip">全部 ungrouped</span>
+            <span class="chip">13 只读 · 10 非只读</span>
+          </div>
+        </div>
+      </div>
+      <div class="callout"><b>先说清最关键的一句：</b>「8 个盒子」只是讲解时按用途分的组，<b>不是 Toolkit group</b>。Toolkit 里这 23 个工具全部是 <code>ungrouped</code>（未分组），源码里没有按盒子分组。</div>
+      <div class="callout blue"><b>顺带记住：</b>默认工具跟模型厂商无关。build() 只判断「模型是不是非空」，不会在这时调用模型；所以你用什么模型，默认都是这 23 个。</div>
+    </div>
+  </section>
+
+  <!-- ② 打开工具箱 -->
+  <section id="box">
+    <div class="section-head">
+      <div class="number">2</div>
+      <div>
+        <h2>打开工具箱：8 个盒子，23 件工具</h2>
+        <p class="subtitle">按用途分成 8 个概念盒，每个工具都标了是不是「只读」。</p>
+      </div>
+    </div>
+    <div class="picture">
+      <div class="question">你什么都没加，工具箱里已经有：</div>
+      <div class="legend">
+        <span><span class="badge ro">🔓 只读</span> = <code>readOnly=true</code>，共 13 个</span>
+        <span><span class="badge rw">✍️ 非只读</span> = <code>readOnly=false</code>，共 10 个</span>
+      </div>
+
+      <div class="toolboxes">
+        <article class="tbox tb">
+          <div class="tbox-head">
+            <span class="tbox-emoji" aria-hidden="true">👥</span>
+            <div><h3>子代理 / 后台任务</h3><small>派小帮手干活、管后台任务</small></div>
+            <span class="tbox-count">6</span>
+          </div>
+          <ul class="tools two">
+            <li class="tool"><div class="tool-row"><code>agent_spawn</code><span class="badge rw">✍️ 非只读</span></div><small>派一个小帮手去干活</small></li>
+            <li class="tool"><div class="tool-row"><code>agent_send</code><span class="badge rw">✍️ 非只读</span></div><small>给已有小帮手追加消息</small></li>
+            <li class="tool"><div class="tool-row"><code>agent_list</code><span class="badge rw">✍️ 非只读</span></div><small>看看有哪些小帮手</small></li>
+            <li class="tool"><div class="tool-row"><code>task_output</code><span class="badge rw">✍️ 非只读</span></div><small>取后台任务的结果</small></li>
+            <li class="tool"><div class="tool-row"><code>task_cancel</code><span class="badge rw">✍️ 非只读</span></div><small>取消运行中的后台任务</small></li>
+            <li class="tool"><div class="tool-row"><code>task_list</code><span class="badge rw">✍️ 非只读</span></div><small>列出后台任务和状态</small></li>
+          </ul>
+        </article>
+
+        <article class="tbox tg">
+          <div class="tbox-head">
+            <span class="tbox-emoji" aria-hidden="true">⏳</span>
+            <div><h3>异步等待</h3><small>等后台任务 / 小帮手的回音</small></div>
+            <span class="tbox-count">1</span>
+          </div>
+          <ul class="tools">
+            <li class="tool"><div class="tool-row"><code>wait_async_results</code><span class="badge ro">🔓 只读</span></div><small>等后台任务、子代理或团队的结果</small></li>
+          </ul>
+        </article>
+
+        <article class="tbox tp">
+          <div class="tbox-head">
+            <span class="tbox-emoji" aria-hidden="true">🧠</span>
+            <div><h3>记忆</h3><small>翻长期记忆、往里记东西</small></div>
+            <span class="tbox-count">3</span>
+          </div>
+          <ul class="tools">
+            <li class="tool"><div class="tool-row"><code>memory_search</code><span class="badge ro">🔓 只读</span></div><small>按关键词搜记忆</small></li>
+            <li class="tool"><div class="tool-row"><code>memory_get</code><span class="badge ro">🔓 只读</span></div><small>按行号读一段记忆</small></li>
+            <li class="tool"><div class="tool-row"><code>memory_save</code><span class="badge rw">✍️ 非只读</span></div><small>往长期记忆里追加内容</small></li>
+          </ul>
+        </article>
+
+        <article class="tbox tb">
+          <div class="tbox-head">
+            <span class="tbox-emoji" aria-hidden="true">🗂️</span>
+            <div><h3>会话查询</h3><small>翻以前聊过的会话记录</small></div>
+            <span class="tbox-count">3</span>
+          </div>
+          <ul class="tools">
+            <li class="tool"><div class="tool-row"><code>session_search</code><span class="badge ro">🔓 只读</span></div><small>在历史会话里搜关键词</small></li>
+            <li class="tool"><div class="tool-row"><code>session_list</code><span class="badge ro">🔓 只读</span></div><small>列出某个 agent 的历史会话</small></li>
+            <li class="tool"><div class="tool-row"><code>session_history</code><span class="badge ro">🔓 只读</span></div><small>读某会话最近 N 条消息</small></li>
+          </ul>
+        </article>
+
+        <article class="tbox tg">
+          <div class="tbox-head">
+            <span class="tbox-emoji" aria-hidden="true">📁</span>
+            <div><h3>文件</h3><small>看、写、改、搜工作区文件</small></div>
+            <span class="tbox-count">6</span>
+          </div>
+          <ul class="tools two">
+            <li class="tool"><div class="tool-row"><code>read_file</code><span class="badge ro">🔓 只读</span></div><small>读文件内容</small></li>
+            <li class="tool"><div class="tool-row"><code>write_file</code><span class="badge rw">✍️ 非只读</span></div><small>写新文件</small></li>
+            <li class="tool"><div class="tool-row"><code>edit_file</code><span class="badge rw">✍️ 非只读</span></div><small>查找替换改文件</small></li>
+            <li class="tool"><div class="tool-row"><code>grep_files</code><span class="badge ro">🔓 只读</span></div><small>按内容找文件</small></li>
+            <li class="tool"><div class="tool-row"><code>glob_files</code><span class="badge ro">🔓 只读</span></div><small>按文件名模式找文件</small></li>
+            <li class="tool"><div class="tool-row"><code>list_files</code><span class="badge ro">🔓 只读</span></div><small>列出目录里有什么</small></li>
+          </ul>
+        </article>
+
+        <article class="tbox to">
+          <div class="tbox-head">
+            <span class="tbox-emoji" aria-hidden="true">🐚</span>
+            <div><h3>Shell</h3><small>在电脑上直接跑命令</small></div>
+            <span class="tbox-count">1</span>
+          </div>
+          <ul class="tools">
+            <li class="tool"><div class="tool-row"><code>execute</code><span class="badge rw">✍️ 非只读</span></div><small>在宿主执行 shell 命令（pwd 有坑，见第 5 节）</small></li>
+          </ul>
+        </article>
+
+        <article class="tbox tb">
+          <div class="tbox-head">
+            <span class="tbox-emoji" aria-hidden="true">🌐</span>
+            <div><h3>Web</h3><small>抓网页、搜网页</small></div>
+            <span class="tbox-count">2</span>
+          </div>
+          <ul class="tools">
+            <li class="tool"><div class="tool-row"><code>web_fetch</code><span class="badge ro">🔓 只读</span></div><small>抓取一个网址的文本</small></li>
+            <li class="tool"><div class="tool-row"><code>web_search</code><span class="badge ro">🔓 只读</span></div><small>用 Tavily 搜网页（缺 key 也注册）</small></li>
+          </ul>
+        </article>
+
+        <article class="tbox tp">
+          <div class="tbox-head">
+            <span class="tbox-emoji" aria-hidden="true">🎓</span>
+            <div><h3>技能加载</h3><small>按需加载一本「技能说明书」</small></div>
+            <span class="tbox-count">1</span>
+          </div>
+          <ul class="tools">
+            <li class="tool"><div class="tool-row"><code>load_skill_through_path</code><span class="badge ro">🔓 只读</span></div><small>按技能 id 和相对路径加载技能资源</small></li>
+          </ul>
+        </article>
+      </div>
+
+      <p class="sum-line">合计：<b>6 + 1 + 3 + 3 + 6 + 1 + 2 + 1 = 23</b> · 只读 <b>13</b> · 非只读 <b>10</b></p>
+      <div class="callout orange"><b>别被名字骗了：</b><code>agent_list</code>、<code>task_output</code>、<code>task_list</code> 虽然像「查询」，但源码没给它们标 <code>readOnly=true</code>，所以算在「非只读 10 个」里。真正只读的 13 个就是上面带 🔓 徽章的。</div>
+    </div>
+  </section>
+
+  <!-- ③ 怎么装进去 -->
+  <section id="pipeline">
+    <div class="section-head">
+      <div class="number">3</div>
+      <div>
+        <h2>它们怎么被装进去：build() 的真实流水线</h2>
+        <p class="subtitle">按 HarnessAgent.build() 里注册调用的先后顺序，一件接一件装进工具箱。</p>
+      </div>
+    </div>
+    <div class="picture">
+      <div class="question">从空工具箱到 23 件：8 步组装 + 1 步可选过滤</div>
+      <div class="pipe">
+        <div class="step copy">
+          <div class="step-no" aria-hidden="true">📋</div>
+          <div class="step-body">
+            <div class="step-title"><b>先复制一份默认工具箱</b><span class="total">起点 0</span></div>
+            <p><code>Toolkit agentToolkit = this.toolkit.copy()</code>，后面所有内置工具都往这份副本里装。</p>
+            <span class="loc">HarnessAgent.java:2298-2300 · Toolkit.java:948-972</span>
+          </div>
+        </div>
+        <div class="down" aria-hidden="true">↓</div>
+
+        <div class="step">
+          <div class="step-no" aria-hidden="true">👥</div>
+          <div class="step-body">
+            <div class="step-title"><b>子代理 / 后台任务：+6</b><span class="total">累计 6</span></div>
+            <p>条件：非空 <code>model</code> + 默认动态中间件 <code>DynamicSubagentsMiddleware</code>。它交出两个对象：<code>AgentSpawnTool</code>（3 个 <code>@Tool</code>）+ <code>TaskTool</code>（3 个 <code>@Tool</code>）。</p>
+            <span class="loc">HarnessAgent.java:2577-2591 · DynamicSubagentsMiddleware.java:82-102,139-141</span>
+          </div>
+        </div>
+        <div class="down" aria-hidden="true">↓</div>
+
+        <div class="step">
+          <div class="step-no" aria-hidden="true">⏳</div>
+          <div class="step-body">
+            <div class="step-title"><b>异步等待：+1</b><span class="total">累计 7</span></div>
+            <p>默认 filesystem 非空 → 自动补一个 <code>WorkspaceMessageBus</code>；只要 messageBus 非空就注册 <code>wait_async_results</code>。</p>
+            <span class="loc">HarnessAgent.java:2444-2451 · 2615-2630</span>
+          </div>
+        </div>
+        <div class="down" aria-hidden="true">↓</div>
+
+        <div class="step">
+          <div class="step-no" aria-hidden="true">🧠</div>
+          <div class="step-body">
+            <div class="step-title"><b>记忆 / 会话：+6（4 个对象）</b><span class="total">累计 13</span></div>
+            <p>依次注册 <code>MemorySearchTool</code>、<code>MemoryGetTool</code>、<code>MemorySaveTool</code>、<code>SessionSearchTool</code>；其中 <code>SessionSearchTool</code> 一个类带 3 个 <code>@Tool</code> 方法，所以 4 个对象 = 6 个工具。</p>
+            <span class="loc">HarnessAgent.java:2633-2638</span>
+          </div>
+        </div>
+        <div class="down" aria-hidden="true">↓</div>
+
+        <div class="step">
+          <div class="step-no" aria-hidden="true">📁</div>
+          <div class="step-body">
+            <div class="step-title"><b>文件：+6</b><span class="total">累计 19</span></div>
+            <p>注册 <code>new FilesystemTool(filesystem, pathNormalizer)</code>，一个类里有 6 个 <code>@Tool</code> 方法。</p>
+            <span class="loc">HarnessAgent.java:2639-2664 · FilesystemTool.java:112,184,196,224,274,328</span>
+          </div>
+        </div>
+        <div class="down" aria-hidden="true">↓</div>
+
+        <div class="step">
+          <div class="step-no" aria-hidden="true">🐚</div>
+          <div class="step-body">
+            <div class="step-title"><b>Shell：+1</b><span class="total">累计 20</span></div>
+            <p>默认 <code>LocalFilesystemSpec</code> 产出 <code>ShellAwareOverlay</code>，它 <code>instanceof AbstractSandboxFilesystem</code> 成立 → 注册 <code>execute</code>。</p>
+            <span class="loc">HarnessAgent.java:2670-2672 · OverlayFilesystem.java:117-137</span>
+          </div>
+        </div>
+        <div class="down" aria-hidden="true">↓</div>
+
+        <div class="step">
+          <div class="step-no" aria-hidden="true">🌐</div>
+          <div class="step-body">
+            <div class="step-title"><b>Web：+2</b><span class="total">累计 22</span></div>
+            <p>注册 <code>WebFetchTool</code> 和 <code>WebSearchTool</code>；注册阶段不读 <code>TAVILY_API_KEY</code>。</p>
+            <span class="loc">HarnessAgent.java:2673-2681 · WebTools.java:78,139,155-159</span>
+          </div>
+        </div>
+        <div class="down" aria-hidden="true">↓</div>
+
+        <div class="step">
+          <div class="step-no" aria-hidden="true">🎓</div>
+          <div class="step-body">
+            <div class="step-title"><b>技能加载：+1</b><span class="total">累计 23</span></div>
+            <p>默认 Layer-4 技能仓库让技能仓库列表非空 → 构造 <code>HarnessSkillMiddleware</code> 时顺带注册 <code>load_skill_through_path</code>。</p>
+            <span class="loc">HarnessAgent.java:2848-2865 · HarnessSkillMiddleware.java:216 · SkillRuntime.java:94-110</span>
+          </div>
+        </div>
+        <div class="down" aria-hidden="true">↓</div>
+
+        <div class="step optional">
+          <div class="step-no" aria-hidden="true">🚦</div>
+          <div class="step-body">
+            <div class="step-title"><b>（可选）tools.json 的 allow / deny 过滤：最后执行</b><span class="total">仍是 23</span></div>
+            <p>它排在所有内置注册之后才动手；空工作区没有 <code>tools.json</code>，所以这一步什么都不做。</p>
+            <span class="loc">HarnessAgent.java:2881-2885 · ToolFilter.java:55-80,86-140</span>
+          </div>
+        </div>
+      </div>
+
+      <p class="skipped-title">🚫 默认不上场（灰色分支）：条件没满足，一个都不注册</p>
+      <p class="skipped-sub">它们都有代码，只是默认没打开开关、或缺少触发条件。</p>
+      <div class="skipped">
+        <div class="skip"><b>👥 Teams 工具组</b><code>team</code><small>要同时配 teamsModeClient 和 teamsModeContext</small></div>
+        <div class="skip"><b>📦 交付产物</b><code>deliver_artifact</code><small>要配 artifactDeliveryTarget</small></div>
+        <div class="skip"><b>📝 计划模式</b><code>plan_enter</code> · <code>plan_write</code> · <code>plan_exit</code><small>enablePlanMode() 默认关</small></div>
+        <div class="skip"><b>🔌 MCP 工具</b><small>要有 workspace/tools.json 里的 mcpServers</small></div>
+        <div class="skip"><b>🛠️ 技能管理</b><code>skill_manage</code> · <code>propose_skill</code><small>enableSkillManageTool() 默认关</small></div>
+        <div class="skip"><b>🧬 子代理生成器</b><code>agent_generate</code><small>Builder 没暴露开关，默认路径不调用</small></div>
+        <div class="skip"><b>🎛️ 重置装备</b><code>reset_equipped_tools</code><small>enableMetaTool() 默认关</small></div>
+        <div class="skip"><b>✅ 待办清单</b><code>todo_write</code><small>enableTaskList() 默认关</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 开关对比 -->
+  <section id="switches">
+    <div class="section-head">
+      <div class="number">4</div>
+      <div>
+        <h2>默认开 vs 默认关：拨一下开关会怎样</h2>
+        <p class="subtitle">空工作区实测：默认 23 个。关掉或打开某个开关后，工具箱里还剩几个。</p>
+      </div>
+    </div>
+    <div class="picture">
+      <div class="question">23 是基线：往下拨变少，往上拨变多</div>
+
+      <div class="switch-label">🔻 关掉一个默认开启的能力 <small>变少</small></div>
+      <div class="toggle-grid">
+        <article class="toggle">
+          <div class="toggle-top"><span class="pill on">默认开</span><span class="switch" aria-hidden="true"></span></div>
+          <code class="toggle-name">.disableSubagents()</code>
+          <div class="toggle-num"><b class="from">23</b><span class="arrow">→</span><b class="to">17</b><em>−6</em></div>
+          <p>6 个子代理 / 后台任务工具去掉；<code>wait_async_results</code> 还在。</p>
+        </article>
+        <article class="toggle">
+          <div class="toggle-top"><span class="pill on">默认开</span><span class="switch" aria-hidden="true"></span></div>
+          <code class="toggle-name">.disableMemoryTools()</code>
+          <div class="toggle-num"><b class="from">23</b><span class="arrow">→</span><b class="to">17</b><em>−6</em></div>
+          <p>3 个 <code>memory_*</code> + 3 个 <code>session_*</code> 一起去掉。</p>
+        </article>
+        <article class="toggle">
+          <div class="toggle-top"><span class="pill on">默认开</span><span class="switch" aria-hidden="true"></span></div>
+          <code class="toggle-name">.disableFilesystemTools()</code>
+          <div class="toggle-num"><b class="from">23</b><span class="arrow">→</span><b class="to">17</b><em>−6</em></div>
+          <p>6 个文件工具去掉：<code>read_file</code>、<code>write_file</code>、<code>edit_file</code>、<code>grep_files</code>、<code>glob_files</code>、<code>list_files</code>。</p>
+        </article>
+        <article class="toggle">
+          <div class="toggle-top"><span class="pill on">默认开</span><span class="switch" aria-hidden="true"></span></div>
+          <code class="toggle-name">.disableShellTool()</code>
+          <div class="toggle-num"><b class="from">23</b><span class="arrow">→</span><b class="to">22</b><em>−1</em></div>
+          <p>去掉 <code>execute</code>。</p>
+        </article>
+        <article class="toggle">
+          <div class="toggle-top"><span class="pill on">默认开</span><span class="switch" aria-hidden="true"></span></div>
+          <code class="toggle-name">.disableWebTools()</code>
+          <div class="toggle-num"><b class="from">23</b><span class="arrow">→</span><b class="to">21</b><em>−2</em></div>
+          <p>去掉 <code>web_fetch</code> 和 <code>web_search</code>。</p>
+        </article>
+        <article class="toggle">
+          <div class="toggle-top"><span class="pill on">默认开</span><span class="switch" aria-hidden="true"></span></div>
+          <code class="toggle-name">.disableDefaultWorkspaceSkills()</code>
+          <div class="toggle-num"><b class="from">23</b><span class="arrow">→</span><b class="to">22</b><em>−1</em></div>
+          <p>空工作区没有别的技能来源时，去掉 <code>load_skill_through_path</code>。</p>
+        </article>
+      </div>
+
+      <div class="switch-label">🔺 打开一个默认关闭的开关 <small>变多——但这不是默认</small></div>
+      <div class="toggle-grid">
+        <article class="toggle extra">
+          <div class="toggle-top"><span class="pill off">默认关</span><span class="switch off" aria-hidden="true"></span></div>
+          <code class="toggle-name">.enablePlanMode()</code>
+          <div class="toggle-num"><b class="from">23</b><span class="arrow">→</span><b class="to">26</b><em>+3</em></div>
+          <p>打开后才多出 <code>plan_enter</code>、<code>plan_write</code>、<code>plan_exit</code>。</p>
+        </article>
+        <article class="toggle extra">
+          <div class="toggle-top"><span class="pill off">默认关</span><span class="switch off" aria-hidden="true"></span></div>
+          <code class="toggle-name">.enableSkillManageTool(true)</code>
+          <div class="toggle-num"><b class="from">23</b><span class="arrow">→</span><b class="to">25</b><em>+2</em></div>
+          <p>打开后才多出 <code>skill_manage</code> 和 <code>propose_skill</code>。</p>
+        </article>
+        <article class="toggle extra">
+          <div class="toggle-top"><span class="pill off">默认关</span><span class="switch off" aria-hidden="true"></span></div>
+          <code class="toggle-name">.enableTaskList()</code>
+          <div class="toggle-num"><b class="from">23</b><span class="arrow">→</span><b class="to">24</b><em>+1</em></div>
+          <p>打开后才多出 <code>todo_write</code>。</p>
+        </article>
+        <article class="toggle extra">
+          <div class="toggle-top"><span class="pill off">默认关</span><span class="switch off" aria-hidden="true"></span></div>
+          <code class="toggle-name">.enableMetaTool(true)</code>
+          <div class="toggle-num"><b class="from">23</b><span class="arrow">→</span><b class="to">24</b><em>+1</em></div>
+          <p>打开后才多出 <code>reset_equipped_tools</code>。</p>
+        </article>
+        <article class="toggle extra">
+          <div class="toggle-top"><span class="pill off">默认关</span><span class="switch off" aria-hidden="true"></span></div>
+          <code class="toggle-name">.teamsMode(...)</code>
+          <div class="toggle-num"><b class="from">23</b><span class="arrow">→</span><b class="to">更多</b><em>需 client + context</em></div>
+          <p>同时给 Teams 客户端和上下文才会注册 <code>team</code> 工具组（不止一个名字）。</p>
+        </article>
+        <article class="toggle extra">
+          <div class="toggle-top"><span class="pill off">默认关</span><span class="switch off" aria-hidden="true"></span></div>
+          <code class="toggle-name">.artifactDeliveryTarget(...)</code>
+          <div class="toggle-num"><b class="from">23</b><span class="arrow">→</span><b class="to">+1</b><em>deliver_artifact</em></div>
+          <p>配了交付目标才会多出 <code>deliver_artifact</code>；文件工具被禁用时也不注册。</p>
+        </article>
+      </div>
+      <div class="callout orange"><b>划重点：</b>24、25、26 都是「打开开关之后」的数字，<b>不是默认</b>。在空工作区、默认配置下，你什么都不拨就是 23。</div>
+
+      <div class="switch-label">🚦 白名单过滤：tools.json 的 allow / deny <small>在所有注册之后才动手</small></div>
+      <div class="allow-card">
+        <div class="allow-num"><b>8</b><small>个工具留下</small></div>
+        <div>
+          <h4><code>allow = ["read_file"]</code> → 23 变 8</h4>
+          <p>留下 7 个平台工具（<code>agent_spawn</code>、<code>agent_send</code>、<code>agent_list</code>、<code>task_output</code>、<code>task_cancel</code>、<code>task_list</code>、<code>wait_async_results</code>）+ 你点名的 <code>read_file</code>；其余 15 个非平台工具被裁掉。再加 <code>deny = ["agent_spawn"]</code> → 剩 7 个：deny 优先，连平台工具也能删。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑤ 容易误会 -->
+  <section id="myths">
+    <div class="section-head">
+      <div class="number">5</div>
+      <div>
+        <h2>最容易误会的 4 件事（再送 2 条）</h2>
+        <p class="subtitle">「注册了」只代表工具在工具箱里，不等于「现在就能调用成功」。</p>
+      </div>
+    </div>
+    <div class="picture">
+      <div class="question">先别急着下结论，看看这 4 个坑</div>
+      <div class="myths">
+        <article class="myth">
+          <span class="m-emoji" aria-hidden="true">🌐🔑</span>
+          <h3><code>web_search</code> 没配 <code>TAVILY_API_KEY</code>，是不是就不注册？</h3>
+          <div class="m-row wrong"><span class="mark">✕</span><span>没配 key，工具就不会出现在工具箱里。</span></div>
+          <div class="m-row right"><span class="mark">✓</span><span>照样注册在 23 个里。key 是<b>调用那一刻</b>才去检查的，没配才抛错。</span></div>
+        </article>
+        <article class="myth">
+          <span class="m-emoji" aria-hidden="true">🐚📂</span>
+          <h3><code>execute</code> 跑命令时，当前目录是不是 workspace？</h3>
+          <div class="m-row wrong"><span class="mark">✕</span><span>当然在 workspace 里跑，不然怎么改工作区文件。</span></div>
+          <div class="m-row right"><span class="mark">✓</span><span>默认 <code>pwd</code> 是 <b>project</b>，也就是启动 JVM 的 <code>user.dir</code>，<b>不是</b> workspace。</span></div>
+        </article>
+        <article class="myth">
+          <span class="m-emoji" aria-hidden="true">🎓📭</span>
+          <h3>空工作区一个技能都没有，<code>load_skill_through_path</code> 还会在吗？</h3>
+          <div class="m-row wrong"><span class="mark">✕</span><span>没有技能文件，加载工具自然也不会注册。</span></div>
+          <div class="m-row right"><span class="mark">✓</span><span>照样注册。默认 Layer-4 技能仓库让中间件必然被构造；只是目录为空，没东西可加载。</span></div>
+        </article>
+        <article class="myth">
+          <span class="m-emoji" aria-hidden="true">🧠🔢</span>
+          <h3>记忆 / 会话相关工具，到底是 4 个还是 6 个？</h3>
+          <div class="m-row wrong"><span class="mark">✕</span><span>4 个：注册了 4 个对象，所以是 4 个工具；或者只有 2 个记忆工具。</span></div>
+          <div class="m-row right"><span class="mark">✓</span><span>实际是 <b>6 个</b> = 3 个 <code>memory_*</code> + 3 个 <code>session_*</code>（4 个对象，<code>SessionSearchTool</code> 一个顶 3 个）。</span></div>
+        </article>
+      </div>
+
+      <p class="bonus-title">再送 2 条，同样容易踩：</p>
+      <div class="myths bonus">
+        <article class="myth">
+          <span class="m-emoji" aria-hidden="true">🐍🔌</span>
+          <h3>把你贴的 <code>.model("dashscope:qwen-plus")</code> 直接放进本仓库 quickstart？</h3>
+          <div class="m-row wrong"><span class="mark">✕</span><span>官方 quickstart 都这么写，复制就能跑。</span></div>
+          <div class="m-row right"><span class="mark">✓</span><span>本仓库 quickstart 只有 OpenAI 扩展、没有 <code>agentscope-extensions-model-dashscope</code>，也没有 <code>DASHSCOPE_API_KEY</code>，在 <code>.model(...)</code> 那一行就解析失败。测试里换成 mock 模型即可，默认工具注册与厂商无关。</span></div>
+        </article>
+        <article class="myth">
+          <span class="m-emoji" aria-hidden="true">🧰🏷️</span>
+          <h3>「8 个盒子」是不是说明 Toolkit 里有 8 个 group？</h3>
+          <div class="m-row wrong"><span class="mark">✕</span><span>是，Toolkit 按 8 个组管理这 23 个工具。</span></div>
+          <div class="m-row right"><span class="mark">✓</span><span>不是。23 个工具全部注册为 <b>ungrouped</b>；8 个盒子只是这份图解和报告为了方便理解做的「概念分组」。</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑥ 怎么证明 -->
+  <section id="proof">
+    <div class="section-head">
+      <div class="number">6</div>
+      <div>
+        <h2>怎么证明：一个真跑的 JUnit 测试</h2>
+        <p class="subtitle">不调模型、不联网：只 build() 一个 agent，然后检查它的 toolkit。</p>
+      </div>
+    </div>
+    <div class="picture">
+      <div class="question">一个测试类 + 一条命令 = 23 个名字和只读标记全部被钉住</div>
+      <div class="how">
+        <div class="how-step">
+          <div class="n">1</div>
+          <b>测试类在哪</b>
+          <p>按 FirstAgent 配置构建：<code>name("note-taker")</code>、同一句人设、<code>compaction(30 / 10)</code>、<code>@TempDir</code> 下的空工作区；模型用 <code>mock(OpenAIChatModel.class)</code>；状态目录用 <code>agentscope.state.home</code> 指到临时目录，不碰你的主目录。</p>
+          <span class="pathbox">agent/quickstart/src/test/java/com/dzc/quickstart/DefaultToolRegistrationTest.java</span>
+        </div>
+        <div class="how-step">
+          <div class="n">2</div>
+          <b>怎么跑</b>
+          <p>在 <code>agent/</code> 目录下执行：</p>
+          <span class="cmd">mvn -B test -pl quickstart</span>
+          <span class="result-badge">✅ Tests run: 1 · Failures: 0 · Errors: 0 · BUILD SUCCESS</span>
+          <p style="margin-top:8px">实测于 2026-12-19；测试结束在 finally 里关闭 agent 并恢复系统属性。</p>
+        </div>
+        <div class="how-step">
+          <div class="n">3</div>
+          <b>四条断言</b>
+          <ul class="assert">
+            <li>工具箱里的名字用 Set 精确相等：<b>23 个，size == 23</b>（不断言顺序）</li>
+            <li><b>13 个只读</b>工具逐个查 <code>isReadOnly() == true</code></li>
+            <li><b>10 个非只读</b>工具逐个查 <code>isReadOnly() == false</code></li>
+            <li><b>10 个可选工具全都不在</b>：<code>plan_enter</code>、<code>plan_write</code>、<code>plan_exit</code>、<code>skill_manage</code>、<code>propose_skill</code>、<code>team</code>、<code>deliver_artifact</code>、<code>agent_generate</code>、<code>reset_equipped_tools</code>、<code>todo_write</code></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="linkrow">
+        <a class="file-link" href="../agent/quickstart/docs/default-tools-source-report.md">📄 源码级报告：default-tools-source-report.md</a>
+        <a class="file-link" href="../agent/quickstart/src/test/java/com/dzc/quickstart/DefaultToolRegistrationTest.java">🧪 测试类：DefaultToolRegistrationTest.java</a>
+      </div>
+
+      <details class="evidence">
+        <summary>🔍 源码证据：8 个概念盒背后的类与 HarnessAgent.build() 行号（点开）</summary>
+        <div class="details-body">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>概念盒</th>
+                  <th>工具由谁提供（类 + 注解/方法行号）</th>
+                  <th>HarnessAgent.java</th>
+                  <th>关键支撑文件与条件</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>子代理 / 后台任务（6）</td>
+                  <td><code>AgentSpawnTool</code>：<code>agent_spawn</code>:288、<code>agent_send</code>:549、<code>agent_list</code>:704；<code>TaskTool</code>：<code>task_output</code>:53、<code>task_cancel</code>:142、<code>task_list</code>:174</td>
+                  <td><code>2577-2591</code></td>
+                  <td>条件 <code>!leafSubagent &amp;&amp; !disableSubagents &amp;&amp; model != null</code>；<code>DynamicSubagentsMiddleware.java:82-102,139-141</code>；<code>HarnessAgentBuilderSupport.java:810-824</code></td>
+                </tr>
+                <tr>
+                  <td>异步等待（1）</td>
+                  <td><code>WaitAsyncResultsTool.java:97-114</code>（<code>readOnly=true</code> 在 113）</td>
+                  <td><code>2615-2630</code></td>
+                  <td>默认补 <code>WorkspaceMessageBus</code>：<code>HarnessAgent.java:2444-2451</code>；只看 <code>messageBus != null</code></td>
+                </tr>
+                <tr>
+                  <td>记忆（3）+ 会话查询（3）</td>
+                  <td><code>MemorySearchTool.java:45</code>（47 只读）、<code>MemoryGetTool.java:37</code>、<code>MemorySaveTool.java:48</code>；<code>SessionSearchTool.java:54,110,172</code></td>
+                  <td><code>2633-2638</code></td>
+                  <td>条件 <code>!disableMemoryTools</code>；4 个对象扫描出 6 个 <code>@Tool</code> 方法</td>
+                </tr>
+                <tr>
+                  <td>文件（6）</td>
+                  <td><code>FilesystemTool.java:112,184,196,224,274,328</code>（只读在 114 等）</td>
+                  <td><code>2639-2664</code></td>
+                  <td>条件 <code>!disableFilesystemTools</code>；默认 <code>ShellAwareOverlay</code> 走本地 overlay 归一化分支 <code>2640-2651</code></td>
+                </tr>
+                <tr>
+                  <td>Shell（1）</td>
+                  <td><code>ShellExecuteTool.java:32,44-50</code>（<code>NAME="execute"</code>，注解取方法名）</td>
+                  <td><code>2670-2672</code></td>
+                  <td>条件 <code>!disableShellTool &amp;&amp; filesystem instanceof AbstractSandboxFilesystem</code>；<code>LocalFilesystemSpec.java:351-399</code> → <code>OverlayFilesystem.java:117-137</code>（<code>ShellAwareOverlay</code>）</td>
+                </tr>
+                <tr>
+                  <td>Web（2）</td>
+                  <td><code>WebTools.java:78</code>（<code>web_fetch</code>）、<code>:139</code>（<code>web_search</code>）；<code>TAVILY_API_KEY</code> 校验在 <code>:155-159</code></td>
+                  <td><code>2673-2681</code></td>
+                  <td>条件 <code>!disableWebTools</code>；构造函数不读 key，调用时才读</td>
+                </tr>
+                <tr>
+                  <td>技能加载（1）</td>
+                  <td><code>SkillLoadTool.java:55-57,96-103</code>（<code>AgentTool</code>，<code>isReadOnly()=true</code>）</td>
+                  <td><code>2848-2865</code>（构造副作用）</td>
+                  <td>默认 Layer-4：<code>HarnessAgentBuilderSupport.java:912-916</code> → <code>HarnessSkillMiddleware.java:207,216</code> → <code>SkillRuntime.java:94-110</code>（注册在 106）</td>
+                </tr>
+                <tr>
+                  <td>（可选）最后过滤</td>
+                  <td><code>ToolFilter.java:55-80,86-140</code>：平台工具在 allow 下保留、deny 优先</td>
+                  <td><code>2881-2885</code></td>
+                  <td>7 个平台工具名单：<code>HarnessPlatformTools.java:35-78</code>；读取 <code>workspace/tools.json</code>：<code>ToolsConfigLoader.java:57-88</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="coordgrid">
+            <div class="coord"><b>🧰 Toolkit 与注册表（core）</b><code>Toolkit.java:159-201</code> 反射扫描 <code>@Tool</code> 注册；<code>Toolkit.java:281-283</code> 返回 <code>HashSet</code>（顺序不确定）；<code>ToolRegistry.java:42-58</code> 用 <code>ConcurrentHashMap</code>；<code>Tool.java:114</code> <code>readOnly</code> 默认 <code>false</code>；<code>Toolkit.java:948-972</code> copy。</div>
+            <div class="coord"><b>🧩 默认文件系统与 Shell 工作目录</b><code>LocalFilesystemSpec.java:352-353</code> 未配 project 时取 <code>user.dir</code>；<code>LocalFilesystemWithShell.java:270,333-340,435-438</code> shell 的 cwd 就是它，所以 <code>pwd</code> 是 project 不是 workspace。</div>
+            <div class="coord"><b>🔕 默认关闭的开关</b><code>HarnessAgent.java:1170-1204</code>（artifactDeliveryTarget、planModeEnabled、skillManageToolEnabled 等）；<code>ReActAgent.java:5117-5118,5902-5918</code>（enableMetaTool / taskListEnabled 默认关）。</div>
+            <div class="coord"><b>🐍 DashScope 为何跑不起来</b><code>ModelRegistry.java:129-188,485-510</code>：<code>.model(String)</code> 在 builder 阶段立即解析；DashScope 需要 <code>agentscope-extensions-model-dashscope</code> 和 <code>DASHSCOPE_API_KEY</code>，本仓库 quickstart 两者都没有。</div>
+            <div class="coord"><b>💾 状态目录隔离</b><code>HarnessAgent.java:1051-1066</code>：<code>defaultStateDir</code> 读取系统属性 <code>agentscope.state.home</code>，默认 <code>~/.agentscope/state/&lt;agentId&gt;</code>；测试用临时目录重定向。</div>
+            <div class="coord"><b>📦 证据来源</b><code>agentscope-harness-2.0.5-sources.jar</code> 与 <code>agentscope-core-2.0.5-sources.jar</code>（本地 Maven 仓库）；报告中的行号均按这两份源码核对。</div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <div class="big-idea">
+    <div class="small">一句话带走</div>
+    <h2>这 23 个工具不是猜的，也不是你配出来的——<br>是 HarnessAgent.build() 按默认条件一个个装进去的。</h2>
+    <p>8 个盒子帮你记住它们，全部 ungrouped 提醒你别误会 Toolkit 分组。</p>
+  </div>
+
+  <footer>
+    依据 AgentScope 2.0.5 sources jar（agentscope-harness / agentscope-core）· 源码级事实底稿见 <code>agent/quickstart/docs/default-tools-source-report.md</code><br>
+    暖纸色零基础图解 · 单文件零外部依赖 · 不联网也可离线打开
+  </footer>
+</div>
+</body>
+</html>
