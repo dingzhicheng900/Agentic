@@ -1,16 +1,14 @@
 package com.dzc.mastercontrol.config;
 
 import com.dzc.mastercontrol.agent.A2aDelegateTool;
-import lombok.extern.slf4j.Slf4j;
+import com.dzc.mastercontrol.interceptor.ToolCallLoggingInterceptor;
 import org.springframework.ai.agent.graph.GraphWalker;
 import org.springframework.ai.agent.graph.ModelGraphAgent;
 import org.springframework.ai.agent.graph.builtins.ToolCallLoop;
-import org.springframework.ai.agent.tools.ToolCallInterceptor;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-@Slf4j
 @Configuration(proxyBeanMethods = false)
 public class OrchestratorConfig {
 
@@ -25,21 +23,16 @@ public class OrchestratorConfig {
             """;
 
     @Bean
-    ModelGraphAgent<String, String> orchestrator(ChatModel model, A2aDelegateTool delegate) {
+    ModelGraphAgent<String, String> orchestrator(
+            ChatModel model,
+            A2aDelegateTool delegate,
+            ToolCallLoggingInterceptor loggingInterceptor) {
         // 首次调用模型占一个节点，之后每轮各执行一次工具节点和模型节点。
         return ModelGraphAgent.builder(ToolCallLoop.create(), model)
                 .instructions(INSTRUCTIONS)
                 .tools(delegate)
                 .attribute(GraphWalker.MAX_ITERATIONS, context -> 1 + 2 * MAX_TOOL_ROUNDS)
-                .interceptor(logToolCalls())
+                .interceptor(loggingInterceptor)
                 .build();
-    }
-
-    private static ToolCallInterceptor logToolCalls() {
-        return (next, name, arguments, context) -> {
-            String result = next.proceed(name, arguments, context);
-            log.info("runId={} {} input={} output={}", context.getRunId().runId(), name, arguments, result);
-            return result;
-        };
     }
 }

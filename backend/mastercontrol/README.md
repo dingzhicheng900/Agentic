@@ -37,6 +37,7 @@ Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:18090/api/graph/run" `
 ## 代码入口
 
 - [总控与模型指令](src/main/java/com/dzc/mastercontrol/config/OrchestratorConfig.java) 使用框架原生工具循环，设置每次运行的图节点执行上限。
+- [工具调用日志拦截器](src/main/java/com/dzc/mastercontrol/interceptor/ToolCallLoggingInterceptor.java) 按 `runId` 记录工具名称、入参和返回结果。
 - [通用委派工具](src/main/java/com/dzc/mastercontrol/agent/A2aDelegateTool.java) 按登记名分发到三个进程内模拟服务，未连接 Nacos 或真实 A2A 网络。
 - [接口测试](src/test/java/com/dzc/mastercontrol/controller/GraphControllerTest.java) 在本地模拟模型的 HTTP 响应，验证实际工具注册、执行和结果传递。真实模型的选路效果需要独立评估。
 

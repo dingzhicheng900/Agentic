@@ -10,6 +10,13 @@
 
 以总控模块为例，[MasterControlApplication](../../backend/mastercontrol/src/main/java/com/dzc/mastercontrol/MasterControlApplication.java) 启动应用，[OrchestratorConfig](../../backend/mastercontrol/src/main/java/com/dzc/mastercontrol/config/OrchestratorConfig.java) 装配 `ModelGraphAgent`，配置提示词、工具和拦截器。
 
+## 拦截器使用独立实现类
+
+- 在所属模块的 `interceptor` 包下定义独立的拦截器实现类，按职责命名。禁止在配置类中用静态工厂方法、内联 Lambda 或匿名类实现拦截逻辑。
+- 使用 `@Component` 将拦截器交给 Spring 管理。配置类通过 `@Bean` 方法参数注入拦截器，只负责注册和装配。
+
+例如，[ToolCallLoggingInterceptor](../../backend/mastercontrol/src/main/java/com/dzc/mastercontrol/interceptor/ToolCallLoggingInterceptor.java) 实现 `ToolCallInterceptor`，记录工具调用日志。`OrchestratorConfig` 通过 `.interceptor(loggingInterceptor)` 注册该实例。
+
 ## 类日志优先使用 Lombok 的 `@Slf4j`
 
 - 禁止手写当前类的 `Logger` 字段或通过 `LoggerFactory.getLogger(当前类.class)` 初始化日志对象。
