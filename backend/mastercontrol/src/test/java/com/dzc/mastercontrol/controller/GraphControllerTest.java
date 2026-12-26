@@ -67,6 +67,7 @@ class GraphControllerTest {
             }
         });
         model.start();
+        properties.add("OPENAI_MODEL", () -> "test-chat-model");
         properties.add("spring.ai.openai.base-url", () -> "http://127.0.0.1:" + model.getAddress().getPort() + "/v1");
     }
 
@@ -113,6 +114,7 @@ class GraphControllerTest {
     void canAnswerWithoutDelegating() throws Exception {
         run("你好");
         assertThat(requests).hasSize(1);
+        assertThat(requests.getFirst().get("model").asString()).isEqualTo("test-chat-model");
     }
 
     @Test

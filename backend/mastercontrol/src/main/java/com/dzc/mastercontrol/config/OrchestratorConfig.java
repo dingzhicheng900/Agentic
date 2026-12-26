@@ -1,8 +1,7 @@
 package com.dzc.mastercontrol.config;
 
 import com.dzc.mastercontrol.agent.A2aDelegateTool;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.agent.graph.GraphWalker;
 import org.springframework.ai.agent.graph.ModelGraphAgent;
 import org.springframework.ai.agent.graph.builtins.ToolCallLoop;
@@ -11,10 +10,10 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+@Slf4j
 @Configuration(proxyBeanMethods = false)
 public class OrchestratorConfig {
 
-    private static final Logger log = LoggerFactory.getLogger(OrchestratorConfig.class);
     private static final int MAX_TOOL_ROUNDS = 8;
     private static final String INSTRUCTIONS = """
             你是中央总控，负责按需委派查询。使用中文回答，说明数据来自模拟服务。

@@ -9,3 +9,33 @@
 - 不在启动类中编写 Agent 提示词、注册工具或实现拦截器。
 
 以总控模块为例，[MasterControlApplication](../../backend/mastercontrol/src/main/java/com/dzc/mastercontrol/MasterControlApplication.java) 启动应用，[OrchestratorConfig](../../backend/mastercontrol/src/main/java/com/dzc/mastercontrol/config/OrchestratorConfig.java) 装配 `ModelGraphAgent`，配置提示词、工具和拦截器。
+
+## 类日志优先使用 Lombok 的 `@Slf4j`
+
+- 禁止手写当前类的 `Logger` 字段或通过 `LoggerFactory.getLogger(当前类.class)` 初始化日志对象。
+- 在需要记录日志的类上添加 `@Slf4j`（`lombok.extern.slf4j.Slf4j`），直接使用生成的 `log` 字段，如 `log.info("runId={}", runId)`。
+
+## 应用配置优先使用 .yml，逐项标注环境变量示例
+
+- 禁止使用 `.properties` 文件存放 Spring Boot 应用配置。主配置优先使用 `application.yml`，环境配置优先使用 `application-{profile}.yml`。
+- 每个环境变量都要在对应配置项上方用注释说明用途、是否必填，并给出 `变量名=示例值`。即使已有默认值，也要写明示例。
+- 密钥、密码等敏感值只用占位符演示，不写入真实凭据。必填变量使用 `${变量名}`，不要把示例值设为默认值。
+
+例如，[总控模块的 application.yml](../../backend/mastercontrol/src/main/resources/application.yml) 区分了必填的密钥和可选的服务地址。
+
+```yml
+spring:
+  ai:
+    openai:
+      # 模型服务密钥（必填），示例 OPENAI_API_KEY=your-api-key
+      api-key: "${OPENAI_API_KEY}"
+      # API 根地址（可选），示例 OPENAI_BASE_URL=https://api.openai.com/v1
+      base-url: "${OPENAI_BASE_URL:https://api.openai.com/v1}"
+```
+
+## 使用当前依赖版本推荐的配置属性
+
+- 禁止新增已弃用的配置属性。修改配置或升级依赖时，检查涉及的属性是否已弃用。
+- 按模块实际使用的依赖版本查阅配置元数据中的 `deprecation.replacement` 或官方迁移指南。使用推荐的替代属性，移除旧属性，并验证新配置实际生效。
+
+例如，总控模块使用 Spring AI 2.1.1，应将已弃用的 `spring.ai.openai.chat.options.model` 替换为 [`spring.ai.openai.chat.model`](https://docs.spring.io/spring-ai/reference/integrations/models/openai/chat.html#_configuration_properties)，保留 `OPENAI_MODEL` 环境变量和原有默认值。
