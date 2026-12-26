@@ -37,3 +37,13 @@ Place Vitest `*.test.ts` files beside the code they cover. Run tests in a full c
 ## Commit & Pull Request Guidelines
 
 Use a type prefix followed by a concise Chinese summary. Existing commits use `feat:` and `docs:`. In PRs, describe the change, link related issues, list checks run, and include screenshots for visible UI changes.
+
+## Obsidian Knowledge Base
+
+The Obsidian knowledge base bound to this workspace lives outside the repository:
+
+- Vault root: `D:\Obsidan`, the vault registered in Obsidian. The folder is named `Obsidan`, not `Obsidian`.
+- Note directory: `D:\Obsidan\Dzc`. The knowledge base content lives here, including `欢迎.md`. Write new notes into this directory.
+- Git: the vault root is a Git repository whose remote is `https://gitee.com/Dzc1623792752/obsidian.git`.
+
+`obsidian` is not on `PATH`. Call the bundled CLI by its full path, `C:\Program Files\Obsidian\Obsidian.com`. The CLI must be enabled in Obsidian under Settings > General > Advanced. If it reports that the CLI is not enabled, read and write the notes as plain Markdown files instead of changing the Obsidian configuration.

@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>总控与七个智能体 · 星状拓扑编排示例</title>
+<style>
+  :root{
+    --bg:#f3f6f9; --paper:#fff; --ink:#182c43; --sub:#56697e; --line:#dce4ec;
+    --soft:#f4f7fa; --map:#fcfdff; --dot:#e2e9ef; --wire:#acbccd;
+    --send:#087967; --send-edge:#099582; --send-pale:#e4f7f1;
+    --back:#5549ab; --back-edge:#7666cf; --back-pale:#f0edff;
+    --navy:#173850; --white:#fff; --shadow:0 6px 20px rgba(41,60,85,.06);
+    --outline:#526578; --bluefill:#d9eeff; --blueface:#91c2f0; --whole:#2568ae;
+    --warmfill:#ffedda; --warmface:#ffbe82; --one:#b35317; --sides:#edf0f4;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#0e1723; --paper:#182536; --ink:#edf5fc; --sub:#b0bfd0; --line:#32465a;
+      --soft:#1e2f42; --map:#142233; --dot:#22384b; --wire:#536b83;
+      --send:#6ee5cb; --send-edge:#47c5ad; --send-pale:#133f3b;
+      --back:#c6baff; --back-edge:#aa96fb; --back-pale:#302e51;
+      --navy:#17465a; --shadow:0 6px 20px #09131e3b;
+      --outline:#c0cede; --bluefill:#264766; --blueface:#396ea5; --whole:#8ccaff;
+      --warmfill:#60442d; --warmface:#a86a37; --one:#ffc483; --sides:#283749;
+    }
+  }
+  *{box-sizing:border-box}
+  body,h1,h2,h3,p,dl,dd{margin:0}
+  body{font:15px/1.55 system-ui,"Microsoft YaHei","PingFang SC",sans-serif;background:var(--bg);color:var(--ink)}
+  button{font:inherit;color:inherit;cursor:pointer;background:none;padding:0;border:0;touch-action:manipulation}
+  button:focus-visible{outline:3px solid var(--back-edge);outline-offset:4px}
+  svg{display:block}
+  .wrap{width:min(1180px,96%);margin:0 auto;padding:clamp(15px,3vh,36px) 0 22px}
+  .top,.title,.question,.heading,.badge,.legend,.key,.play,.line-head,.bottom,.answer,.action,.section-title{display:flex;align-items:center}
+  .top,.heading,.line-head{justify-content:space-between}
+  .top{gap:10px}
+  .title{gap:12px}
+  .logo{width:37px;height:37px;color:var(--send);flex:none}
+  h1{font-size:clamp(21px,2.1vw,28px);line-height:1.35;letter-spacing:.015em}
+  .badge{font-size:13px;font-weight:600;letter-spacing:.03em;color:var(--send);padding:4px 10px;background:var(--send-pale);border-radius:7px}
+  .play{flex:none;justify-content:center;gap:7px;background:var(--navy);color:var(--white);font-weight:600;border-radius:10px;font-size:14px;padding:0 17px;min-height:42px}
+  .play svg{width:17px;height:17px;fill:currentColor}
+  .play:hover{filter:brightness(1.16)}
+  .question{gap:10px;margin:11px 0 19px;color:var(--sub);font-size:16px;text-wrap:balance}
+  .role{flex:none;font-size:13px;letter-spacing:.03em;font-weight:600;color:var(--sub)}
+  .question .role,.answer .role{border-right:1px solid var(--wire);padding-right:12px}
+  .board{display:grid;grid-template-columns:minmax(0,1fr) 36%;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+  .canvas{min-width:0;position:relative;isolation:isolate;background-color:var(--map);background-image:radial-gradient(var(--dot) .9px,transparent .9px);background-size:18px 18px;display:flex;flex-direction:column;container-type:inline-size}
+  .star{position:relative;height:clamp(475px,56vh,550px);flex:1 0 auto}
+  .wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .spoke{stroke:var(--wire);fill:none;stroke-width:1.6;stroke-linecap:round}
+  .spoke.send{stroke:var(--send-edge);stroke-width:2.7}
+  .spoke.back{stroke:var(--back-edge);stroke-width:2.7}
+  .packet{stroke:var(--map);stroke-width:1.75px}
+  .legend{gap:22px;justify-content:center;color:var(--sub);font-size:13px;padding:3px 8px 15px}
+  .tip{color:var(--sub);font-size:12px;padding-left:16px;border-left:1px solid var(--wire)}
+  .key{gap:7px;white-space:nowrap}
+  .sample{display:block;position:relative;width:29px;height:2px;background:currentColor}
+  .sample:after{content:"";position:absolute;right:0;top:-3px;width:6px;height:6px;border-right:2px solid;border-top:2px solid;transform:rotate(45deg)}
+  .out{color:var(--send)}
+  .in{color:var(--back)}
+  .node,.hub{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center}
+  .node{width:clamp(128px,22cqw,156px);height:74px;gap:6px;left:var(--x);top:var(--y);padding:7px 5px;border:1.3px solid var(--line);border-radius:15px;background:var(--paper);box-shadow:0 3px 8px rgba(45,73,109,.055);transition:box-shadow .18s,border-color .18s}
+  .node:hover{border-color:var(--sub);box-shadow:var(--shadow)}
+  .node[data-flow="send"]{border-color:var(--send-edge);box-shadow:0 0 0 3px var(--send-pale),inset 0 0 0 1px var(--send-edge)}
+  .node[data-flow="back"]{border-color:var(--back-edge);box-shadow:0 0 0 3px var(--back-pale),inset 0 0 0 .5px var(--back-edge)}
+  .node[data-flow="send"] .agent-name{color:var(--send)}
+  .node[data-flow="back"] .agent-name{color:var(--back)}
+  .node-text{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+  .agent-name{font-size:15px;font-weight:650;white-space:nowrap;line-height:1.45}
+  .result{font-size:12px;color:var(--sub);white-space:nowrap}
+  .drawing{width:clamp(40px,7cqw,52px);fill:var(--paper);stroke:var(--outline);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+  .blue{fill:var(--bluefill)}.ocean{fill:var(--blueface)}.peach{fill:var(--warmfill)}.orange{fill:var(--warmface)}
+  .accent-line{fill:none;stroke:var(--whole);stroke-width:2.4}.paper{fill:var(--paper)}.side{fill:var(--sides)}
+  .hub{left:50%;top:51%;width:clamp(106px,16.5cqw,128px);aspect-ratio:1;border-radius:50%;background:var(--navy);color:var(--white);flex-direction:column;gap:2px;box-shadow:0 0 0 6px var(--map),0 0 0 8px var(--wire),0 6px 20px rgba(30,55,80,.16)}
+  .hub:hover,.hub[aria-pressed=true]{box-shadow:0 0 0 5px var(--map),0 0 0 8px var(--send-edge)}
+  .hub svg{width:30px;height:26px;color:#98ebde}
+  .hub strong{font-size:22px;letter-spacing:.08em;line-height:1.35}
+  .hub span{font-size:12px;color:#d2e6f1}
+  .detail{grid-column:2;grid-row:1;border-left:1px solid var(--line);padding:clamp(18px,2.1vw,30px);min-width:0}
+  .heading{gap:6px}
+  h2{font-size:21px;line-height:1.4;letter-spacing:.02em}
+  .step-num{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+  .why{color:var(--sub);font-size:14px;min-height:3.15em;margin-top:7px;text-wrap:pretty}
+  .stack{display:grid;gap:14px;margin-top:15px}
+  .part{min-width:0}
+  .line-head{gap:6px;margin-bottom:6px}
+  .action{font-size:14px;gap:8px;font-weight:650}
+  .action svg{width:17px;height:17px;flex:none}
+  .hint{font-size:12px;color:var(--sub);white-space:nowrap}
+  .data{background:var(--soft);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+  .datum{display:flex;justify-content:space-between;align-items:center;gap:5px 9px;line-height:1.45;padding:7px 12px;flex-wrap:wrap;overflow-wrap:anywhere}
+  .datum+.datum{border-top:1px solid var(--line)}
+  .datum dt{font:13px/1.55 ui-monospace,Consolas,"Microsoft YaHei",monospace;color:var(--sub)}
+  .datum dd{font-weight:550}
+  .datum.picked{background:var(--back-pale);box-shadow:inset 3px 0 var(--back-edge);color:var(--back)}
+  .datum.sent{background:var(--send-pale);box-shadow:inset 3px 0 var(--send-edge);color:var(--send)}
+  .datum:is(.picked,.sent) dt{color:inherit;font-weight:600}
+  .datum.not-used dd{color:var(--sub);font-weight:400}
+  .words{padding:9px 12px;line-height:1.55;overflow-wrap:anywhere}
+  .words.sent{background:var(--send-pale);color:var(--send)}
+  .words.picked{background:var(--back-pale);color:var(--back)}
+  .bottom{grid-column:1/-1;gap:18px;border-top:1px solid var(--line);padding:16px 24px}
+  .section-title{font-size:14px;color:var(--sub);font-weight:600;flex:none}
+  .timeline{display:flex;flex:1;gap:8px;align-items:center;min-width:0}
+  .phase{border:1px solid transparent;flex:1;min-width:0;min-height:44px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px;background:var(--soft);border-radius:10px;white-space:nowrap}
+  .phase .letter{font-weight:700;letter-spacing:.03em}
+  .phase:nth-of-type(3){flex:1.32}
+  .phase[aria-pressed=true]{background:var(--send-pale);border-color:var(--send-edge);color:var(--send);font-weight:650}
+  .phase:hover{border-color:var(--send-edge)}
+  .chevron{width:8px;height:8px;border:solid var(--wire);border-width:1.5px 1.5px 0 0;transform:rotate(45deg);margin:0 3px 0 0;flex:none}
+  .answer{gap:12px;line-height:1.65;margin:16px 2px 0}
+  .answer .role{color:var(--send)}
+  .answer strong{color:var(--send);font-weight:650}
+  .answer.done{padding:12px 14px;background:var(--send-pale);border-radius:12px}
+  @media(min-width:851px){
+    .detail{padding-block:20px}
+    .detail[data-view="P"] .datum{padding-block:4px}
+    .detail[data-view="P"] .stack{margin-top:10px;gap:9px}
+  }
+  @container(max-width:620px){
+    .node{width:111px;height:78px;flex-direction:column;gap:2px}
+    .node-text{align-items:center;gap:1px}
+    .agent-name{font-size:14px}
+    .result{font-size:11.5px}
+    .drawing{width:39px}
+    .hub{width:102px}
+    .hub strong{font-size:19px}
+  }
+  @container(max-width:455px){
+    .star{height:clamp(353px,113cqw,436px)}
+    .node{width:clamp(76px,25.5cqw,105px);height:64px;gap:3px;border-radius:12px}
+    .drawing{width:38px}
+    .result,.hub span{display:none}
+    .agent-name{font-size:13px}
+    .hub{width:clamp(70px,22cqw,94px);gap:1px}
+    .hub strong{font-size:17px}
+    .hub svg{width:23px;height:20px}
+    .legend{gap:16px;font-size:12px;padding:7px 4px 12px}
+    .tip{display:none}
+    .sample{width:20px}
+  }
+  @media(max-width:1000px){
+    .board{grid-template-columns:minmax(0,1fr) 38%}
+    .bottom{gap:12px;padding:15px}
+    .timeline{gap:6px}
+    .phase{font-size:13px;gap:6px}
+    .detail{padding:18px}
+    .stack{gap:13px}
+  }
+  @media(max-width:850px){
+    .wrap{width:min(96%,750px)}
+    .board{grid-template-columns:minmax(0,1fr)}
+    .detail{border-left:none;border-top:1px solid var(--line);grid-row:3;grid-column:1}
+    .bottom{grid-row:2}
+    .section-title{display:none}
+    .why{min-height:0}
+    .question,.answer{align-items:baseline;font-size:14px}
+    .phase{flex-direction:column;gap:0;min-height:52px;font-size:12px}
+    .stack{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px}
+    .line-head{flex-wrap:wrap}
+    .hint{display:none}
+    .star{flex-grow:0}
+  }
+  @media(max-width:650px){
+    .wrap{width:96%;padding-top:14px}
+    .badge,.logo{display:none}
+    .play{padding:0 10px;font-size:13px;gap:5px;min-height:40px}
+    .title h1{font-size:clamp(17px,4.6vw,22px)}
+    .title h1::after{content:"星状拓扑示例";font-size:12px;display:block;color:var(--send);font-weight:550;margin-top:2px}
+    .top,.question,.answer{margin-inline:4px}
+    .question{margin-top:9px;margin-bottom:12px}
+    .question .role{display:none}
+    .bottom{padding:11px 8px}
+    .timeline{gap:5px}
+    .chevron{display:none}
+    .phase{font-size:12px}
+    .phase:nth-of-type(3){flex:1.15}
+    .detail{padding:16px 14px}
+    .stack{grid-template-columns:minmax(0,1fr)}
+    .hint{display:block}
+    .board{border-radius:15px}
+    h2{font-size:19px}
+    .answer{gap:8px;margin-top:12px}
+    .answer .role{padding-right:8px}
+  }
+  @media(max-width:360px){
+    .phase{font-size:11.5px}
+    .timeline{gap:3px}
+    .bottom{padding-inline:5px}
+    .node{width:72px}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div class="title">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true" fill="currentColor">
+        <path d="M20 20V4M20 20L33 10M20 20L36 24M20 20L27 35M20 20L13 35M20 20L4 24M20 20L7 10" stroke="currentColor" stroke-width="1.8"/>
+        <circle cx="20" cy="20" r="6"/><circle cx="20" cy="4" r="3"/><circle cx="33" cy="10" r="3"/><circle cx="36" cy="24" r="3"/><circle cx="27" cy="35" r="3"/><circle cx="13" cy="35" r="3"/><circle cx="4" cy="24" r="3"/><circle cx="7" cy="10" r="3"/>
+      </svg>
+      <h1>总控与七个智能体</h1><span class="badge">星状拓扑示例</span>
+    </div>
+    <button id="play" class="play" type="button">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path id="play-shape" d="M5 3L17 10 5 17Z"/></svg>
+      <span id="play-label">演示一轮</span>
+    </button>
+  </header>
+  <div class="question"><span class="role">用户提问</span><p id="question">星河商城 1024 号订单，买了什么、哪家店卖的、什么时候到？</p></div>
+  <section class="board" aria-label="订单查询的星状拓扑与数据传递">
+    <div class="canvas">
+      <div class="star" id="star" role="group" aria-label="点击总控或任一智能体查看数据。七个智能体只与总控通信。">
+        <svg id="wires" class="wires" aria-hidden="true"></svg>
+        <button type="button" class="hub" id="hub" data-id="H" aria-label="总控，查看整体编排" aria-controls="detail">
+          <svg viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+            <rect x="11" y="1.5" width="10" height="7" rx="2"/><path d="M16 8.5V17M4.5 17V13H27.5V17"/>
+            <rect x="1" y="17.5" width="7" height="6.5" rx="1.6"/><rect x="12.5" y="17.5" width="7" height="6.5" rx="1.6"/><rect x="24" y="17.5" width="7" height="6.5" rx="1.6"/>
+          </svg>
+          <strong>总控</strong><span>收结果 · 派任务</span>
+        </button>
+        <template id="art-A">
+          <svg class="drawing" aria-hidden="true" viewBox="0 0 84 58">
+            <path class="side" d="M21 7L67 3 71 49 25 54Z"/>
+            <g transform="rotate(-6 37 27)">
+              <path d="M17 3H51L61 13V51H17Z"/>
+              <path class="blue" d="M51 3V13H61"/>
+              <path class="accent-line" d="M24 13H41M24 21H51"/>
+              <path d="M24 28H35M24 35H32M24 42H41" fill="none"/>
+            </g>
+            <path d="M57 39L70 51" stroke="var(--whole)" stroke-width="6"/>
+            <circle cx="49" cy="32" r="12.6" class="blue" stroke="var(--whole)" stroke-width="2.3"/>
+            <path class="accent-line" d="M43 29H55M43 35H51"/>
+          </svg>
+        </template>
+        <template id="art-B">
+          <svg class="drawing" aria-hidden="true" viewBox="0 0 84 58">
+            <path class="blue" d="M7 16L37 6 66 15 37 26Z"/>
+            <path class="ocean" d="M37 26L66 15V42L37 54Z"/>
+            <path class="blue" d="M7 16L37 26V54L7 43Z"/>
+            <path d="M19 12L26 10 54 20 47 22.5Z"/>
+            <path d="M47 22.5V32L54 29V20Z"/>
+            <path d="M14 26L30 31V41L14 36Z"/>
+            <path d="M17 29L27 32M17 32L23 34" fill="none"/>
+            <g transform="rotate(8 62 20)">
+              <path d="M49 3H76V35L72 32 68 35 64 32 60 35 56 32 52 35 49 32Z"/>
+              <path d="M54 10H69" class="accent-line"/>
+              <path d="M54 16H71M54 21H71M54 26H66" fill="none"/>
+            </g>
+          </svg>
+        </template>
+        <template id="art-C">
+          <svg class="drawing" viewBox="0 0 84 58" aria-hidden="true">
+            <path d="M34 13V8C34 1 50 1 50 8V14" stroke-width="3" fill="none"/>
+            <path class="ocean" d="M35 9H47Q63 9 63 26V47Q63 53 55 53H39Z"/>
+            <path class="blue" d="M19 27Q19 9 37 9T55 27V48Q55 54 48 54H26Q19 54 19 48Z"/>
+            <path class="ocean" d="M25 35Q25 30 30 30H45Q50 30 50 35V47Q50 49 47 49H28Q25 49 25 46Z"/>
+            <path d="M25 37H50M46 37V41M58 34H66V45Q66 49 60 49H56" fill="none"/>
+            <path d="M34 20L38 16 42 20 38 24Z" class="paper"/>
+            <path class="accent-line" d="M23 26Q23 17 30 15"/>
+          </svg>
+        </template>
+        <template id="art-D">
+          <svg class="drawing" viewBox="0 0 84 58" aria-hidden="true">
+            <path class="side" d="M13 18H71V52H13Z"/>
+            <path class="paper" d="M18 4H66L72 18H12Z"/>
+            <path d="M11 19H73V52H11Z"/>
+            <path class="blue" d="M17 29H43V45H17ZM50 29H66V52H50Z"/>
+            <path d="M24 39L29 34M31 40L37 34M54 40V43" fill="none"/>
+            <path class="peach" d="M18 8H66L77 18V21Q70 30 63 21Q56 30 49 21Q42 30 35 21Q28 30 21 21Q14 30 7 21V18Z"/>
+            <path class="orange" d="M18 8H27L21 18V21Q14 30 7 21V18ZM37 8H47L49 18V21Q42 30 35 21V18ZM57 8H66L77 18V21Q70 30 63 21V18Z"/>
+            <path d="M7 18H77M7 52H77" fill="none"/>
+          </svg>
+        </template>
+        <template id="art-E">
+          <svg class="drawing" viewBox="0 0 84 58" aria-hidden="true">
+            <path class="peach" d="M9 12L18 7H58L49 12Z"/>
+            <path class="orange" d="M49 12L58 7V39L49 45Z"/>
+            <path class="peach" d="M9 12H49V45H9Z"/>
+            <path class="orange" d="M49 21H66L77 34V45H49Z"/>
+            <path class="blue" d="M55 25H64L71 34H55Z"/>
+            <path d="M9 40H76M3 24H16M1 30H12M4 36H14" fill="none"/>
+            <path d="M20 26H39M33 20L39 26 33 32" stroke="var(--one)" fill="none" stroke-width="2.5"/>
+            <circle cx="23" cy="45" r="7.5" class="side"/><circle cx="23" cy="45" r="3"/>
+            <circle cx="63" cy="45" r="7.5" class="side"/><circle cx="63" cy="45" r="3"/>
+          </svg>
+        </template>
+        <template id="art-F">
+          <svg class="drawing" viewBox="0 0 84 58" aria-hidden="true">
+            <path class="blue" d="M11 10L17 5H34L41 12H72V50H11Z"/>
+            <path d="M19 14H65V40H19Z" class="side"/>
+            <path d="M22 9H62V39H22Z" class="paper"/>
+            <path d="M28 16L30 18 34 14M28 23L30 25 34 21M28 30L30 32 34 28" class="accent-line"/>
+            <path d="M39 16H56M39 23H56M39 30H56" fill="none"/>
+            <path d="M6 28H24L32 34H77L72 53H11Z" class="ocean"/>
+            <path d="M33 40H51V46H33Z"/>
+          </svg>
+        </template>
+        <template id="art-G">
+          <svg class="drawing" viewBox="0 0 84 58" aria-hidden="true">
+            <path class="blue" d="M9 24L42 5 75 24V51H9Z"/>
+            <path class="paper" d="M18 4H66V42H18Z"/>
+            <path d="M26 12H44M26 18H58M26 24H50" class="accent-line"/>
+            <path d="M9 24L42 41 75 24V52H9Z" class="blue"/>
+            <path d="M9 52L36 35Q42 31 48 35L75 52Z" class="ocean"/>
+          </svg>
+        </template>
+      </div>
+      <div class="legend">
+        <span class="key"><i class="sample in" aria-hidden="true"></i>回传总控</span>
+        <span class="key"><i class="sample out" aria-hidden="true"></i>总控派发</span>
+        <span class="tip">点击节点查看输入和输出</span>
+      </div>
+    </div>
+    <nav class="bottom" aria-label="分步查看调用顺序">
+      <span class="section-title">执行顺序</span>
+      <div class="timeline">
+        <button type="button" data-step="A" class="phase"><span class="letter">A</span>读问题</button><i class="chevron" aria-hidden="true"></i>
+        <button type="button" data-step="B" class="phase"><span class="letter">B</span>查订单</button><i class="chevron" aria-hidden="true"></i>
+        <button type="button" data-step="P" class="phase"><span class="letter">C D E</span>并行查询</button><i class="chevron" aria-hidden="true"></i>
+        <button type="button" data-step="F" class="phase"><span class="letter">F</span>等齐汇总</button><i class="chevron" aria-hidden="true"></i>
+        <button type="button" data-step="G" class="phase"><span class="letter">G</span>写答复</button>
+      </div>
+    </nav>
+    <section class="detail" id="detail" aria-live="polite" aria-atomic="true" aria-labelledby="current">
+      <div class="heading"><h2 id="current"></h2><span class="step-num" id="step-num"></span></div>
+      <p id="why" class="why"></p>
+      <div id="stack" class="stack"></div>
+    </section>
+  </section>
+  <div class="answer" id="answer"><span class="role" id="answer-label">答复示例</span><p>你在<strong>小熊文具店</strong>买了<strong>蓝色书包</strong>，预计<strong>明天下午</strong>送达。</p></div>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const star = $('star'), wires = $('wires'), hub = $('hub');
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const question = $('question').textContent;
+  const answer = $('answer').querySelector('p').textContent;
+  const order = {mall:'星河商城',orderNo:'1024'};
+  const ids = {productId:'P42',shopId:'S08',trackingNo:'T77'};
+  const lookup = {
+    C: {field:'productId', label:'商品 ID', task:'查商品名', output:{product:'蓝色书包'}},
+    D: {field:'shopId', label:'店铺 ID', task:'查店铺名', output:{shop:'小熊文具店'}},
+    E: {field:'trackingNo', label:'运单号', task:'查预计到货时间', output:{eta:'明天下午'}}
+  };
+  const combined = {...lookup.C.output,...lookup.D.output,...lookup.E.output};
+  const summary = [combined.product,combined.shop,combined.eta].join(' · ');
+  const agents = {
+    A:['读问题','商城和订单号',50,11],
+    B:['查订单','三个编号',81,25],
+    C:['查商品',combined.product,86,59],
+    D:['查店铺',combined.shop,66,87.5],
+    E:['查物流',combined.eta,34,87.5],
+    F:['做汇总','订单摘要',14,59],
+    G:['写答复','完整答复',19,25]
+  };
+  const phases = ['A','B','P','F','G'];
+  const elements = {};
+  function html(tag,cls,value) {
+    const el=document.createElement(tag);
+    if(cls)el.className=cls;
+    if(value!==undefined)el.textContent=value;
+    return el;
+  }
+  function svg(tag,attrs) {
+    const el=document.createElementNS(svgNS,tag);
+    for(const [key,value] of Object.entries(attrs))el.setAttribute(key,String(value));
+    return el;
+  }
+  for(const [id,[task,result,x,y]] of Object.entries(agents)){
+    const node=html('button','node');
+    node.type='button';
+    node.dataset.id=id;
+    node.setAttribute('aria-controls','detail');
+    node.setAttribute('aria-label',id+' '+task+'，返回'+result);
+    node.style.setProperty('--x',x+'%');
+    node.style.setProperty('--y',y+'%');
+    const caption=html('span','node-text');
+    caption.append(html('span','agent-name',id+' '+task),html('span','result',result));
+    node.append($('art-'+id).content.cloneNode(true),caption);
+    star.append(node);
+    elements[id]=node;
+  }
+  // 每个视图都记录谁把结果交回总控，以及总控接着把任务派给谁。
+  const panel = (title,hint,data,tone,keys=[]) => ({title,hint,data,tone,keys});
+  const views = {
+    A: {
+      source:[], target:['A'], title:'A 读问题',
+      why:'总控把用户原话交给 A。A 找到查订单要用的两个条件。',
+      panels:[panel('用户 → 总控','原始问题',question,'plain'),
+        panel('总控 → A','原文传递',question,'sent'),
+        panel('A → 总控','提取 2 项',order,'picked')]
+    },
+    B: {
+      source:['A'],target:['B'],title:'B 查订单',
+      why:'总控把 A 返回的商城名和订单号一起交给 B。B 用这两个条件查出三个编号。',
+      panels:[panel('A → 总控','2 项结果',order,'picked'),
+        panel('总控 → B','整份传递',order,'sent'),
+        panel('B → 总控','查到 3 个编号',ids,'plain')]
+    },
+    P: {
+      source:['B'],target:['C','D','E'],title:'C、D、E 并行查询',
+      why:'总控把三个编号分开，每个智能体只拿一个。三项查询可以同时进行。',
+      panels:[panel('B → 总控','3 个编号',ids,'picked'),
+        panel('总控分别派发','每人 1 项',{'C · 商品 ID':ids.productId,'D · 店铺 ID':ids.shopId,'E · 运单号':ids.trackingNo},'sent'),
+        panel('三方 → 总控','分别回传',{'C · 商品':combined.product,'D · 店铺':combined.shop,'E · 预计到货':combined.eta},'plain')]
+    },
+    F: {
+      source:['C','D','E'],target:['F'],title:'F 等齐后汇总',
+      why:'总控等 C、D、E 全部返回，才把三份结果一起交给 F。F 把它们整理成一条订单摘要。',
+      panels:[panel('C、D、E → 总控','收齐 3 份',{'C · 商品':combined.product,'D · 店铺':combined.shop,'E · 预计到货':combined.eta},'picked'),
+        panel('总控 → F','合并输入',combined,'sent'),
+        panel('F → 总控','订单摘要',summary,'plain')]
+    },
+    G: {
+      source:['F'],target:['G'],title:'G 写答复',
+      why:'总控把 F 的订单摘要交给 G。G 写成一句话，交回总控回复用户。',
+      panels:[panel('F → 总控','订单摘要',summary,'picked'),
+        panel('总控 → G','整份传递',summary,'sent'),
+        panel('G → 总控','完整答复',answer,'plain')]
+    },
+    H: {
+      source:['G'],target:[],title:'总控回复用户',
+      why:'七个智能体都只和总控通信。总控保存每一步的结果，按需转交，最后把 G 的答复发给用户。',
+      panels:[panel('用户 → 总控','提问',question,'plain'),
+        panel('总控安排的任务','5 个步骤',{'先后调用':'A、B','同时查询':'C、D、E','收齐后调用':'F、G'},'sent'),
+        panel('G → 总控 → 用户','最终答复',answer,'picked')]
+    }
+  };
+  for(const [id,job] of Object.entries(lookup)){
+    const value=ids[job.field];
+    views[id]={
+      source:['B'],target:[id],title:id+' '+agents[id][0],
+      why:'总控从 B 返回的三个编号中，只取'+job.label+' '+value+' 交给 '+id+'。'+id+' 用它'+job.task+'。',
+      panels:[panel('B → 总控','返回 3 项',ids,'picked',[job.field]),
+        panel('总控 → '+id,'只取 1 项',{[job.field]:value},'sent'),
+        panel(id+' → 总控','查询结果',job.output,'plain')]
+    };
+  }
+  let current='C';
+  function fillInspector(view){
+    $('detail').dataset.view=current;
+    const step=lookup[current]?'P':current;
+    const count=phases.indexOf(step)+1;
+    $('current').textContent=view.title;
+    $('why').textContent=view.why;
+    $('step-num').textContent=count ? '第 '+count+' / 5 步' : '编排完成';
+    $('stack').replaceChildren();
+    for(const p of view.panels){
+      const part=html('div','part');
+      const head=html('div','line-head');
+      const title=html('h3','action '+(p.tone==='sent'?'out':p.tone==='picked'?'in':''));
+      const glyph=svg('svg',{viewBox:'0 0 20 20',fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linejoin':'round','stroke-linecap':'round','aria-hidden':'true'});
+      const shape=p.tone==='sent'?'M2 9L17 3 12 17 9 11 2 9ZM9 11L17 3':p.tone==='picked'?'M3 11V16H17V11M10 2V12M6 8L10 12 14 8':'M5 3H15V17H5ZM8 8H12M8 12H12';
+      glyph.append(svg('path',{d:shape}));
+      title.append(glyph,document.createTextNode(p.title));
+      head.append(title,html('span','hint',p.hint));
+      part.append(head);
+      if(typeof p.data==='string') {
+        part.append(html('div','data words '+p.tone,p.data));
+      } else {
+        const list=html('dl','data');
+        for(const [key,value] of Object.entries(p.data)){
+          const use=!p.keys.length || p.keys.includes(key);
+          const row=html('div','datum '+(use?p.tone:'not-used'));
+          row.append(html('dt','',key),html('dd','',value));
+          list.append(row);
+        }
+        part.append(list);
+      }
+      $('stack').append(part);
+    }
+    for(const b of document.querySelectorAll('[data-step]'))b.setAttribute('aria-pressed',String(b.dataset.step===step));
+    $('answer').classList.toggle('done',current==='H');
+    $('answer-label').textContent=current==='H'?'总控回复':'答复示例';
+  }
+
+  // 根据实际卡片边界计算七条辐射线。所有连线都以总控为起点或终点。
+  function draw(animate=false){
+    const rect=star.getBoundingClientRect();
+    if(!rect.width || !rect.height)return;
+    const center=el=>{
+      const b=el.getBoundingClientRect();
+      return {x:b.left-rect.left+b.width/2,y:b.top-rect.top+b.height/2,rx:b.width/2,ry:b.height/2};
+    };
+    const h=center(hub);
+    wires.setAttribute('viewBox',[0,0,rect.width,rect.height].join(' '));
+    wires.replaceChildren();
+    for(const [id,el] of Object.entries(elements)){
+      const b=center(el);
+      const dx=b.x-h.x,dy=b.y-h.y,len=Math.hypot(dx,dy);
+      const x=dx/len,y=dy/len;
+      const edge=Math.min(b.rx/Math.abs(x),b.ry/Math.abs(y));
+      const flow=el.dataset.flow;
+      const gap=rect.width<420?4:7;
+      const start=[h.x+x*(h.rx+8+gap),h.y+y*(h.ry+8+gap)];
+      const end=[b.x-x*(edge+gap),b.y-y*(edge+gap)];
+      const [a,z]=flow==='back'?[end,start]:[start,end];
+      const seg='M'+a.join(' ')+'L'+z.join(' ');
+      const group=svg('g',{'data-link':id,'data-flow':flow});
+      group.append(svg('path',{d:seg,class:'spoke '+flow}));
+      if(flow!=='idle'){
+        const reverse=flow==='back'?-1:1;
+        const color=flow==='back'?'var(--back-edge)':'var(--send-edge)';
+        const k=Math.min(8,Math.hypot(z[0]-a[0],z[1]-a[1])*.27);
+        const ax=z[0]-x*k*reverse,ay=z[1]-y*k*reverse;
+        group.append(svg('path',{d:'M'+(ax+y*k*.58)+' '+(ay-x*k*.58)+'L'+z.join(' ')+'L'+(ax-y*k*.58)+' '+(ay+x*k*.58),fill:'none',stroke:color,'stroke-width':2.4,'stroke-linecap':'round','stroke-linejoin':'round'}));
+        if(animate&&!motion.matches){
+          const packet=svg('circle',{class:'packet',r:rect.width<420?3.8:5,fill:color,visibility:'hidden'});
+          const delay=flow==='send'&&views[current].source.length ? 0.71 : 0;
+          const move=svg('animateMotion',{path:seg,begin:'indefinite',dur:'.68s',fill:'remove'});
+          const visible=svg('set',{attributeName:'visibility',to:'visible',begin:'indefinite',dur:'.68s'});
+          packet.append(move,visible);
+          group.append(packet);
+          wires.append(group);
+          if(typeof move.beginElementAt==='function'&&typeof visible.beginElementAt==='function'){
+            move.beginElementAt(delay);
+            visible.beginElementAt(delay);
+          }
+          continue;
+        }
+      }
+      wires.append(group);
+    }
+  }
+  function select(id,animate=true){
+    current=id;
+    const view=views[current];
+    for(const [key,node] of Object.entries(elements)){
+      node.dataset.flow=view.source.includes(key)?'back':view.target.includes(key)?'send':'idle';
+      node.setAttribute('aria-pressed',String(key===id||id==='P'&&view.target.includes(key)));
+    }
+    hub.setAttribute('aria-pressed',String(id==='H'));
+    fillInspector(view);
+    draw(animate);
+  }
+  const sequence=[...phases,'H'];
+  let timer=null, paused=false;
+  function stop(pause=false){
+    clearTimeout(timer);
+    timer=null;
+    paused=pause;
+    $('play-label').textContent=pause?'继续演示':'演示一轮';
+    $('play-shape').setAttribute('d','M5 3L17 10 5 17Z');
+  }
+  function play(index){
+    const id=sequence[index];
+    select(id);
+    if(id==='H'){stop();return}
+    $('play-label').textContent='暂停演示';
+    $('play-shape').setAttribute('d','M4 3H8V17H4ZM12 3H16V17H12Z');
+    timer=setTimeout(()=>play(index+1),id==='P'?4200:3200);
+  }
+  $('play').addEventListener('click',()=>{
+    if(timer!==null){stop(true);return}
+    const index=paused ? sequence.indexOf(current) : 0;
+    paused=false;
+    play(index);
+  });
+  for(const button of document.querySelectorAll('[data-id],[data-step]')){
+    button.addEventListener('click',()=>{stop();select(button.dataset.id||button.dataset.step)});
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&timer!==null)stop(true)});
+  select('C',false);
+  new ResizeObserver(()=>draw()).observe(star);
+})();
+</script>
+</body>
+</html>

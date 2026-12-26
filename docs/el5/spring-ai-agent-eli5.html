@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>spring-ai-agent 从零认识 · 给 AI 一张会干活的图纸</title>
+<style>
+  :root {
+    --ink: #24312e;
+    --muted: #68756f;
+    --paper: #f7f4ed;
+    --card: #fffdf8;
+    --green: #2f6b54;
+    --green-soft: #dfece2;
+    --orange: #c76636;
+    --orange-soft: #fae5d4;
+    --blue: #3d6685;
+    --blue-soft: #dfebf3;
+    --red: #a94438;
+    --red-soft: #f6dfda;
+    --purple: #6b5a8e;
+    --purple-soft: #ebe5f4;
+    --line: #dddcd2;
+    --shadow: 0 14px 35px rgba(45, 54, 45, .08);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    line-height: 1.75;
+  }
+  .wrap { width: min(1120px, calc(100% - 40px)); margin: auto; }
+
+  /* ---------- Hero ---------- */
+  .hero { padding: 62px 0 30px; text-align: center; }
+  .eyebrow { font-size: 13px; letter-spacing: .18em; color: var(--green); font-weight: 800; }
+  h1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.18; margin: 16px 0; letter-spacing: -.03em; }
+  .hero p { font-size: clamp(16px, 2vw, 21px); color: var(--muted); margin: 0 auto; max-width: 800px; }
+  .hero-art { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 32px 0 10px; flex-wrap: wrap; }
+  .hero-badge { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 14px 22px; box-shadow: var(--shadow); font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .hero-badge .ico { font-size: 26px; line-height: 1; }
+  .plus { font-size: 26px; color: var(--muted); }
+  .chips { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .chip { font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); color: var(--muted); }
+  .chip.green { background: var(--green-soft); color: #1f4c3a; border-color: transparent; }
+  .chip.orange { background: var(--orange-soft); color: #8e431e; border-color: transparent; }
+
+  .nav { position: sticky; top: 12px; z-index: 5; display: flex; justify-content: center; gap: 8px; margin: 30px 0 34px; flex-wrap: wrap; }
+  .nav a { color: var(--ink); background: rgba(255,253,248,.93); border: 1px solid var(--line); padding: 8px 16px; border-radius: 99px; text-decoration: none; font-size: 14px; font-weight: 700; backdrop-filter: blur(8px); }
+  .nav a:hover { border-color: var(--green); }
+
+  section { scroll-margin-top: 85px; margin-bottom: 62px; }
+  .section-head { display: grid; grid-template-columns: 78px 1fr; gap: 20px; align-items: center; margin-bottom: 22px; }
+  .number { width: 68px; height: 68px; border-radius: 20px; display: grid; place-items: center; font-size: 30px; font-weight: 900; }
+  .s1 .number { background: var(--red-soft); color: var(--red); }
+  .s2 .number { background: var(--green-soft); color: var(--green); }
+  .s3 .number { background: var(--blue-soft); color: var(--blue); }
+  .s4 .number { background: var(--orange-soft); color: var(--orange); }
+  .s5 .number { background: var(--purple-soft); color: var(--purple); }
+  .s6 .number { background: var(--green-soft); color: var(--green); }
+  .s7 .number { background: var(--blue-soft); color: var(--blue); }
+  .s8 .number { background: var(--orange-soft); color: var(--orange); }
+  .s9 .number { background: var(--purple-soft); color: var(--purple); }
+  h2 { font-size: clamp(24px, 3.6vw, 38px); line-height: 1.25; margin: 0 0 4px; }
+  .subtitle { color: var(--muted); font-size: 17px; margin: 0; }
+  h3 { font-size: 21px; margin: 10px 0 6px; }
+
+  .picture { background: var(--card); border: 1px solid var(--line); border-radius: 28px; padding: clamp(20px, 4vw, 38px); box-shadow: var(--shadow); overflow: hidden; }
+  .caption { text-align: center; color: var(--muted); font-size: 14px; margin: 18px 0 0; }
+  .caption code, .term code, .note code, .callout code, .why-item code, .feature code, .step code { color: var(--ink); background: #f0ede4; padding: 1px 6px; border-radius: 6px; font-size: .92em; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+
+  /* ---------- 1. Before / After ---------- */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .cardbox { border: 1px solid var(--line); border-radius: 24px; padding: 24px; background: var(--card); }
+  .cardbox .big { font-size: 44px; line-height: 1; }
+  .cardbox h3 { margin-top: 10px; }
+  .cardbox p { font-size: 15px; color: var(--muted); margin: 0 0 12px; }
+  .cardbox.old { border-top: 6px solid var(--blue); }
+  .cardbox.new { border-top: 6px solid var(--green); }
+  .note { border-radius: 14px; padding: 12px 14px; font-size: 14px; font-weight: 700; }
+  .old .note { background: var(--blue-soft); color: #2d526d; }
+  .new .note { background: var(--green-soft); color: #1f4c3a; }
+  .timeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+  .tl { border: 1px solid var(--line); border-radius: 18px; padding: 16px; background: #faf8f2; position: relative; }
+  .tl .date { font-size: 12px; font-weight: 800; color: var(--orange); letter-spacing: .04em; }
+  .tl b { display: block; font-size: 15px; margin: 4px 0 2px; }
+  .tl p { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.6; }
+  .callout { margin-top: 18px; padding: 16px 20px; border-left: 5px solid var(--orange); background: var(--orange-soft); border-radius: 4px 16px 16px 4px; font-size: 15px; }
+  .callout b { color: #8e431e; }
+
+  /* ---------- 2. Three actors ---------- */
+  .agents { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .agent-card { border: 1px solid var(--line); border-radius: 24px; padding: 24px; background: var(--card); position: relative; overflow: hidden; }
+  .agent-card .emoji { font-size: 40px; line-height: 1; }
+  .agent-card h3 { font-size: 20px; margin: 10px 0 4px; }
+  .agent-card .tagline { font-size: 14px; font-weight: 700; color: var(--green); margin: 0 0 8px; }
+  .agent-card p { font-size: 14px; color: var(--muted); margin: 0; }
+  .agent-card.wide { grid-column: 1 / -1; }
+  .agent-card.iface { border-left: 6px solid var(--red); }
+  .agent-card.chat { border-left: 6px solid var(--blue); }
+  .agent-card.model { border-left: 6px solid var(--green); }
+  .agent-card.graph { border-left: 6px solid var(--orange); }
+  .mini-flow { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .pill { padding: 8px 14px; border-radius: 14px; font-size: 13px; font-weight: 800; background: #f5f2e9; border: 1px solid var(--line); }
+  .pill.green { background: var(--green-soft); color: #1f4c3a; border-color: transparent; }
+  .pill.orange { background: var(--orange-soft); color: #8e431e; border-color: transparent; }
+  .pill.blue { background: var(--blue-soft); color: #2d526d; border-color: transparent; }
+  .pill.purple { background: var(--purple-soft); color: var(--purple); border-color: transparent; }
+  .mini-arrow { color: #9a9f94; font-weight: 900; }
+
+  /* ---------- 3. Stack / landscape ---------- */
+  .stack { display: grid; gap: 12px; }
+  .layer { border-radius: 20px; padding: 18px 20px; border: 1px solid var(--line); background: #faf8f2; }
+  .layer .label { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--muted); margin-bottom: 10px; }
+  .layer.top { background: var(--purple-soft); border-color: transparent; }
+  .layer.core { background: var(--green-soft); border-color: transparent; }
+  .layer.base { background: var(--blue-soft); border-color: transparent; }
+  .layer .label { color: #4f5a55; }
+  .mods { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mod { background: rgba(255,253,248,.85); border: 1px solid rgba(36,49,46,.08); border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 700; }
+  .mod small { display: block; font-weight: 500; font-size: 11px; color: var(--muted); }
+  .side-mods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+  .side { border: 1px solid var(--line); border-radius: 18px; padding: 16px; background: var(--card); }
+  .side .emoji { font-size: 26px; line-height: 1; }
+  .side b { display: block; font-size: 14px; margin: 6px 0 2px; }
+  .side p { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.55; }
+  .side code { font-size: 11px; color: var(--green); }
+
+  /* ---------- 4. Lifecycle ---------- */
+  .flow { display: flex; align-items: stretch; justify-content: center; gap: 10px; }
+  .flow-step { flex: 1; text-align: center; padding: 20px 10px; border-radius: 18px; background: #f5f2e9; min-width: 0; }
+  .flow-step .icon { font-size: 38px; line-height: 1.2; display: block; margin-bottom: 8px; }
+  .flow-step b { display: block; font-size: 16px; }
+  .flow-step small { display: block; color: var(--muted); font-size: 12px; line-height: 1.55; margin-top: 4px; }
+  .flow-step code { font-size: 11px; color: var(--blue); word-break: break-all; }
+  .arrow { align-self: center; color: #9a9f94; font-size: 24px; font-weight: 900; flex: 0 0 auto; }
+  .id-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+  .id-card { border-radius: 18px; padding: 16px 18px; border: 1px solid var(--line); background: #faf8f2; }
+  .id-card b { display: block; font-size: 16px; }
+  .id-card p { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  .id-card.run { border-left: 5px solid var(--orange); }
+  .id-card.session { border-left: 5px solid var(--blue); }
+
+  /* ---------- 5. Superpowers ---------- */
+  .powers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .feature { border: 1px solid var(--line); border-radius: 22px; padding: 20px; background: var(--card); }
+  .feature .emoji { font-size: 32px; line-height: 1; }
+  .feature b { display: block; font-size: 16px; margin: 8px 0 4px; }
+  .feature p { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.65; }
+  .feature .k { display: inline-block; margin-top: 10px; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: #f0ede4; color: var(--muted); }
+
+  /* ---------- 6. Four compositions ---------- */
+  .compose { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .compose-card { border: 1px solid var(--line); border-radius: 22px; padding: 20px; background: var(--card); }
+  .compose-card .top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .compose-card .num { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 900; font-size: 15px; flex: 0 0 auto; }
+  .compose-card:nth-child(1) .num { background: var(--green-soft); color: var(--green); }
+  .compose-card:nth-child(2) .num { background: var(--blue-soft); color: var(--blue); }
+  .compose-card:nth-child(3) .num { background: var(--orange-soft); color: var(--orange); }
+  .compose-card:nth-child(4) .num { background: var(--purple-soft); color: var(--purple); }
+  .compose-card h3 { margin: 0; font-size: 17px; }
+  .compose-card p { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+  .diagram { border-radius: 14px; background: #f5f2e9; padding: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; min-height: 62px; }
+  .box { padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; background: var(--card); border: 1px solid var(--line); }
+  .box.green { background: var(--green-soft); border-color: transparent; color: #1f4c3a; }
+  .box.orange { background: var(--orange-soft); border-color: transparent; color: #8e431e; }
+  .box.blue { background: var(--blue-soft); border-color: transparent; color: #2d526d; }
+  .box.purple { background: var(--purple-soft); border-color: transparent; color: var(--purple); }
+  .nest { border: 2px dashed #cfcbbd; border-radius: 12px; padding: 6px; display: flex; align-items: center; gap: 6px; }
+
+  /* ---------- 7. Real example ---------- */
+  .order-map { display: grid; gap: 14px; }
+  .order-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .order-node { border-radius: 16px; padding: 12px 16px; font-weight: 800; font-size: 14px; border: 1px solid var(--line); background: #faf8f2; text-align: center; min-width: 96px; }
+  .order-node small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .order-node.a { background: var(--red-soft); border-color: transparent; color: var(--red); }
+  .order-node.b { background: var(--blue-soft); border-color: transparent; color: var(--blue); }
+  .order-node.par { background: var(--green-soft); border-color: transparent; color: #1f4c3a; }
+  .order-node.f { background: var(--orange-soft); border-color: transparent; color: #8e431e; }
+  .order-node.g { background: var(--purple-soft); border-color: transparent; color: var(--purple); }
+  .parallel-box { border: 2px dashed #b9c9b8; border-radius: 18px; padding: 12px; display: grid; gap: 8px; background: rgba(223,236,226,.35); }
+  .parallel-box .label { font-size: 11px; font-weight: 800; color: var(--green); text-align: center; letter-spacing: .05em; }
+  .branch { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .branch .order-node { min-width: 140px; padding: 8px 12px; font-size: 13px; }
+  .pause-flag { font-size: 12px; font-weight: 800; color: #8e431e; background: var(--orange-soft); padding: 4px 10px; border-radius: 99px; }
+  .points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+  .point { border: 1px solid var(--line); border-radius: 16px; padding: 14px; background: #faf8f2; }
+  .point b { display: block; font-size: 14px; }
+  .point p { font-size: 12px; color: var(--muted); margin: 4px 0 0; line-height: 1.6; }
+
+  /* ---------- 8. When to use ---------- */
+  .use-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use { border-radius: 22px; padding: 22px; border: 1px solid var(--line); background: var(--card); }
+  .use.yes { border-top: 6px solid var(--green); }
+  .use.no { border-top: 6px solid var(--red); }
+  .use h3 { margin: 0 0 10px; font-size: 19px; display: flex; align-items: center; gap: 8px; }
+  .use ul { margin: 0; padding-left: 20px; }
+  .use li { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+  .use li b { color: var(--ink); }
+
+  .big-idea { text-align: center; background: var(--green); color: white; border-radius: 30px; padding: 40px 24px; margin-top: 22px; }
+  .big-idea .small { font-size: 13px; letter-spacing: .15em; opacity: .75; font-weight: 700; }
+  .big-idea h2 { margin: 12px 0; font-size: clamp(24px, 4vw, 36px); color: white; }
+  .big-idea p { margin: 0 auto; font-size: 17px; opacity: .92; max-width: 780px; }
+
+  /* ---------- 9. Glossary ---------- */
+  .glossary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .term { font-size: 14px; color: var(--muted); padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+  .term b { display: block; color: var(--ink); margin-bottom: 4px; }
+  .term .en { font-size: 11px; font-weight: 800; color: var(--green); letter-spacing: .03em; display: block; margin-bottom: 4px; }
+
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 10px 0 45px; line-height: 1.8; }
+  footer a { color: var(--green); }
+
+  @media (max-width: 820px) {
+    .compare, .agents, .id-grid, .powers, .compose, .use-grid { grid-template-columns: 1fr; }
+    .timeline { grid-template-columns: 1fr; }
+    .side-mods { grid-template-columns: 1fr 1fr; }
+    .flow { flex-direction: column; }
+    .arrow { transform: rotate(90deg); line-height: 1; }
+    .glossary, .points { grid-template-columns: 1fr 1fr; }
+    .section-head { grid-template-columns: 56px 1fr; gap: 14px; }
+    .number { width: 52px; height: 52px; border-radius: 16px; font-size: 24px; }
+  }
+  @media (max-width: 520px) {
+    .glossary, .points, .side-mods { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ HERO ============ -->
+  <header class="hero">
+    <div class="eyebrow">ELI5 · 从零认识一个库</div>
+    <h1>给 AI 一张<br>“会干活的图纸”</h1>
+    <p><b>spring-ai-agent</b> 是 Spring 官方的实验性智能体框架：把“大模型聊天”变成“可编排、可暂停、可恢复、可测试的流程图”。</p>
+    <div class="hero-art">
+      <div class="hero-badge"><span class="ico">🧠</span> 会说话的模型</div>
+      <span class="plus">→</span>
+      <div class="hero-badge"><span class="ico">🗺️</span> 一张流程图纸</div>
+      <span class="plus">→</span>
+      <div class="hero-badge"><span class="ico">🤖</span> 会办事的 Agent</div>
+    </div>
+    <div class="chips">
+      <span class="chip green">0.8.x · 实验版</span>
+      <span class="chip">基于 Spring AI 2.1</span>
+      <span class="chip">Java + Kotlin</span>
+      <span class="chip orange">计划 2027-05 并入 Spring AI 3.0</span>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <a href="#what">它是什么</a>
+    <a href="#actors">三个主角</a>
+    <a href="#landscape">全景图</a>
+    <a href="#lifecycle">怎么跑</a>
+    <a href="#powers">超能力</a>
+    <a href="#compose">四种拼法</a>
+    <a href="#example">真实例子</a>
+    <a href="#when">什么时候用</a>
+    <a href="#glossary">词典</a>
+  </nav>
+
+  <!-- ============ 1 ============ -->
+  <section id="what" class="s1">
+    <div class="section-head">
+      <div class="number">1</div>
+      <div>
+        <h2>它是什么？</h2>
+        <p class="subtitle">先有“会说话的大脑”，再有“会干活的流程”。</p>
+      </div>
+    </div>
+
+    <div class="picture">
+      <div class="compare">
+        <div class="cardbox old">
+          <div class="big">💬</div>
+          <h3>Spring AI 2.1 · ChatClient</h3>
+          <p>像一个很会聊天的员工：你问一句，他答一句。能挂工具、加 Advisor，但“先做哪步、失败怎么办、要不要等人批准”得你自己写代码。</p>
+          <div class="note">强项：模型接入、Prompt、工具、结构化输出</div>
+        </div>
+        <div class="cardbox new">
+          <div class="big">🗺️</div>
+          <h3>spring-ai-agent · Agent / Graph</h3>
+          <p>像给员工发了一本“作业流程图”：第几步做什么、哪里并行、哪里等人签字、哪里可以存档重来，全部画在一张类型安全的图里。</p>
+          <div class="note">强项：流程编排、暂停恢复、多智能体、可测试</div>
+        </div>
+      </div>
+
+      <div class="timeline">
+        <div class="tl">
+          <div class="date">2026-12-03</div>
+          <b>🚀 首次公开 0.8.0</b>
+          <p>Spring 官方实验项目，与 JetBrains 合作，借鉴 Koog 框架的设计经验。</p>
+        </div>
+        <div class="tl">
+          <div class="date">现在 · 0.8.x</div>
+          <b>🧪 预览 / 实验阶段</b>
+          <p>本仓库 <code>backend/mastercontrol</code> 使用的就是 <code>0.8.1</code>。API 仍可能变化。</p>
+        </div>
+        <div class="tl">
+          <div class="date">计划 2027-05</div>
+          <b>🧩 并入 Spring AI 3.0</b>
+          <p>它不是要取代 Spring AI，而是给 Spring AI 补上“智能体编排”这一层。</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>一句话定位：</b>Spring AI 负责“怎么和模型说话”，spring-ai-agent 负责“怎么让模型按步骤把事办完”。
+      </div>
+      <p class="caption">Maven 坐标：<code>org.springframework.experimental.ai:spring-ai-agent:0.8.x</code> · 要求 JDK 17+（本仓库用 21）</p>
+    </div>
+  </section>
+
+  <!-- ============ 2 ============ -->
+  <section id="actors" class="s2">
+    <div class="section-head">
+      <div class="number">2</div>
+      <div>
+        <h2>三个主角，一个接口</h2>
+        <p class="subtitle">不管多复杂的智能体，对外都只是一个“有类型”的盒子：进去 I，出来 O。</p>
+      </div>
+    </div>
+
+    <div class="picture">
+      <div class="agents">
+        <div class="agent-card iface wide">
+          <div class="emoji">🔌</div>
+          <h3><code>Agent&lt;I, O&gt;</code> —— 统一插座</h3>
+          <p class="tagline">输入是 Java record / Kotlin data class，输出也是。不是一串聊天消息！</p>
+          <div class="mini-flow">
+            <span class="pill blue">输入 I（比如 OrderIds）</span>
+            <span class="mini-arrow">→</span>
+            <span class="pill green">Agent</span>
+            <span class="mini-arrow">→</span>
+            <span class="pill orange">输出 O（比如 OrderDetails）</span>
+          </div>
+          <p class="caption">类型安全的好处：节点之间接错“插头”，编译期就报错；每个节点也能单独写单元测试。</p>
+        </div>
+
+        <div class="agent-card chat">
+          <div class="emoji">💬</div>
+          <h3>ChatClientAgent</h3>
+          <p class="tagline">把现有的 ChatClient 包成 Agent</p>
+          <p>直接复用 Spring AI 的 <code>ChatModel</code>、Advisor、工具和结构化输出。想快速把一个聊天机器人升级成 Agent，从它开始。</p>
+        </div>
+
+        <div class="agent-card model">
+          <div class="emoji">🔁</div>
+          <h3>ModelGraphAgent</h3>
+          <p class="tagline">一个模型 + 一堆工具，图管着每一步</p>
+          <p>模型自己决定调哪个工具，但“调完工具要不要再问模型、最多循环几次、什么时候校验输出”都由图控制。</p>
+          <div class="mini-flow">
+            <span class="pill green">模型</span>
+            <span class="mini-arrow">⇄</span>
+            <span class="pill orange">工具</span>
+            <span class="mini-arrow">→</span>
+            <span class="pill blue">输出校验</span>
+          </div>
+        </div>
+
+        <div class="agent-card graph">
+          <div class="emoji">🎼</div>
+          <h3>GraphAgent</h3>
+          <p class="tagline">自己不带模型，只当“总指挥”</p>
+          <p>把多个子 Agent 当成图里的节点，按顺序、分支、并行去调度。本仓库的 A～G 七个 Agent 就是它串起来的。</p>
+          <div class="mini-flow">
+            <span class="pill orange">A</span>
+            <span class="mini-arrow">→</span>
+            <span class="pill orange">B</span>
+            <span class="mini-arrow">→</span>
+            <span class="pill green">C ∥ D ∥ E</span>
+            <span class="mini-arrow">→</span>
+            <span class="pill orange">F → G</span>
+          </div>
+        </div>
+      </div>
+      <p class="caption">还有：<code>AgentNodes</code> 提供现成积木（子 Agent、并行、中断、子图），<code>ToolCallLoop</code> 是预置的“模型调工具”循环图。</p>
+    </div>
+  </section>
+
+  <!-- ============ 3 ============ -->
+  <section id="landscape" class="s3">
+    <div class="section-head">
+      <div class="number">3</div>
+      <div>
+        <h2>全景图：它站在哪一层？</h2>
+        <p class="subtitle">底下是 Spring AI，中间是智能体骨架，旁边挂着一圈“外设”模块。</p>
+      </div>
+    </div>
+
+    <div class="picture">
+      <div class="stack">
+        <div class="layer top">
+          <div class="label">🛰️ 对外连接 · 可选模块</div>
+          <div class="mods">
+            <div class="mod">spring-ai-agent-a2a-client<small>把远程 Agent 当本地 Agent 用</small></div>
+            <div class="mod">spring-ai-agent-a2a-server<small>把本地 Agent 暴露成 A2A 服务</small></div>
+            <div class="mod">a2a-server-autoconfigure<small>Spring Boot 自动配置</small></div>
+          </div>
+        </div>
+
+        <div class="layer core">
+          <div class="label">🤖 核心 · spring-ai-agent</div>
+          <div class="mods">
+            <div class="mod">Agent&lt;I,O&gt;<small>统一接口</small></div>
+            <div class="mod">GraphAgent<small>多 Agent 编排</small></div>
+            <div class="mod">ModelGraphAgent<small>模型 + 工具图</small></div>
+            <div class="mod">Graph / Node / Edge<small>类型安全流程图</small></div>
+            <div class="mod">Context / Events<small>上下文、生命周期事件</small></div>
+            <div class="mod">Features<small>横切能力开关</small></div>
+            <div class="mod">Streaming<small>流式输出</small></div>
+          </div>
+        </div>
+
+        <div class="layer base">
+          <div class="label">🧠 底座 · Spring AI 2.1</div>
+          <div class="mods">
+            <div class="mod">ChatModel / ChatClient</div>
+            <div class="mod">Tool Calling</div>
+            <div class="mod">Advisors</div>
+            <div class="mod">Structured Output</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="side-mods">
+        <div class="side">
+          <div class="emoji">💾</div>
+          <b>checkpoint</b>
+          <p><code>CheckpointFeature</code>：每个节点跑完存快照，崩了/暂停了能从断点继续。</p>
+        </div>
+        <div class="side">
+          <div class="emoji">🧵</div>
+          <b>session</b>
+          <p><code>SessionFeature</code>：把多轮对话存进 <code>SessionService</code>，记住上下文。</p>
+        </div>
+        <div class="side">
+          <div class="emoji">🧪</div>
+          <b>test</b>
+          <p><code>spring-ai-agent-test</code>：测试辅助；官方用 <code>ScriptedChatModel</code> 离线测试。</p>
+        </div>
+        <div class="side">
+          <div class="emoji">🌊</div>
+          <b>stream-source</b>
+          <p>新一代流式库：虚拟线程 + 阻塞循环，不强制上 Reactor。</p>
+        </div>
+      </div>
+      <p class="caption">核心只有“Agent + Graph”两件事，其余都是可插拔的能力模块。</p>
+    </div>
+  </section>
+
+  <!-- ============ 4 ============ -->
+  <section id="lifecycle" class="s4">
+    <div class="section-head">
+      <div class="number">4</div>
+      <div>
+        <h2>一次任务，怎么跑？</h2>
+        <p class="subtitle">从输入到输出，框架在中间帮你做了这些事。</p>
+      </div>
+    </div>
+
+    <div class="picture">
+      <div class="flow">
+        <div class="flow-step">
+          <span class="icon">📥</span>
+          <b>输入 I</b>
+          <small>一个类型化对象<br>不是散装的聊天消息</small>
+        </div>
+        <div class="arrow">→</div>
+        <div class="flow-step">
+          <span class="icon">🪪</span>
+          <b>建 Run</b>
+          <small>分配 <code>runId</code><br>装进上下文 Context</small>
+        </div>
+        <div class="arrow">→</div>
+        <div class="flow-step">
+          <span class="icon">🗺️</span>
+          <b>走图</b>
+          <small>按节点执行<br>分支 / 并行 / 子图</small>
+        </div>
+        <div class="arrow">→</div>
+        <div class="flow-step">
+          <span class="icon">🛠️</span>
+          <b>调工具 / 子 Agent</b>
+          <small>模型决定或图决定<br>循环有次数上限</small>
+        </div>
+        <div class="arrow">→</div>
+        <div class="flow-step">
+          <span class="icon">📤</span>
+          <b>输出 O</b>
+          <small>或暂停等人<br>或流式吐事件</small>
+        </div>
+      </div>
+
+      <div class="id-grid">
+        <div class="id-card run">
+          <b>🆔 runId —— “这一次任务的存档号”</b>
+          <p>同一次运行里的检查点、恢复、事件都靠它串起来。恢复任务时，框架靠它找回快照，已经跑完的节点不重跑。</p>
+        </div>
+        <div class="id-card session">
+          <b>🧵 sessionId —— “这一段对话的连续编号”</b>
+          <p>同一个人接着聊，用 sessionId 把历史消息接上。简单记：<b>run 管一次任务，session 管一段对话。</b></p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <b>上下文 Context 里装什么？</b> 对话消息、运行属性（attributes）、节点间传递的数据。子 Agent 会继承父 Agent 的属性，比如“当前登录用户”，而且<b>模型无法伪造</b>这些属性。
+      </div>
+      <p class="caption">框架还会发出生命周期事件（<code>AgentLifecycleHook</code> / events），你可以挂日志、监控、追踪。</p>
+    </div>
+  </section>
+
+  <!-- ============ 5 ============ -->
+  <section id="powers" class="s5">
+    <div class="section-head">
+      <div class="number">5</div>
+      <div>
+        <h2>六个超能力</h2>
+        <p class="subtitle">这些能力不是“顺便带的”，而是框架从第一天就设计进去的。</p>
+      </div>
+    </div>
+
+    <div class="picture">
+      <div class="powers">
+        <div class="feature">
+          <div class="emoji">🔁</div>
+          <b>工具调用循环</b>
+          <p>模型想调工具 → 执行工具 → 结果喂回模型 → 直到它给出答案。预置 <code>ToolCallLoop</code> 图，也可当子图嵌进大流程。</p>
+          <span class="k">默认最多 100 次节点执行</span>
+        </div>
+        <div class="feature">
+          <div class="emoji">⚡</div>
+          <b>并行分支</b>
+          <p>多个节点同时跑（Java 21 虚拟线程），按策略收结果：全部成功、第一个成功、法定人数 + 超时。</p>
+          <span class="k">SelectionPolicy.all() / firstSuccess / quorum</span>
+        </div>
+        <div class="feature">
+          <div class="emoji">✋</div>
+          <b>人工审批（Human-in-the-loop）</b>
+          <p>流程走到敏感步骤就停下，抛 <code>InteractionRequiredException</code> 等人给一个类型化答复，再继续；重启后也能恢复。</p>
+          <span class="k">AgentNodes.interrupt</span>
+        </div>
+        <div class="feature">
+          <div class="emoji">💾</div>
+          <b>检查点与断点续跑</b>
+          <p><code>CheckpointFeature</code> 在每个节点完成后保存状态。进程崩了或主动暂停，凭 <code>runId</code> 从快照恢复，不重复干已完成的活。</p>
+          <span class="k">内存 / 文件 / 自定义 Store</span>
+        </div>
+        <div class="feature">
+          <div class="emoji">🧵</div>
+          <b>会话记忆</b>
+          <p><code>SessionFeature</code> 把对话存进 Spring AI 的 <code>SessionService</code>，让 Agent 记得上一轮说了什么。</p>
+          <span class="k">spring-ai-agent-session</span>
+        </div>
+        <div class="feature">
+          <div class="emoji">🌊</div>
+          <b>流式与事件</b>
+          <p>不用 Reactor 也能流式输出：基于 stream-source 库，阻塞循环 + 虚拟线程，还兼容 Reactive Streams。并行分支的流式片段会带路径区分来源。</p>
+          <span class="k">streaming deltas + events</span>
+        </div>
+      </div>
+      <p class="caption">另外还有：子图 / 子 Agent / Agent-as-Tool 嵌套，以及内置的 A2A（Agent-to-Agent）协议支持。</p>
+    </div>
+  </section>
+
+  <!-- ============ 6 ============ -->
+  <section id="compose" class="s6">
+    <div class="section-head">
+      <div class="number">6</div>
+      <div>
+        <h2>四个 Agent，四种拼法</h2>
+        <p class="subtitle">小积木怎么拼成大系统？记住这四种关系就够了。</p>
+      </div>
+    </div>
+
+    <div class="picture">
+      <div class="compose">
+        <div class="compose-card">
+          <div class="top"><div class="num">1</div><h3>子图 Subgraph</h3></div>
+          <p>把一张图嵌进另一张图。<b>共用同一个模型和对话</b>，适合复用“工具调用循环”这种标准片段。</p>
+          <div class="diagram">
+            <div class="nest">
+              <span class="box green">大图</span>
+              <span class="mini-arrow">→</span>
+              <div class="nest">
+                <span class="box green">子图</span>
+                <span class="box">节点</span>
+              </div>
+              <span class="mini-arrow">→</span>
+              <span class="box green">继续</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="compose-card">
+          <div class="top"><div class="num">2</div><h3>子 Agent Subagent</h3></div>
+          <p>子 Agent <b>有自己的模型和对话</b>，父 Agent 把一件事整个交给它，拿回一个类型化结果。</p>
+          <div class="diagram">
+            <span class="box orange">父 Agent</span>
+            <span class="mini-arrow">→</span>
+            <span class="box blue">子 Agent 🧠</span>
+            <span class="mini-arrow">→</span>
+            <span class="box orange">结果</span>
+          </div>
+        </div>
+
+        <div class="compose-card">
+          <div class="top"><div class="num">3</div><h3>当工具 Agent-as-Tool</h3></div>
+          <p>把子 Agent 包成一个工具（<code>AgentTools</code>），由<b>父 Agent 的模型决定</b>什么时候调用它。</p>
+          <div class="diagram">
+            <span class="box orange">父模型</span>
+            <span class="mini-arrow">→</span>
+            <span class="box purple">🛠️ 工具 = 子 Agent</span>
+            <span class="mini-arrow">→</span>
+            <span class="box orange">回到父模型</span>
+          </div>
+        </div>
+
+        <div class="compose-card">
+          <div class="top"><div class="num">4</div><h3>远程 A2A</h3></div>
+          <p>对方是另一台机器上的 Agent？用 <code>A2ARemoteAgent</code> 按 A2A 协议调用，用起来和本地 Agent 一样。</p>
+          <div class="diagram">
+            <span class="box orange">本地 Agent</span>
+            <span class="mini-arrow">→</span>
+            <span class="box purple">A2A 协议</span>
+            <span class="mini-arrow">→</span>
+            <span class="box blue">远程 Agent</span>
+          </div>
+        </div>
+      </div>
+      <p class="caption">选择口诀：要共用模型和上下文 → 子图；要独立思考和对话 → 子 Agent；要让模型自己决定用不用 → 当工具；跨进程/跨团队 → A2A。</p>
+    </div>
+  </section>
+
+  <!-- ============ 7 ============ -->
+  <section id="example" class="s7">
+    <div class="section-head">
+      <div class="number">7</div>
+      <div>
+        <h2>本仓库里的真实例子</h2>
+        <p class="subtitle"><code>backend/mastercontrol</code> 的订单查询 POC：七个本地 Mock Agent，没有模型密钥也能跑。</p>
+      </div>
+    </div>
+
+    <div class="picture">
+      <div class="order-map">
+        <div class="order-row">
+          <div class="order-node a">A 解析问题<small>question → OrderIds</small></div>
+          <span class="mini-arrow">→</span>
+          <div class="order-node b">B 查订单<small>→ OrderIds</small></div>
+          <span class="mini-arrow">→</span>
+          <div class="parallel-box">
+            <div class="label">⚡ AgentNodes.parallel · SelectionPolicy.all()</div>
+            <div class="branch">
+              <div class="order-node par">C 商品 P42<small>→ 蓝色书包</small></div>
+              <div class="order-node par">D 店铺 S08<small>→ 小熊文具店</small></div>
+              <div class="order-node par">E 运单 T77<small>→ 明天下午</small></div>
+            </div>
+          </div>
+          <span class="mini-arrow">→</span>
+          <span class="pause-flag">⏸️ 暂停点 beforeF</span>
+          <span class="mini-arrow">→</span>
+          <div class="order-node f">F 汇总<small>→ OrderDetails</small></div>
+          <span class="mini-arrow">→</span>
+          <div class="order-node g">G 答复<small>→ String</small></div>
+        </div>
+      </div>
+
+      <div class="points">
+        <div class="point">
+          <b>⚡ 真并行</b>
+          <p>C / D / E 分别睡 300 / 200 / 100 ms，三个线程时间重叠；F 等最慢的分支结束后才开始，结果仍按声明顺序组装。</p>
+        </div>
+        <div class="point">
+          <b>💾 暂停与恢复</b>
+          <p>可恢复入口挂了 <code>CheckpointFeature</code>。到 F 前由 <code>AgentNodes.interrupt</code> 抛暂停信号；恢复时只传 runId，三份数据从快照还原。</p>
+        </div>
+        <div class="point">
+          <b>🎯 同一张图，两种用法</b>
+          <p><code>direct</code> 一路跑完；<code>resumable</code> 多了检查点和拦截器。业务 Agent 完全不用改，只处理自己的输入输出。</p>
+        </div>
+      </div>
+      <p class="caption">从 <code>backend/mastercontrol/src/main/java/com/dzc/mastercontrol/graph/OrderGraph.java</code> 开始读，所有概念都能对上号。</p>
+    </div>
+  </section>
+
+  <!-- ============ 8 ============ -->
+  <section id="when" class="s8">
+    <div class="section-head">
+      <div class="number">8</div>
+      <div>
+        <h2>什么时候该用它？</h2>
+        <p class="subtitle">工具没有好坏，只有合不合手。尤其要记住：它现在还是实验版。</p>
+      </div>
+    </div>
+
+    <div class="picture">
+      <div class="use-grid">
+        <div class="use yes">
+          <h3>✅ 很适合</h3>
+          <ul>
+            <li><b>多步骤任务：</b>要先解析、再查询、再汇总，步骤之间有明确依赖。</li>
+            <li><b>要调工具：</b>模型需要反复调工具，还要限制循环次数、校验输出。</li>
+            <li><b>要人把关：</b>敏感操作前停下来等审批，批完继续。</li>
+            <li><b>要能恢复：</b>长流程怕中断，需要检查点、断点续跑。</li>
+            <li><b>要并行：</b>多个分支同时查，再汇总结果。</li>
+            <li><b>多智能体协作：</b>子图、子 Agent、Agent-as-Tool、A2A。</li>
+            <li><b>要可测试：</b>节点输入输出都是类型化对象，能单测。</li>
+          </ul>
+        </div>
+        <div class="use no">
+          <h3>❌ 先别急着用</h3>
+          <ul>
+            <li><b>只需要一问一答：</b>直接用 Spring AI 的 <code>ChatClient</code> 更简单。</li>
+            <li><b>关键生产系统：</b>0.8.x 是预览版，API 可能变；官方目前更欢迎提 Issue 而不是 PR。</li>
+            <li><b>需要开箱即用的持久化：</b>检查点存储、超时、重试策略要按业务自己补齐（POC 里就明确没做重试和过期）。</li>
+            <li><b>团队不熟悉 Spring AI：</b>先把 ChatModel、ChatClient、工具调用、Advisor 搞清楚，再上这一层。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="big-idea">
+        <div class="small">记住这一句就够了</div>
+        <h2>Spring AI 让模型会说话，<br>spring-ai-agent 让模型按图纸办事。</h2>
+        <p>Agent 是盒子，Graph 是图纸，Feature 是外挂，Checkpoint 是存档点。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 9 ============ -->
+  <section id="glossary" class="s9">
+    <div class="section-head">
+      <div class="number">9</div>
+      <div>
+        <h2>小词典</h2>
+        <p class="subtitle">看文档遇到这些词，回来查一眼。</p>
+      </div>
+    </div>
+
+    <div class="picture">
+      <div class="glossary">
+        <div class="term">
+          <span class="en">AGENT</span>
+          <b>Agent&lt;I, O&gt;</b>
+          有类型输入输出的智能体统一接口。同步/异步运行都行。
+        </div>
+        <div class="term">
+          <span class="en">GRAPH</span>
+          <b>Graph / Node / Edge</b>
+          流程图、节点、连线。节点和连线的数据类型编译期检查；连线可以带条件和转换。
+        </div>
+        <div class="term">
+          <span class="en">MODEL GRAPH AGENT</span>
+          <b>ModelGraphAgent</b>
+          管一个模型和它的工具，图决定模型调用、工具循环、输出校验和审批。
+        </div>
+        <div class="term">
+          <span class="en">GRAPH AGENT</span>
+          <b>GraphAgent</b>
+          不带自己的模型，只编排多个子 Agent / 子图。
+        </div>
+        <div class="term">
+          <span class="en">FEATURE</span>
+          <b>Feature</b>
+          横切能力的开关，比如检查点、会话记忆。挂到 Agent 上即可生效。
+        </div>
+        <div class="term">
+          <span class="en">CHECKPOINT</span>
+          <b>CheckpointFeature</b>
+          节点完成后保存状态，支持内存、文件、自定义存储；用于暂停和崩溃恢复。
+        </div>
+        <div class="term">
+          <span class="en">SESSION</span>
+          <b>SessionFeature</b>
+          管理多轮对话记忆，底层是 Spring AI 的 SessionService。
+        </div>
+        <div class="term">
+          <span class="en">RUN ID</span>
+          <b>RunIdentification</b>
+          一次运行的完整标识，包含 runId 等；检查点和恢复都认它。
+        </div>
+        <div class="term">
+          <span class="en">A2A</span>
+          <b>Agent-to-Agent</b>
+          智能体之间的通信协议。这个库既有客户端也有服务端，甚至支持 gRPC。
+        </div>
+        <div class="term">
+          <span class="en">TOOL CALL LOOP</span>
+          <b>ToolCallLoop</b>
+          预置的“模型 ↔ 工具”循环图，可以单独用，也可以当子图嵌入。
+        </div>
+        <div class="term">
+          <span class="en">HUMAN IN THE LOOP</span>
+          <b>Interrupt</b>
+          图里的“暂停等人”节点，抛 InteractionRequiredException，恢复时带答复继续。
+        </div>
+        <div class="term">
+          <span class="en">KOOG</span>
+          <b>Koog</b>
+          JetBrains 的 Kotlin 开源智能体框架。spring-ai-agent 与 JetBrains 合作，借鉴了它的设计。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>根据 spring-ai-agent 0.8.x 的 README、Spring 官方发布说明与本仓库 <code>backend/mastercontrol</code> 代码整理 · 2026-12-26</p>
+    <p>项目仍在实验阶段，API 与模块可能变化，请以官方文档和仓库为准。<br>
+      仓库：<a href="https://github.com/spring-projects-experimental/spring-ai-agent">spring-projects-experimental/spring-ai-agent</a>
+    </p>
+  </footer>
+
+</div>
+</body>
+</html>

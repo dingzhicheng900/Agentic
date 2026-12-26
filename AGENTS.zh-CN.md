@@ -39,3 +39,13 @@ Vitest 测试文件按 `*.test.ts` 命名，与被测代码放在同一目录。
 ## 提交与拉取请求（PR）
 
 提交信息以类型前缀开头，后接简短的中文摘要。现有提交使用了 `feat:` 和 `docs:`。提交 PR 时，请说明改动内容，附上相关 Issue 的链接，并列出已执行的检查。若界面外观有变化，请附上截图。
+
+## Obsidian 知识库
+
+与本工作区绑定的 Obsidian 知识库位于本仓库之外：
+
+- vault 根目录：`D:\Obsidan`，即 Obsidian 中已注册的库。目录名是 `Obsidan`，不是 `Obsidian`。
+- 笔记目录：`D:\Obsidan\Dzc`。知识库正文都在这里，包括 `欢迎.md`。新笔记写入此目录。
+- Git：vault 根目录是一个 Git 仓库，远程地址为 `https://gitee.com/Dzc1623792752/obsidian.git`。
+
+`obsidian` 命令不在 `PATH` 中。调用 Obsidian 自带的 CLI 时请使用完整路径 `C:\Program Files\Obsidian\Obsidian.com`。该 CLI 需在 Obsidian 设置（Settings > General > Advanced）中开启。若提示 CLI 未启用，请直接以 Markdown 文件的方式读写笔记，不要修改 Obsidian 的配置。
