@@ -1,0 +1,1159 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>总控编排 · 订单查询 POC 可视化演示</title>
+<style>
+  :root{
+    --bg:#f3f6f9; --paper:#fff; --canvas:#fbfdff; --ink:#182c43; --muted:#53667c; --line:#dce4ec; --soft:#f1f5f9;
+    --dot:#dbe5ee; --wire:#6f859b;
+    --accent:#087967; --accent-hover:#066456; --accent-ink:#fff;
+    --wait:#5549ab; --wait-edge:#7666cf; --wait-pale:#efecff; --wait-ink:#fff;
+    --run:#a84e12; --run-edge:#c96a12; --run-pale:#fff0dd;
+    --bad:#b3261e; --bad-edge:#d9534b; --bad-pale:#fdecea;
+    --bar:#173850; --bar-ink:#fff;
+    --shadow:0 6px 20px rgba(41,60,85,.06); --card-shadow:0 3px 8px rgba(45,73,109,.055);
+    --font-ui:"PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    --font-mono:"Cascadia Code","JetBrains Mono",ui-monospace,"SF Mono",Consolas,"Microsoft YaHei",monospace;
+    --r-board:20px; --r-card:14px; --r-pill:999px;
+    --dur:150ms; --ease:cubic-bezier(.2,0,0,1);
+    --lane-w:164px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0e1723; --paper:#182536; --canvas:#142233; --ink:#edf5fc; --muted:#b0bfd0; --line:#32465a; --soft:#1e2f42;
+      --dot:#22384b; --wire:#8fa6bd;
+      --accent:#6ee5cb; --accent-hover:#8ff0dc; --accent-ink:#0e1723;
+      --wait:#c6baff; --wait-edge:#aa96fb; --wait-pale:#302e51; --wait-ink:#0e1723;
+      --run:#ffb877; --run-edge:#e39a56; --run-pale:#4a3218;
+      --bad:#ff8a80; --bad-edge:#ff5c52; --bad-pale:#4a1f1c;
+      --bar:#8ccaff; --bar-ink:#0e1723;
+      --shadow:0 6px 20px rgba(0,0,0,.28); --card-shadow:0 3px 8px rgba(0,0,0,.24);
+    }
+  }
+  *{box-sizing:border-box}
+  body,h1,h2,h3,p,dl,dd,ol,ul,fieldset,legend{margin:0}
+  ol,ul{padding:0;list-style:none}
+  body{font:14px/1.6 var(--font-ui);background:var(--bg);color:var(--ink)}
+  code,pre{font-family:var(--font-mono)}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation}
+  [hidden]{display:none!important}
+  .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .wrap{width:min(1240px,calc(100% - 48px));margin:0 auto;padding:clamp(16px,3vh,36px) 0 56px}
+
+  .masthead{display:grid;gap:6px;margin-bottom:18px}
+  .eyebrow{font:12px/1.5 var(--font-mono);letter-spacing:.02em;color:var(--muted)}
+  h1{font-size:28px;line-height:1.25;font-weight:650;max-width:22em;text-wrap:balance}
+  .lede{font-size:16px;line-height:1.6;max-width:50em;text-wrap:pretty}
+  .stack{font:12px/1.5 var(--font-mono);letter-spacing:.01em;color:var(--muted)}
+
+  .board{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-board);box-shadow:var(--shadow);overflow:clip}
+  .board>*+*{border-top:1px solid var(--line)}
+
+  .btn{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:48px;padding:8px 16px;border-radius:12px;border:1.3px solid var(--wire);background:var(--paper);font-weight:650;font-size:14px;letter-spacing:.02em;text-align:left;transition:background-color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+  .btn code{font:400 12px/1.4 var(--font-mono);letter-spacing:0;color:var(--muted)}
+  .btn:hover{border-color:var(--ink)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary code{color:var(--accent-ink)}
+  .btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+  .btn.wait{background:var(--wait);border-color:var(--wait);color:var(--wait-ink)}
+  .btn.wait code{color:var(--wait-ink)}
+  .btn.sm{flex-direction:row;align-items:center;gap:8px;min-height:36px;padding:5px 12px;font-size:13px;border-radius:10px}
+  .btn:disabled{opacity:.55;cursor:default}
+
+  .request{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 28px;align-items:start;padding:18px 24px}
+  .field label{display:block;font-size:13px;font-weight:550;letter-spacing:.02em;margin-bottom:6px}
+  .field input{width:100%;min-height:44px;padding:9px 14px;border:1.3px solid var(--wire);border-radius:12px;background:var(--canvas);transition:border-color var(--dur) var(--ease)}
+  .field input:hover{border-color:var(--ink)}
+  .field input[aria-invalid=true]{border-color:var(--bad-edge)}
+  .hint{font-size:12px;line-height:1.5;letter-spacing:.01em;color:var(--muted);margin-top:6px}
+  .error{font-size:13px;font-weight:550;color:var(--bad);margin-top:6px}
+  .actions{display:grid;gap:10px;justify-items:end;padding-top:23px}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .speed{border:0;padding:0;min-width:0}
+  .speed legend{padding:0;margin-bottom:4px;font-size:12px;letter-spacing:.01em;color:var(--muted)}
+  .speed .opts{display:flex;gap:4px}
+  .speed label{position:relative;display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border:1.3px solid transparent;border-radius:var(--r-pill);font-size:13px;letter-spacing:.02em;color:var(--muted);cursor:pointer;transition:border-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+  .speed label:has(input:checked){border-color:var(--ink);color:var(--ink);font-weight:650}
+  .speed label:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+  .speed input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+
+  .stage{padding:14px 24px 22px}
+  .narration{display:flex;gap:12px;align-items:baseline;font-size:14px;line-height:1.6;min-height:1.6em;margin-bottom:12px}
+  .narration .tag{flex:none;font-size:12px;font-weight:650;letter-spacing:.06em;color:var(--muted)}
+  .graph{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,1.45fr) minmax(0,.95fr) minmax(0,1.45fr) minmax(0,1.1fr);gap:44px;align-items:center;padding:26px 22px 20px;background-color:var(--canvas);background-image:radial-gradient(var(--dot) 1px,transparent 1.2px);background-size:18px 18px;border-radius:var(--r-card)}
+  .wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+  .graph>*:not(.wires){position:relative;z-index:1}
+  .wire{fill:none;stroke:var(--wire);stroke-width:1.6;transition:stroke var(--dur) var(--ease),stroke-width var(--dur) var(--ease)}
+  .head-arrow{fill:var(--wire);transition:fill var(--dur) var(--ease)}
+  g[data-hot] .wire{stroke:var(--accent);stroke-width:2.6}
+  g[data-hot] .head-arrow{fill:var(--accent)}
+  .packet{fill:var(--accent);stroke:var(--canvas);stroke-width:2}
+
+  .node{display:grid;align-content:start;gap:7px;width:100%;min-height:96px;padding:12px;text-align:left;background:var(--paper);border:1.3px solid var(--line);border-radius:var(--r-card);box-shadow:var(--card-shadow);transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),background-color var(--dur) var(--ease)}
+  .node:hover{border-color:var(--wire)}
+  .node[data-state=run]{border-color:var(--run-edge);box-shadow:0 0 0 3px var(--run-pale)}
+  .node[data-state=fail]{border-color:var(--bad-edge);background:var(--bad-pale)}
+  .node[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--ink)}
+  .head{display:flex;align-items:center;gap:8px}
+  .letter{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--bar);color:var(--bar-ink);font:650 14px/1 var(--font-mono)}
+  .role{font-weight:650;font-size:14px;line-height:1.35;text-wrap:balance}
+  .io{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;min-height:22px;font-size:13px;line-height:1.5;color:var(--muted)}
+  .io code{font:400 12px/1.5 var(--font-mono);padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--soft);color:var(--ink);white-space:nowrap}
+  .io .arw{color:var(--wire)}
+  .io .out{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 6px;max-width:100%}
+  .io .live{font-weight:650;color:var(--run)}
+  .io .ms{font:400 12px/1.5 var(--font-mono);color:var(--run);font-variant-numeric:tabular-nums}
+  .io .fail{color:var(--bad);font-weight:650}
+  .node[data-state=done] .io,.io .answer{color:var(--ink)}
+
+  .frame{align-self:stretch;display:grid;gap:8px;padding:32px 10px 10px;border:1.3px dashed var(--wire);border-radius:16px;position:relative}
+  .frame-tag{position:absolute;left:12px;bottom:calc(100% - 1px);display:flex;gap:6px;align-items:baseline;padding:2px 10px;background:var(--canvas);font-size:12px;line-height:1.5;color:var(--muted);white-space:nowrap}
+  .frame-tag code{color:var(--ink)}
+  .frame-tag b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+  .gate{display:grid;justify-items:center;gap:4px;width:100%;padding:14px 10px;border:1.3px dashed var(--wire);border-radius:var(--r-card);text-align:center;font-size:12px;line-height:1.5;color:var(--muted);transition:border-color var(--dur) var(--ease),background-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+  .gate .glyph{display:grid;place-items:center;width:30px;height:30px;margin-bottom:2px;border:1.5px solid currentColor;border-radius:50%}
+  .gate-name{font-weight:650;color:var(--ink);font-size:13px}
+  .gate[data-state=armed],.gate[data-state=pass],.gate[data-state=paused],.gate[data-state=open]{border-style:solid}
+  .gate[data-state=paused]{border-color:var(--wait-edge);background:var(--wait-pale);color:var(--wait)}
+  .gate[data-state=open]{border-color:var(--wait-edge)}
+  .gate[data-state=lost]{border-style:solid;border-color:var(--bad-edge);color:var(--bad)}
+  .gate[data-state=lost] .gate-name{color:var(--bad)}
+  .gate[data-state=paused] .gate-name{color:var(--wait)}
+  .snapshot{display:grid;gap:1px;width:100%;margin-top:4px;font:400 12px/1.5 var(--font-mono);text-align:left}
+  .snapshot div{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+  .snapshot dt{color:var(--muted)}
+  .snapshot dd{color:var(--ink);overflow-wrap:anywhere}
+
+  .state{display:grid;grid-template-columns:1.25fr 1fr}
+  .state>*+*{border-left:1px solid var(--line)}
+  .panel{display:grid;gap:12px;align-content:start;padding:18px 24px}
+  .panel h2{font-size:16px;line-height:1.4;font-weight:650}
+  .panel h2 code{font-weight:400;font-size:13px;color:var(--muted)}
+  .panel-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+  .resp{display:grid;gap:10px}
+  .req{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font:400 13px/1.5 var(--font-mono)}
+  .req .path{overflow-wrap:anywhere}
+  .code{font-weight:650;letter-spacing:.06em}
+  .code.ok{color:var(--accent)}.code.err{color:var(--bad)}.code.wait{color:var(--wait)}
+  pre.json{font:14px/1.6 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 14px;background:var(--canvas);border:1px solid var(--line);border-radius:12px}
+  .json .k{color:var(--muted)}
+  .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font:13px/1.55 var(--font-mono)}
+  .kv dt{color:var(--muted)}
+  .kv dd{overflow-wrap:anywhere}
+  .note{font-size:13px;line-height:1.55;color:var(--muted)}
+  .note code{font-size:12px}
+  .badge{font:650 12px/1.35 var(--font-mono);letter-spacing:.06em;padding:3px 8px;border:1px solid currentColor;border-radius:var(--r-pill);color:var(--wait)}
+  .paused-list{display:grid;gap:8px}
+  .paused-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 10px;border:1.3px solid var(--wait-edge);background:var(--wait-pale);border-radius:12px}
+  .paused-row>code{flex:1 1 150px;font:650 13px/1.5 var(--font-mono);color:var(--wait);overflow-wrap:anywhere}
+  .resume-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .resume-form label{flex-basis:100%;font-size:13px;font-weight:550;letter-spacing:.02em}
+  .resume-form input{flex:1 1 180px;min-width:0;min-height:36px;padding:5px 12px;border:1.3px solid var(--wire);border-radius:10px;background:var(--canvas);font:400 13px/1.5 var(--font-mono)}
+  .resume-form input:hover{border-color:var(--ink)}
+  .resume-form input[aria-invalid=true]{border-color:var(--bad-edge)}
+  .resume-form ::placeholder{color:var(--muted);opacity:1}
+
+  .playbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:18px 0 2px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:5px 12px;border:1.3px solid var(--wire);border-radius:var(--r-pill);background:var(--paper);font-size:13px;transition:background-color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+  .chip b{font-weight:650}
+  .chip code{font:400 12px/1.5 var(--font-mono);color:var(--muted)}
+  .chip .st{font-size:12px;color:var(--muted)}
+  .chip:hover{border-color:var(--ink)}
+  .chip[aria-pressed=true]{background:var(--bar);border-color:var(--bar);color:var(--bar-ink)}
+  .chip[aria-pressed=true] code,.chip[aria-pressed=true] .st{color:var(--bar-ink)}
+  .transport{display:flex;gap:8px}
+
+  .pane{display:grid;gap:12px;align-content:start;margin-top:14px;padding:16px 20px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow)}
+  .pane-head{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+  .pane-head h2{font-size:16px;font-weight:650;line-height:1.4}
+  .pane-note{flex:1 1 340px;font-size:12px;line-height:1.5;color:var(--muted);text-align:right}
+  .pane-empty{padding:14px;font-size:14px;line-height:1.55;color:var(--muted);border:1.3px dashed var(--wire);border-radius:12px}
+  .tl-scroll{overflow-x:auto}
+  .tl-empty{display:grid;gap:6px;justify-items:start;padding:18px;margin-bottom:14px;border:1.3px dashed var(--wire);border-radius:12px}
+  .tl-empty b{font-size:16px;font-weight:650;color:var(--ink)}
+  .tl-empty span{font-size:13px;color:var(--muted);max-width:46ch}
+  .tl{display:grid;gap:18px;min-width:560px}
+  .seg{display:grid;gap:4px}
+  .seg-head{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;font-size:13px;color:var(--muted)}
+  .seg-head b{color:var(--ink);font-weight:650}
+  .seg-head code{font-size:12px}
+  .seg-head .now{margin-left:auto;font:400 12px/1.5 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+  .lanes{position:relative;display:grid;gap:6px;padding:24px 0 28px}
+  .axis,.lane{display:grid;grid-template-columns:var(--lane-w) minmax(0,1fr);column-gap:12px;align-items:center}
+  .axis{position:absolute;inset:0 0 auto 0;height:24px}
+  .ticks{position:relative;height:100%}
+  .tick{position:absolute;top:0;height:100%}
+  .tick span{position:absolute;top:0;transform:translateX(-50%);font:400 12px/1.5 var(--font-mono);color:var(--muted)}
+  .tick.first span{transform:none}
+  .tick.last span{transform:translateX(-100%)}
+  .tick span::after{content:"";position:absolute;left:50%;bottom:0;width:1px;height:6px;background:var(--wire)}
+  .lane .name{display:flex;gap:6px;justify-content:flex-end;align-items:baseline;font:400 12px/1.5 var(--font-mono);color:var(--muted);text-align:right}
+  .lane .name b{font:650 13px/1.5 var(--font-ui);color:var(--ink)}
+  .track{position:relative;height:30px;border-left:1px solid var(--line)}
+  .lane.main .track{height:58px}
+  .bar{position:absolute;top:50%;height:22px;display:flex;align-items:center;padding:0 7px;border-radius:6px;background:var(--bar);color:var(--bar-ink);font:400 12px/1.5 var(--font-mono);white-space:nowrap;overflow:hidden;transform:translateY(-50%)}
+  .bar.exec{top:13px;justify-content:center;min-width:24px;padding:0;background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);font-weight:650}
+  .bar.exec[data-row="1"]{top:35px}
+  .bar.graph{top:4px;height:5px;transform:none;padding:0;border:1px solid var(--wire);border-radius:4px;background:var(--soft)}
+  .guide,.playhead{position:absolute;top:24px;bottom:28px;left:calc(var(--lane-w) + 12px + (100% - var(--lane-w) - 12px) * var(--p));pointer-events:none}
+  .guide{border-left:1.5px dashed var(--wire)}
+  .guide span{position:absolute;left:8px;bottom:-3px;transform:translateY(100%);font-size:12px;color:var(--muted);white-space:nowrap}
+  .guide.end span{left:auto;right:8px}
+  .playhead{width:2px;background:var(--ink)}
+
+  .log{padding:8px 0;font:400 14px/1.7 var(--font-mono);background:var(--canvas);border:1px solid var(--line);border-radius:12px}
+  .log-more{justify-self:start;min-height:36px;padding:4px 12px;border:1.3px solid var(--wire);border-radius:var(--r-pill);font-size:13px;color:var(--muted);transition:border-color var(--dur) var(--ease)}
+  .log-more:hover{border-color:var(--ink)}
+  .line{display:grid;grid-template-columns:104px 48px 104px minmax(0,1fr);gap:2px 12px;padding:1px 14px;align-items:baseline}
+  .line time{color:var(--muted);font-variant-numeric:tabular-nums}
+  .lvl{font-weight:650;letter-spacing:.06em;color:var(--muted)}
+  .th{color:var(--muted)}
+  .msg{overflow-wrap:anywhere}
+  .line[data-tone=wait] .msg{color:var(--wait)}
+  .line[data-level=ERROR]{background:var(--bad-pale)}
+  .line[data-level=ERROR] .lvl,.line[data-level=ERROR] .msg{color:var(--bad)}
+  .line.mark{grid-template-columns:minmax(0,1fr);padding-block:6px;color:var(--muted)}
+
+  .reference{display:grid;gap:14px;margin-top:34px}
+  .reference h2{font-size:16px;font-weight:650}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line)}
+  .tabs [role=tab]{min-height:40px;margin-bottom:-1px;padding:6px 14px;font-size:14px;font-weight:550;letter-spacing:.02em;color:var(--muted);border-bottom:2px solid transparent;transition:color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+  .tabs [role=tab]:hover{color:var(--ink)}
+  .tabs [role=tab][aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:650}
+  [role=tabpanel]{display:grid;gap:10px;padding-top:14px}
+  [role=tabpanel] p{font-size:14px;max-width:70ch}
+  pre.code{font:400 14px/1.7 var(--font-mono);padding:14px 16px;overflow-x:auto;background:var(--canvas);border:1px solid var(--line);border-radius:12px;tab-size:4}
+  .notes{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;margin-top:10px}
+  .notes h3{font-size:16px;font-weight:650;margin-bottom:8px}
+  .api{width:100%;border-collapse:collapse;font-size:13px;line-height:1.55}
+  .api th,.api td{text-align:left;vertical-align:top;padding:8px 10px;border-top:1px solid var(--line)}
+  .api thead th{font-size:12px;font-weight:550;letter-spacing:.01em;color:var(--muted);border-top:0}
+  .api code{font-size:12px}
+  .bounds{display:grid;gap:6px;font-size:14px;list-style:disc;padding-left:1.2em}
+  .colophon{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;line-height:1.6;color:var(--muted);max-width:84ch}
+
+  @media (max-width:1101px){
+    .graph{grid-template-columns:minmax(0,1fr);gap:40px;justify-items:center;max-width:520px;margin:0 auto;padding:24px 18px}
+    .frame{align-self:auto;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+    .gate{grid-template-columns:auto minmax(0,1fr);justify-items:start;text-align:left;column-gap:12px}
+    .gate .glyph{grid-row:1/span 3;margin:4px 0 0}
+    .gate-name,.gate-text,.gate-sub,.snapshot{grid-column:2}
+  }
+  @media (max-width:900px){
+    .request{grid-template-columns:minmax(0,1fr)}
+    .actions{justify-items:stretch;padding-top:0}
+    .btn-row{justify-content:flex-start}
+    .btn{flex:1 1 200px}
+    .speed .opts{justify-content:flex-start}
+    .state{grid-template-columns:minmax(0,1fr)}
+    .state>*+*{border-left:0;border-top:1px solid var(--line)}
+    .notes{grid-template-columns:minmax(0,1fr)}
+    .pane-note{flex-basis:100%;text-align:left}
+  }
+  @media (max-width:640px){
+    :root{--lane-w:112px}
+    h1{font-size:22px}
+    .graph{gap:36px;padding:18px 12px}
+    .frame{grid-template-columns:minmax(0,1fr)}
+    .frame-tag{white-space:normal;left:8px}
+    .line{grid-template-columns:96px 44px minmax(0,1fr)}
+    .msg{grid-column:1/-1}
+    .panel,.request,.stage{padding-inline:16px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="masthead" data-od-id="masthead">
+    <p class="eyebrow">backend/mastercontrol · Central Orchestrator V1</p>
+    <h1>总控编排：一次订单查询怎么跑完</h1>
+    <p class="lede">七个本地 Agent 按同一张图执行。A、B 先后解析问题和订单，C、D、E 同时查商品、店铺和运单，到齐后 F、G 汇总作答。下面的演示按源码逻辑模拟，不用启动服务。</p>
+    <p class="stack">Java 21 · Spring Boot 4.2.1 · Spring AI 2.1.1 · Spring AI Agent 0.8.1</p>
+  </header>
+
+  <section class="board" aria-label="订单查询编排演示">
+    <form class="request" id="request" data-od-id="request">
+      <div class="field">
+        <label for="question">问题</label>
+        <input id="question" name="question" type="text" maxlength="500" autocomplete="off" spellcheck="false" required aria-describedby="question-hint question-error">
+        <p class="hint" id="question-hint">单行，最多 500 字。演示数据只有星河商城 1024 号订单。</p>
+        <p class="error" id="question-error" role="alert" hidden></p>
+      </div>
+      <div class="actions">
+        <div class="btn-row">
+          <button class="btn primary" type="submit" name="mode" value="run">完整执行<code>POST /api/graph/run</code></button>
+          <button class="btn" type="submit" name="mode" value="pause">停在 F 之前<code>POST /api/graph/pause</code></button>
+        </div>
+        <fieldset class="speed">
+          <legend>回放速度</legend>
+          <div class="opts">
+            <label><input type="radio" name="speed" value="20">慢 20×</label>
+            <label><input type="radio" name="speed" value="8" checked>标准 8×</label>
+            <label><input type="radio" name="speed" value="1">实速</label>
+          </div>
+        </fieldset>
+      </div>
+    </form>
+
+    <div class="stage" data-od-id="stage">
+      <p class="narration"><span class="tag">正在发生</span><span id="narration"></span></p>
+      <div class="graph" id="graph" role="group" aria-label="执行图。点任一节点，只看它在控制台里的日志。">
+        <svg class="wires" id="wires" aria-hidden="true"><g id="wire-list"></g><g id="packet-layer"></g></svg>
+        <button type="button" class="node" id="n-A" data-node="A" data-state="idle" aria-pressed="false" aria-controls="log"><span class="head"><b class="letter">A</b><span class="role">解析问题</span></span><span class="io"></span></button>
+        <button type="button" class="node" id="n-B" data-node="B" data-state="idle" aria-pressed="false" aria-controls="log"><span class="head"><b class="letter">B</b><span class="role">查询订单</span></span><span class="io"></span></button>
+        <div class="frame" id="frame" role="group" aria-label="并行节点 queries，等齐三路">
+          <span class="frame-tag"><code>queries</code><span aria-hidden="true">·</span><code>SelectionPolicy.all()</code><span aria-hidden="true">·</span>等齐 <b id="join-count">0 / 3</b></span>
+          <button type="button" class="node" id="n-C" data-node="C" data-state="idle" aria-pressed="false" aria-controls="log"><span class="head"><b class="letter">C</b><span class="role">查询商品</span></span><span class="io"></span></button>
+          <button type="button" class="node" id="n-D" data-node="D" data-state="idle" aria-pressed="false" aria-controls="log"><span class="head"><b class="letter">D</b><span class="role">查询店铺</span></span><span class="io"></span></button>
+          <button type="button" class="node" id="n-E" data-node="E" data-state="idle" aria-pressed="false" aria-controls="log"><span class="head"><b class="letter">E</b><span class="role">查询到货时间</span></span><span class="io"></span></button>
+        </div>
+        <div class="gate" id="gate" data-state="off">
+          <span class="glyph" aria-hidden="true"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 4v12M14 4v12"/></svg></span>
+          <code class="gate-name">beforeF</code>
+          <span class="gate-text" id="gate-text"></span>
+          <span class="gate-sub" id="gate-sub"></span>
+          <dl class="snapshot" id="snapshot" hidden>
+            <div><dt>product</dt><dd>蓝色书包</dd></div>
+            <div><dt>shop</dt><dd>小熊文具店</dd></div>
+            <div><dt>eta</dt><dd>明天下午</dd></div>
+          </dl>
+        </div>
+        <button type="button" class="node" id="n-F" data-node="F" data-state="idle" aria-pressed="false" aria-controls="log"><span class="head"><b class="letter">F</b><span class="role">汇总订单</span></span><span class="io"></span></button>
+        <button type="button" class="node" id="n-G" data-node="G" data-state="idle" aria-pressed="false" aria-controls="log"><span class="head"><b class="letter">G</b><span class="role">生成答复</span></span><span class="io"></span></button>
+      </div>
+    </div>
+
+    <div class="state">
+      <section class="panel" aria-labelledby="h-response" data-od-id="response">
+        <h2 id="h-response">最近一次响应</h2>
+        <div class="resp" id="response-body"></div>
+      </section>
+      <section class="panel" aria-labelledby="h-paused" data-od-id="paused">
+        <div class="panel-head">
+          <h2 id="h-paused">待恢复任务 <code>paused</code></h2>
+          <button type="button" class="btn sm" id="restart" title="模拟进程退出：内存里的待恢复任务和检查点一并清空">重启进程</button>
+        </div>
+        <ul class="paused-list" id="paused-list"></ul>
+        <p class="note" id="paused-empty">没有待恢复任务。「停在 F 之前」返回 PAUSED 后会出现在这里。</p>
+        <form class="resume-form" id="resume-form">
+          <label for="resume-id">按 runId 恢复</label>
+          <input id="resume-id" name="runId" type="text" autocomplete="off" spellcheck="false" required placeholder="de2dd002-…" aria-describedby="resume-hint resume-error">
+          <button class="btn sm" type="submit">恢复<code>POST /api/graph/resume/{runId}</code></button>
+        </form>
+        <p class="hint" id="resume-hint">只存在当前进程的内存里，没有过期时间。重复恢复、ID 未知或重启后恢复，都会得到 404。</p>
+        <p class="error" id="resume-error" role="alert" hidden></p>
+      </section>
+    </div>
+  </section>
+
+  <nav class="playbar" aria-label="选择运行与回放控制" data-od-id="playbar">
+    <div class="chips" id="chips" role="group" aria-label="按 runId 选择运行"></div>
+    <div class="transport">
+      <button type="button" class="btn sm" id="toggle-play" hidden>暂停播放</button>
+      <button type="button" class="btn sm" id="skip" hidden>跳到结束</button>
+    </div>
+  </nav>
+
+  <section class="pane" aria-labelledby="h-timeline" data-od-id="timeline">
+    <div class="pane-head">
+      <h2 id="h-timeline">线程时间线</h2>
+      <p class="pane-note">横轴是模拟耗时。C、D、E 的条长按代码里的 300 / 200 / 100 ms 延迟绘制；A、B、F、G 耗时为 0，方块只作标记。</p>
+    </div>
+    <div class="tl-scroll">
+      <div class="tl-empty" id="tl-empty">
+        <b>还没有可画的运行</b>
+        <span>发起请求后，这里按线程画出每个 Agent 的执行时段，能看出 C、D、E 是不是真的同时跑。</span>
+        <button type="button" class="btn sm" id="tl-run">完整执行一次</button>
+      </div>
+      <div class="tl" id="tl"></div>
+    </div>
+    <div class="sr-only" id="tl-table"></div>
+  </section>
+
+  <section class="pane" aria-labelledby="h-console" data-od-id="console">
+    <div class="pane-head">
+      <h2 id="h-console">控制台</h2>
+      <button type="button" class="chip" id="node-chip" aria-pressed="true" hidden></button>
+      <p class="pane-note">模拟 GraphLog 的输出，格式对照真实运行日志；runId 只显示前 8 位。</p>
+    </div>
+    <button type="button" class="log-more" id="log-more" hidden>前面还有 <b id="log-more-count">0</b> 行更早的日志，展开</button>
+    <ol class="log" id="log" role="log" aria-live="off" tabindex="-1" aria-label="日志"></ol>
+    <p class="pane-empty" id="log-empty">控制台还没有输出。每行带 runId 和线程号，可以用上方的运行选择按 runId 过滤。</p>
+    <p class="pane-empty" id="log-none" hidden>当前筛选下没有日志。</p>
+  </section>
+
+  <section class="reference" aria-labelledby="h-ref" data-od-id="reference">
+    <h2 id="h-ref">图里的零件，对应哪段代码</h2>
+    <div class="tabs" role="tablist" aria-label="代码对照">
+      <button type="button" role="tab" id="tab-0" aria-selected="true" aria-controls="code-0">并行节点 queries</button>
+      <button type="button" role="tab" id="tab-1" aria-selected="false" aria-controls="code-1" tabindex="-1">暂停：检查点加 interrupt</button>
+      <button type="button" role="tab" id="tab-2" aria-selected="false" aria-controls="code-2" tabindex="-1">恢复：原子领取</button>
+    </div>
+    <div role="tabpanel" id="code-0" aria-labelledby="tab-0" tabindex="0">
+      <p>OrderGraph 的构造方法。图上虚线框里的 <code>queries</code>、标签上的 <code>all()</code> 和「等齐 n / 3」，都来自这一个并行节点；它后面的 <code>then</code> 就是 F、G。</p>
+      <pre class="code"><code>// all() 等齐三路。框架按声明顺序返回结果，即使 E 比 C 更早完成。
+Node&lt;OrderIds, OrderDetails&gt; queries = AgentNodes.parallel("queries",
+        List.of(lookup(c, OrderIds::productId), lookup(d, OrderIds::shopId), lookup(e, OrderIds::trackingNo)),
+        SelectionPolicy.&lt;String&gt;all(),
+        values -&gt; new OrderDetails(values.get(0), values.get(1), values.get(2)),
+        OrderDetails.class);
+
+Graph&lt;String, String&gt; graph = Graph.sequence(AgentNodes.subAgent("A", a))
+        .then(AgentNodes.subAgent("B", b))
+        .then(queries)
+        .then(AgentNodes.subAgent("F", f))
+        .then(AgentNodes.subAgent("G", g))
+        .build();</code></pre>
+    </div>
+    <div role="tabpanel" id="code-1" aria-labelledby="tab-1" tabindex="0" hidden>
+      <p>暂停入口在同一张图上多挂了两样东西：<code>CheckpointFeature</code> 负责存快照，<code>pauseBeforeSummary</code> 在进入 F 之前发出暂停信号。图上的 <code>beforeF</code> 就是它。</p>
+      <pre class="code"><code>// 同一张图。只有暂停演示需要保存快照、在 F 之前等待继续信号。
+resumable = GraphAgent.builder(graph).hook(trace)
+        .enable(new CheckpointFeature(checkpoints))
+        .interceptor(pauseBeforeSummary())
+        .build();
+
+// pauseBeforeSummary()
+var gate = AgentNodes.interrupt("beforeF", Object.class, Boolean.class, ignored -&gt; "等待汇总");
+return (next, node, input, context) -&gt; {
+    if ("F".equals(node.getName())) {
+        // 首次进入抛出框架的暂停信号。恢复时 gate 消费 true，F 仍收到检查点还原的三份数据。
+        gate.execute(input, context);
+    }
+    return next.proceed(node, input, context);
+};</code></pre>
+    </div>
+    <div role="tabpanel" id="code-2" aria-labelledby="tab-2" tabindex="0" hidden>
+      <p>恢复只认 runId。<code>paused.remove</code> 是原子领取，所以并发恢复同一任务时，最多一个请求能进入 F；查不到就返回空，接口回应 404。</p>
+      <pre class="code"><code>public Optional&lt;Result&gt; resume(String runId) {
+    // 原子领取，两个并发恢复请求至多一个能进入 F。
+    RunIdentification id = paused.remove(runId);
+    if (id == null) {
+        return Optional.empty();
+    }
+    try {
+        String answer = resumable.resumeResult(id, true).output();
+        return Optional.of(new Result(runId, "COMPLETED", answer));
+    } catch (RuntimeException failure) {
+        checkpoints.delete(id);
+        throw failure;
+    }
+}</code></pre>
+    </div>
+    <div class="notes">
+      <section aria-labelledby="h-api">
+        <h3 id="h-api">三个接口</h3>
+        <table class="api">
+          <thead><tr><th scope="col">POST 接口</th><th scope="col">成功响应</th><th scope="col">失败情形</th></tr></thead>
+          <tbody>
+            <tr><td><code>/api/graph/run</code></td><td><code>COMPLETED</code>、runId 和答复</td><td>问题无效或无此订单返回 400</td></tr>
+            <tr><td><code>/api/graph/pause</code></td><td><code>PAUSED</code>、runId，answer 为 null</td><td>查询失败就终止，不生成可恢复任务</td></tr>
+            <tr><td><code>/api/graph/resume/{runId}</code></td><td><code>COMPLETED</code>、原 runId 和答复</td><td>ID 未知、重复恢复、重启后恢复均返回 404</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section aria-labelledby="h-bound">
+        <h3 id="h-bound">内存边界</h3>
+        <ul class="bounds">
+          <li>暂停任务保留在当前 JVM 中，直到恢复或进程退出，未设置过期时间。</li>
+          <li>并发恢复同一任务时，只有一个请求可以继续。</li>
+          <li>失败直接终止，没有重试。</li>
+          <li>并行节点内部的单个分支没有独立检查点。</li>
+        </ul>
+      </section>
+    </div>
+  </section>
+
+  <footer class="colophon">本页是离线模拟：分支结构、校验规则和 300 / 200 / 100 ms 的延迟取自 mastercontrol 源码，日志格式对照 2026-12-26 的一次真实运行记录；每次请求的 runId、线程号和十几毫秒的开销为随机生成。真实服务的启动方式见模块 README（<code>mvn -B spring-boot:run</code>，监听 <code>127.0.0.1:18090</code>）。</footer>
+  <p class="sr-only" role="status" id="status"></p>
+</main>
+<script>
+(() => {
+  'use strict';
+
+  // 与 backend/mastercontrol 保持一致的常量；源码改了，这里要跟着改。
+  const EXAMPLE = '星河商城 1024 号订单，买了什么、哪家店卖的、什么时候到？'; // GraphController.EXAMPLE
+  const ANSWER = '你在小熊文具店买了蓝色书包，预计明天下午送达。';
+  const ORDER = /(星河商城)\s*([0-9]+)\s*号订单/;                             // AgentA.ORDER
+  const DELAY = { C: 300, D: 200, E: 100 };                                   // MockLookup.find 的 delayMillis
+  const IDS = { C: 'P42', D: 'S08', E: 'T77' };
+  const VALUE = { C: '蓝色书包', D: '小熊文具店', E: '明天下午' };
+  const DETAILS = `OrderDetails[product=${VALUE.C}, shop=${VALUE.D}, eta=${VALUE.E}]`;
+  const SUMMARY = `OrderSummary[purchase=你在${VALUE.D}买了${VALUE.C}, eta=${VALUE.E}]`;
+  const NODES = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+  const BRANCH = ['C', 'D', 'E'];
+  const LOG_TAIL = 18;                                                         // 控制台默认露出的行数
+  const DWELL = 340, TRAVEL = 260, HOP = 160, TAIL = 240;                     // 回放里的停留与飞行时长（真实毫秒）
+  const LINKS = [['A', 'B'], ['B', 'C'], ['B', 'D'], ['B', 'E'], ['frame', 'gate'], ['gate', 'F'], ['F', 'G']];
+  const SAY = {
+    idle: '点「完整执行」看一次全程；或点「停在 F 之前」，体验检查点暂停与恢复。',
+    graphStart: '请求线程进入 GraphAgent，按图依次执行。',
+    aRun: 'A 用正则从问题里找出商城名和订单号。',
+    aDone: 'A 交出 OrderKey，B 接着用这两个条件查订单。',
+    bRun: 'B 按商城和订单号查出商品、店铺、运单三个编号。',
+    fanout: '三个编号被拆开，C、D、E 各拿一个，在三个虚拟线程上同时查询。',
+    eDone: 'E 最先返回「明天下午」。F 还不能开始：all() 要等三路全部成功。',
+    dDone: 'D 返回「小熊文具店」，还差最慢的 C。',
+    cDone: 'C 返回「蓝色书包」。三路到齐，按声明顺序拼成 OrderDetails，F 这才开始。',
+    pause: '进入 F 之前被 interrupt 拦下。检查点已保存，接口返回 PAUSED 和 runId。',
+    lost: '进程重启后，内存里的待恢复任务和检查点都没了。这个 runId 再来恢复，只会得到 404。',
+    resume: '只传 runId 调恢复接口。框架从检查点还原 F 的输入，只补跑 F 和 G，A 到 E 不重跑。',
+    fRun: 'F 把店铺和商品拼成一句话，带上到货时间。',
+    fDone: 'F 交出 OrderSummary，G 把它写成最终答复。',
+    gDone: 'G 完成，答复沿原请求线程返回。',
+    done: '完成。C、D、E 的执行时间重叠，总耗时接近最慢的 C，而不是三路相加。',
+    failA: '问题里找不到「星河商城 N 号订单」，A 抛出 IllegalArgumentException，接口返回 400。',
+    failB: '演示数据只有星河商城 1024 号订单，B 查不到这一单，接口返回 400。'
+  };
+  const IO_IDLE = {
+    A: '<span>问题原文</span>' + '<span class="arw" aria-hidden="true">→</span>' + '<span>商城和订单号</span>',
+    B: '<span>商城和订单号</span><span class="arw" aria-hidden="true">→</span><span>三个编号</span>',
+    C: '<code>productId</code><span class="arw" aria-hidden="true">→</span><span>商品名</span>',
+    D: '<code>shopId</code><span class="arw" aria-hidden="true">→</span><span>店铺名</span>',
+    E: '<code>trackingNo</code><span class="arw" aria-hidden="true">→</span><span>到货时间</span>',
+    F: '<span>三份结果</span><span class="arw" aria-hidden="true">→</span><span>订单摘要</span>',
+    G: '<span>订单摘要</span><span class="arw" aria-hidden="true">→</span><span>一句话答复</span>'
+  };
+  const GATE = {
+    off: ['未启用', '/run 不带检查点'],
+    armed: ['已启用', '三路到齐后停'],
+    pass: ['直接放行', '没存检查点'],
+    paused: ['已暂停', '检查点已保存'],
+    open: ['放行', '收到 true，输入由快照还原'],
+    lost: ['已丢失', '进程重启，快照没了']
+  };
+
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const graph = $('graph'), wireList = $('wire-list'), packetLayer = $('packet-layer');
+  const logEl = $('log'), chipsEl = $('chips'), tlEl = $('tl'), question = $('question'), resumeId = $('resume-id');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // 页面内的“服务端”状态：runs 是发过的请求，paused 对应 OrderGraph.paused。
+  const runs = new Map();
+  const order = [];
+  const paused = new Map();
+  const view = { runId: null, node: null };
+  const wires = {}, anchors = {};
+  let playing = null, packets = [], expanded = false;
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const rnd = n => Math.floor(Math.random() * (n + 1));
+  function uuid() {
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    b[6] = b[6] & 15 | 64;
+    b[8] = b[8] & 63 | 128;
+    const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  const clock = at => {
+    const d = new Date(at), p = (n, w = 2) => String(n).padStart(w, '0');
+    return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
+  };
+  let tid = 52, seq = 0;
+  const nextId = () => (tid += 1 + rnd(1));
+  const vthread = () => { const id = nextId(); return { name: 'virtual-' + id, id }; };
+  const execThread = () => { const id = nextId(); return { name: 'exec-' + (++seq), id }; };
+
+  const say = key => { $('narration').textContent = SAY[key]; };
+  const announce = text => { $('status').textContent = text; };
+  const setJoin = n => { $('join-count').textContent = `${n} / 3`; };
+  function setGate(state) {
+    $('gate').dataset.state = state;
+    $('gate-text').textContent = GATE[state][0];
+    $('gate-sub').textContent = GATE[state][1];
+    $('snapshot').hidden = state !== 'paused' && state !== 'open';
+  }
+
+  // ---- 执行图上的节点 ----
+  const nodeEl = id => $('n-' + id);
+  const ARROW = '<span class="arw" aria-hidden="true">→</span>';
+  const chip = (...xs) => xs.map(x => `<code>${esc(x)}</code>`).join('');
+  const out = html => `<span class="out">${html}</span>`;                       // 输出整体换行，不被拆开
+  const summaryHtml = chip('OrderSummary') + ARROW + out(`<span>你在${VALUE.D}买了${VALUE.C} · ${VALUE.E}</span>`);
+  function paintNode(s) {
+    const el = nodeEl(s.node), io = el.querySelector('.io');
+    el.dataset.state = s.status;
+    if (s.status === 'pending') io.innerHTML = IO_IDLE[s.node];
+    else if (s.status === 'running') io.innerHTML = (BRANCH.includes(s.node) ? chip(s.input) + ARROW : '') + '<span class="live">执行中</span>' + (BRANCH.includes(s.node) ? '<b class="ms"></b>' : '');
+    else if (s.status === 'failed') io.innerHTML = '<span class="fail">失败，接口返回 400</span>';
+    else io.innerHTML = s.html;
+  }
+  function paintGraph(run) {
+    const by = {};
+    let gate = 'off';
+    if (run) {
+      for (const seg of run.segments) for (const s of seg.spans) by[s.node] = s;
+      if (run.status === 'LOST') gate = 'lost';
+      else if (run.status === 'PAUSED') gate = 'paused';
+      else if (run.segments.length > 1) gate = 'open';
+      else if (by.F && by.F.status !== 'pending') gate = run.entry === 'pause' ? 'open' : 'pass';
+      else if (run.entry === 'pause') gate = 'armed';
+    }
+    for (const n of NODES) paintNode(by[n] || { node: n, status: 'pending' });
+    setJoin(BRANCH.filter(n => by[n] && by[n].status === 'done').length);
+    setGate(gate);
+    say(!run ? 'idle' : run.status === 'COMPLETED' ? 'done' : run.status === 'PAUSED' ? 'pause' : run.status === 'LOST' ? 'lost' : run.status === 'FAILED' ? (run.failure.at === 'A' ? 'failA' : 'failB') : 'graphStart');
+  }
+
+  // ---- 控制台 ----
+  const visible = d => (!view.runId || d.run === view.runId) && (!view.node || d.node === view.node);
+  // 列表自身不滚动：只留最近 LOG_TAIL 行，更早的折进「展开」。
+  function renderLog() {
+    const kids = [...logEl.children], pass = kids.map(li => visible(li.dataset));
+    const total = pass.filter(Boolean).length, keep = expanded ? total : Math.min(total, LOG_TAIL);
+    let rank = 0;
+    kids.forEach((li, i) => { if (!pass[i]) { li.hidden = true; return; } li.hidden = ++rank <= total - keep; });
+    $('log-more').hidden = total <= keep;
+    $('log-more-count').textContent = total - keep;
+    $('log-empty').hidden = kids.length > 0;
+    $('log-none').hidden = total > 0;
+  }
+  function record(dataset, level, th, text, at, tone) {
+    const li = document.createElement('li');
+    li.className = 'line';
+    Object.assign(li.dataset, dataset, { level });
+    if (tone) li.dataset.tone = tone;
+    li.innerHTML = '<time></time><span class="lvl"></span><span class="th"></span><span class="msg"></span>';
+    li.querySelector('time').textContent = clock(at);
+    li.querySelector('.lvl').textContent = level;
+    li.querySelector('.th').textContent = th;
+    li.querySelector('.msg').textContent = text;
+    logEl.append(li);
+    renderLog();
+  }
+  // 文本格式照搬 GraphLog：runId=%s thread=%d %s，后面接 开始 / 完成 / 暂停于 / 失败。
+  const trace = (run, th, node, verb, detail, at, level = 'INFO', tone) =>
+    record({ run: run.runId, node }, level, th.name, `runId=${run.runId.slice(0, 8)}… thread=${th.id} ${node === 'Graph' ? 'Graph' : 'Agent ' + node} ${verb}${detail ? ' ' + detail : ''}`, at, tone);
+  function mark(text) {
+    const li = document.createElement('li');
+    li.className = 'line mark';
+    li.dataset.run = '';
+    li.dataset.node = '';
+    li.textContent = text;
+    logEl.append(li);
+    renderLog();
+  }
+  const filterLog = () => { expanded = false; renderLog(); };                 // 换筛选就回到最近的日志
+
+  // ---- 最近一次响应 ----
+  const json = body => `{\n${Object.entries(body).map(([k, v]) => `  <span class="k">"${k}"</span>: ${v === null ? 'null' : `<span class="s">"${esc(v)}"</span>`}`).join(',\n')}\n}`;
+  function respond(r) {
+    let html = '';
+    if (r.kind === 'empty') {
+      html = '<p class="note">还没有发送请求。上面的两个按钮对应 <code>/api/graph/run</code> 和 <code>/api/graph/pause</code>。</p>';
+    } else {
+      html = `<p class="req"><span>${r.method}</span><code class="path">${esc(r.path)}</code><span class="code ${r.tone}">${esc(r.code)}</span></p>`;
+      if (r.kind === 'pending') html += '<p class="note">请求线程正在执行。过程看上方的执行图和下方的控制台，响应在图跑完后到达。</p>';
+      if (r.kind === 'ok') html += `<pre class="json">${json(r.body)}</pre>`;
+      if (r.kind === 'error') {
+        html += `<dl class="kv"><dt>detail</dt><dd>${esc(r.detail)}</dd>${r.runId ? `<dt>runId</dt><dd>${esc(r.runId)}</dd>` : ''}</dl><p class="note">${esc(r.note)}</p>`;
+        if (r.fix) html += '<button type="button" class="btn sm" data-fix>换成示例问题</button>';
+      }
+    }
+    $('response-body').innerHTML = html;
+  }
+  function renderPaused() {
+    const list = $('paused-list');
+    list.replaceChildren();
+    for (const id of paused.keys()) {
+      const li = document.createElement('li');
+      li.className = 'paused-row';
+      li.innerHTML = '<code></code><span class="badge">PAUSED</span><button type="button" class="btn sm wait">恢复</button>';
+      li.querySelector('code').textContent = id;
+      const b = li.querySelector('button');
+      b.dataset.resume = id;
+      b.setAttribute('aria-label', `恢复 ${id}`);
+      list.append(li);
+    }
+    $('paused-empty').hidden = paused.size > 0;
+  }
+
+  // ---- 运行选择 ----
+  const current = () => view.runId ? runs.get(view.runId) || null : order.length ? runs.get(order[order.length - 1]) : null;
+  const entryLabel = run => run.entry === 'run' ? '完整执行' : run.segments.length > 1 ? '暂停后恢复' : '暂停';
+  const statusLabel = run => ({ RUNNING: '执行中', COMPLETED: '完成', PAUSED: '已暂停', LOST: '重启后丢失', FAILED: '400' })[run.status];
+  function renderChips() {
+    const make = (id, html, name) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.dataset.run = id;
+      b.setAttribute('aria-pressed', String((view.runId || '') === id));
+      if (name) b.setAttribute('aria-label', name);
+      b.innerHTML = html;
+      return b;
+    };
+    chipsEl.replaceChildren(make('', '<b>全部运行</b>'));
+    for (const id of order.slice(-12)) {
+      const run = runs.get(id);
+      chipsEl.append(make(id, `<code>${id.slice(0, 8)}</code>${entryLabel(run)}<span class="st">${statusLabel(run)}</span>`, `运行 ${id}，${entryLabel(run)}，${statusLabel(run)}`));
+    }
+  }
+  function selectRun(id) {
+    view.runId = id || null;
+    renderChips();
+    renderTimeline();
+    filterLog();
+    if (!playing) paintGraph(current());
+  }
+  function syncRun(run) {
+    renderChips();
+    if (!playing) paintGraph(run);
+    renderTimeline();
+  }
+
+  // ---- 线程时间线 ----
+  function renderTimeline() {
+    const run = current();
+    tlEl.replaceChildren();
+    $('tl-empty').hidden = !!run;
+    if (run) for (const seg of run.segments) tlEl.append(buildSeg(run, seg));
+    const rows = [];
+    if (run) for (const seg of run.segments) for (const s of seg.spans) {
+      rows.push(`<tr><td>${s.th === seg.th ? '请求线程 ' : '虚拟线程 '}${esc(s.th.name)}</td><th scope="row">${s.node}</th><td>${s.start}</td><td>${s.end}</td><td>${s.end - s.start}</td></tr>`);
+    }
+    $('tl-table').innerHTML = `<caption>${run ? `运行 ${esc(run.runId)} 的线程时间线，单位毫秒` : '线程时间线，还没有运行'}</caption><thead><tr><th scope="col">线程</th><th scope="col">Agent</th><th scope="col">开始</th><th scope="col">结束</th><th scope="col">耗时</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+  }
+  function buildSeg(run, seg) {
+    const first = seg.kind === 'first';
+    const ticks = [];
+    for (let t = 0; t <= seg.tMax; t += 50) ticks.push(`<span class="tick${t === 0 ? ' first' : t === seg.tMax ? ' last' : ''}" style="left:${t / seg.tMax * 100}%"><span>${t === seg.tMax ? t + ' ms' : t}</span></span>`);
+    const lanes = [{ th: seg.th, request: true, spans: seg.spans.filter(s => s.th === seg.th) }];
+    for (const n of BRANCH) if (seg.byNode[n]) lanes.push({ th: seg.byNode[n].th, spans: [seg.byNode[n]] });
+    const el = document.createElement('div');
+    el.className = 'seg';
+    el.innerHTML = `<div class="seg-head"><b>${first ? '首次执行' : '恢复执行'}</b><span>${first ? (run.entry === 'pause' ? '暂停入口' : '完整执行') : '同一个 runId，新的请求线程，只跑 F 和 G'}</span><span class="now" hidden></span></div>
+      <div class="lanes"><div class="axis" aria-hidden="true"><span></span><div class="ticks">${ticks.join('')}</div></div>${lanes.map(lane => `<div class="lane${lane.request ? ' main' : ''}"><span class="name">${lane.request ? '<b>请求线程</b>' : ''}<code>${esc(lane.th.name)}</code></span><div class="track">${lane.request && seg.total ? '<span class="bar graph" hidden></span>' : ''}${lane.spans.map((s, j) => `<span class="bar${lane.request ? ' exec' : ' work'}"${lane.request ? ` data-row="${j % 2}"` : ''} hidden></span>`).join('')}</div></div>`).join('')}${seg.guide ? `<div class="guide${seg.guide.t / seg.tMax > .8 ? ' end' : ''}" style="--p:${seg.guide.t / seg.tMax}"><span>${esc(seg.guide.label)}</span></div>` : ''}<div class="playhead" hidden></div></div>`;
+    seg.view = { graph: el.querySelector('.bar.graph'), playhead: el.querySelector('.playhead'), now: el.querySelector('.now') };
+    el.querySelectorAll('.lane').forEach((laneEl, i) => laneEl.querySelectorAll('.bar:not(.graph)').forEach((b, j) => {
+      lanes[i].spans[j].bar = b;
+      b.textContent = lanes[i].spans[j].node;
+    }));
+    updateTimeline(seg, playing && playing.seg === seg ? simAt(seg, playing.M) : seg.reached);
+    return el;
+  }
+  function updateTimeline(seg, t) {
+    const v = seg.view;
+    if (!v) return;
+    seg.reached = t;
+    const pct = ms => ms / seg.tMax * 100;
+    for (const s of seg.spans) {
+      const bar = s.bar;
+      if (!bar) continue;
+      if (t < s.start) { bar.hidden = true; continue; }
+      bar.hidden = false;
+      bar.style.left = pct(s.start) + '%';
+      bar.style.width = pct(Math.max(Math.min(t, s.end) - s.start, 0)) + '%';
+      if (s.end > s.start) bar.textContent = `${s.node} · ${Math.round(Math.min(t, s.end) - s.start)} ms`;
+    }
+    const live = !!playing && playing.seg === seg;
+    if (v.graph) { v.graph.hidden = !seg.total || t <= 0; v.graph.style.width = pct(Math.min(t, seg.total)) + '%'; }
+    v.playhead.hidden = !live;
+    v.playhead.style.setProperty('--p', Math.min(t / seg.tMax, 1));
+    v.now.hidden = !live;
+    v.now.textContent = Math.round(t) + ' ms';
+  }
+
+  // ---- 按源码逻辑排一次执行：每个 cue 是“模拟第 t 毫秒发生的事” ----
+  function newSeg(run, kind, th) {
+    const seg = { kind, th, base: Date.now(), spans: [], byNode: {}, cues: [], reached: 0, total: 0, tMax: 50, view: null, guide: null };
+    run.segments.push(seg);
+    return seg;
+  }
+  function span(run, seg, node, start, end, th) {
+    const s = { run, node, start, end, th, status: 'pending' };
+    seg.spans.push(s);
+    seg.byNode[node] = s;
+    return s;
+  }
+  const finish = (seg, total) => { seg.total = total; seg.tMax = Math.ceil(total / 50) * 50; };
+  function running(s, input, now) {
+    s.status = 'running';
+    s.input = input;
+    paintNode(s);
+    trace(s.run, s.th, s.node, '开始', 'input=' + input, now);
+  }
+  function done(s, output, now, ms = 0, html = '') {
+    s.status = 'done';
+    s.html = html;
+    paintNode(s);
+    trace(s.run, s.th, s.node, '完成', `output=${output} 耗时=${ms}ms`, now);
+  }
+  function failed(s, msg, now) {
+    s.status = 'failed';
+    paintNode(s);
+    trace(s.run, s.th, s.node, '失败', `耗时=0ms 错误=java.lang.IllegalArgumentException: ${msg}`, now, 'ERROR');
+  }
+  function complete(run, seg, now) {
+    run.status = 'COMPLETED';
+    paused.delete(run.runId);
+    trace(run, seg.th, 'Graph', '完成', `output=${ANSWER} 耗时=${seg.total - 1}ms`, now);
+    respond({ kind: 'ok', method: 'POST', path: seg.kind === 'first' ? `/api/graph/${run.entry}` : `/api/graph/resume/${run.runId}`, code: '200 OK', tone: 'ok', body: { runId: run.runId, status: 'COMPLETED', answer: ANSWER } });
+    renderPaused();
+    syncRun(run);
+    say('done');
+    announce(`完成：COMPLETED。${ANSWER}`);
+  }
+  function pauseRun(run, seg, now) {
+    run.status = 'PAUSED';
+    paused.set(run.runId, run);
+    setGate('paused');
+    trace(run, seg.th, 'Graph', '暂停于 beforeF', `耗时=${seg.last}ms`, now, 'INFO', 'wait');
+    respond({ kind: 'ok', method: 'POST', path: '/api/graph/pause', code: '200 OK', tone: 'ok', body: { runId: run.runId, status: 'PAUSED', answer: null } });
+    resumeId.value = run.runId;
+    clearResumeError();
+    renderPaused();
+    syncRun(run);
+    say('pause');
+    announce('已暂停：PAUSED，runId 已登记到待恢复任务');
+  }
+  function graphFailed(run, seg, now) {
+    run.status = 'FAILED';
+    trace(run, seg.th, 'Graph', '失败', `耗时=${rnd(2)}ms 错误=java.lang.IllegalArgumentException: ${run.failure.msg}`, now, 'ERROR');
+    respond({ kind: 'error', method: 'POST', path: `/api/graph/${run.entry}`, code: '400 Bad Request', tone: 'err', detail: run.failure.msg, runId: run.runId, note: '请求在进入 F 之前终止，没有生成可恢复任务，也不会重试。', fix: true });
+    questionError(run.failure.msg);
+    syncRun(run);
+    say(run.failure.at === 'A' ? 'failA' : 'failB');
+    announce(`请求失败：400。${run.failure.msg}`);
+  }
+  // 时刻照着真实日志的形状：Graph 开始后约 3ms 到 A，11ms 进入并行节点，C 最晚结束后几毫秒才到 F。
+  function buildFirst(run) {
+    const th = execThread(), seg = newSeg(run, 'first', th), f = run.failure;
+    const c = (t, hold, fire) => seg.cues.push({ t, hold, fire, M: 0 });
+    const p0 = 11;
+    const dur = { C: DELAY.C + rnd(16), D: DELAY.D + rnd(14), E: DELAY.E + rnd(16) }; // 模拟延迟加十几毫秒开销
+    const end = { C: p0 + dur.C, D: p0 + dur.D, E: p0 + dur.E };
+    seg.last = end.C;                                                              // C 最慢，F 要等它
+    const a = span(run, seg, 'A', 2, 2, th), b = span(run, seg, 'B', 4, 4, th);
+    const key = run.key && `OrderKey[mall=${run.key.mall}, orderNo=${run.key.orderNo}]`;
+    c(0, HOP, now => { trace(run, th, 'Graph', '开始', 'input=' + run.question, now); say('graphStart'); });
+    c(2, DWELL, now => { running(a, run.question, now); say('aRun'); });
+    const failA = !!f && f.at === 'A';
+    c(3, failA ? 0 : TRAVEL, now => {
+      if (failA) { failed(a, f.msg, now); return; }
+      done(a, key, now, 0, chip('OrderKey') + ARROW + out(`<span>${esc(run.key.mall)} · ${esc(run.key.orderNo)}</span>`));
+      hop('A', 'B');
+      say('aDone');
+    });
+    if (failA) { c(5, 0, now => graphFailed(run, seg, now)); return finish(seg, 5); }
+    c(4, DWELL, now => { running(b, key, now); say('bRun'); });
+    c(5, f ? 0 : TRAVEL, now => {
+      if (f) { failed(b, f.msg, now); return; }                                   // 演示数据只有一单，B 查不到
+      done(b, 'OrderIds[productId=P42, shopId=S08, trackingNo=T77]', now, 0, chip('OrderIds') + ARROW + out(chip('P42', 'S08', 'T77')));
+      for (const n of BRANCH) hop('B', n);
+    });
+    if (f) { c(7, 0, now => graphFailed(run, seg, now)); return finish(seg, 7); }
+    const sp = {};
+    for (const n of BRANCH) sp[n] = span(run, seg, n, p0, end[n], vthread());
+    c(p0, DWELL, now => { for (const n of [...BRANCH].sort(() => Math.random() - .5)) running(sp[n], IDS[n], now); say('fanout'); });
+    for (const n of ['E', 'D', 'C']) c(end[n], n === 'C' ? TRAVEL : 0, now => {
+      done(sp[n], VALUE[n], now, dur[n], chip(IDS[n]) + ARROW + out(`<span>${VALUE[n]}</span>`));
+      setJoin(BRANCH.filter(x => sp[x].status === 'done').length);
+      if (n === 'C') hop('frame', 'gate');
+      say({ E: 'eDone', D: 'dDone', C: 'cDone' }[n]);
+    });
+    const fs = span(run, seg, 'F', end.C + 4, end.C + 4, th), gs = span(run, seg, 'G', end.C + 6, end.C + 6, th);
+    if (run.entry === 'pause') {
+      seg.guide = { t: end.C + 9, label: '暂停于 beforeF' };
+      c(end.C + 9, 0, now => pauseRun(run, seg, now));
+      return finish(seg, end.C + 9);
+    }
+    seg.guide = { t: end.C, label: '最慢的 C 结束，F 才开始' };
+    c(end.C + 4, DWELL, now => { setGate('pass'); hop('gate', 'F'); running(fs, DETAILS, now); say('fRun'); });
+    c(end.C + 5, TRAVEL, now => { done(fs, SUMMARY, now, 0, summaryHtml); hop('F', 'G'); say('fDone'); });
+    c(end.C + 6, DWELL, now => running(gs, SUMMARY, now));
+    c(end.C + 7, TRAVEL, now => { done(gs, ANSWER, now, 0, out(`<span class="answer">${ANSWER}</span>`)); say('gDone'); });
+    c(end.C + 8, 0, now => complete(run, seg, now));
+    finish(seg, end.C + 8);
+  }
+  function buildResume(run) {
+    const th = execThread(), seg = newSeg(run, 'resume', th);
+    const c = (t, hold, fire) => seg.cues.push({ t, hold, fire, M: 0 });
+    const f0 = 20 + rnd(10);                                                      // 从检查点还原输入的开销
+    const fs = span(run, seg, 'F', f0, f0, th), gs = span(run, seg, 'G', f0 + 2, f0 + 2, th);
+    c(0, HOP, now => { setGate('open'); trace(run, th, 'Graph', '开始', 'input=从检查点恢复', now, 'INFO', 'wait'); say('resume'); });
+    c(f0, DWELL, now => { hop('gate', 'F'); running(fs, DETAILS, now); say('fRun'); });
+    c(f0 + 1, TRAVEL, now => { done(fs, SUMMARY, now, 0, summaryHtml); hop('F', 'G'); say('fDone'); });
+    c(f0 + 2, DWELL, now => running(gs, SUMMARY, now));
+    c(f0 + 3, TRAVEL, now => { done(gs, ANSWER, now, 0, out(`<span class="answer">${ANSWER}</span>`)); say('gDone'); });
+    c(f0 + 4, 0, now => complete(run, seg, now));
+    finish(seg, f0 + 4);
+    return seg;
+  }
+
+  // ---- 回放：把模拟毫秒摊到真实时间上，节点停留和数据飞行占用真实时长 ----
+  const factor = () => Number(document.querySelector('input[name=speed]:checked').value);
+  const holdOf = (c, f) => f === 1 ? 0 : c.hold;
+  function score(seg, f) {
+    let prev = null;
+    for (const c of seg.cues) { c.M = prev ? prev.M + Math.max((c.t - prev.t) * f, holdOf(prev, f)) : 0; prev = c; }
+    seg.duration = (prev ? prev.M : 0) + TAIL;
+  }
+  function simAt(seg, M) {
+    const cues = seg.cues;
+    let i = cues.length - 1;
+    while (i > 0 && cues[i].M > M) i--;
+    const a = cues[i], b = cues[i + 1];
+    return b ? a.t + (b.t - a.t) * (M - a.M) / (b.M - a.M || 1) : a.t;
+  }
+  function play(seg) {
+    const f = factor();
+    score(seg, f);
+    const p = playing = { seg, f, M: 0, last: 0, raf: 0, timer: 0, fired: 0, held: false };
+    transport(true);
+    // 减少动态效果时不做回放，直接呈现结果。
+    if (motion.matches) { p.M = seg.duration; step(p); return stop(); }
+    p.last = performance.now();
+    // rAF 负责跟刷新率对齐，定时器兜底：嵌入式浏览器里 rAF 可能被节流到每秒一两帧。
+    p.timer = setInterval(() => heartbeat(performance.now()), 40);
+    p.raf = requestAnimationFrame(frame);
+  }
+  function heartbeat(now) {
+    const p = playing;
+    if (!p) return;
+    const dt = now - p.last;
+    p.last = now;
+    if (!p.held && dt < 1000) p.M += dt;                                          // 切走再回来的那一帧不计入
+    step(p);
+    if (p.M >= p.seg.duration) stop();
+  }
+  function frame(now) {
+    const p = playing;
+    if (!p) return;
+    heartbeat(now);
+    if (playing === p) p.raf = requestAnimationFrame(frame);
+  }
+  function step(p) {
+    const cues = p.seg.cues;
+    let moved = false;
+    while (p.fired < cues.length && cues[p.fired].M <= p.M) { const c = cues[p.fired++]; c.fire(p.seg.base + c.t); moved = true; }
+    const t = simAt(p.seg, p.M);
+    updateTimeline(p.seg, t);
+    for (const n of BRANCH) {
+      const s = p.seg.byNode[n];
+      if (s && s.status === 'running') nodeEl(n).querySelector('.ms').textContent = Math.round(t - s.start) + ' ms';
+    }
+    movePackets(p.M);
+    if (moved) layout();
+  }
+  function stop() {
+    const p = playing;
+    if (!p) return;
+    cancelAnimationFrame(p.raf);
+    clearInterval(p.timer);
+    playing = null;
+    transport(false);
+    for (const k of packets) k.el.remove();
+    clearHot();
+    packets = [];
+    updateTimeline(p.seg, p.seg.total || p.seg.reached);
+  }
+  function fastForward() {
+    const p = playing;
+    if (!p) return;
+    p.M = p.seg.duration;
+    step(p);
+    stop();
+  }
+  function transport(on) {
+    $('toggle-play').hidden = !on;
+    $('skip').hidden = !on;
+    $('toggle-play').textContent = '暂停播放';
+  }
+  function rescore() {
+    const p = playing;
+    if (!p) return;
+    const f = factor();
+    if (f === p.f) return;
+    const cues = p.seg.cues, i = p.fired, ratio = f / p.f;
+    for (let k = i; k < cues.length; k++) {
+      cues[k].M = k === 0 ? 0 : k === i ? p.M + Math.max((cues[k].M - p.M) * ratio, 0) : cues[k - 1].M + Math.max((cues[k].t - cues[k - 1].t) * f, holdOf(cues[k - 1], f));
+    }
+    p.seg.duration = cues[cues.length - 1].M + TAIL;
+    p.f = f;
+    if (f === 1) { for (const k of packets) k.el.remove(); packets = []; clearHot(); }
+  }
+  function hop(from, to) {
+    if (!playing || motion.matches || playing.f === 1) return;
+    const key = `${from}>${to}`;
+    if (!anchors[key]) return;
+    const el = document.createElementNS(NS, 'circle');
+    el.setAttribute('r', 5);
+    el.setAttribute('class', 'packet');
+    packetLayer.append(el);
+    packets.push({ el, key, m0: playing.M });
+  }
+  function movePackets(M) {
+    packets = packets.filter(k => {
+      const p = (M - k.m0) / TRAVEL;
+      if (p >= 1 || !k.a) { k.el.remove(); return false; }
+      const e = 1 - Math.pow(1 - p, 3);
+      k.el.setAttribute('cx', k.a.x1 + (k.a.x2 - k.a.x1) * e);
+      k.el.setAttribute('cy', k.a.y1 + (k.a.y2 - k.a.y1) * e);
+      return true;
+    });
+    clearHot();
+    for (const k of packets) if (k.g) k.g.dataset.hot = '';
+  }
+  function clearHot() {
+    for (const g of wireList.querySelectorAll('g[data-hot]')) delete g.dataset.hot;
+  }
+
+  // ---- 连线：按节点实际位置画，横向排不下时改为自上而下 ----
+  function layout() {
+    const box = graph.getBoundingClientRect();
+    if (!box.width) return;
+    const flat = box.width >= 960;
+    const r = {};
+    const put = (id, el) => {
+      const b = el.getBoundingClientRect();
+      r[id] = { l: b.left - box.left, t: b.top - box.top, cx: b.left - box.left + b.width / 2, cy: b.top - box.top + b.height / 2, w: b.width, h: b.height };
+    };
+    for (const n of NODES) put(n, nodeEl(n));
+    put('frame', $('frame'));
+    put('gate', $('gate'));
+    wireList.replaceChildren();
+    for (const [from, to] of LINKS) {
+      const key = `${from}>${to}`, a = r[from], z = r[to];
+      const x1 = flat ? a.l + a.w : a.cx, y1 = flat ? a.cy : a.t + a.h;
+      const x2 = flat ? z.l : z.cx, y2 = flat ? z.cy : z.t;
+      const len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len, s = 7;
+      const g = document.createElementNS(NS, 'g');
+      g.innerHTML = `<path class="wire" d="M${x1} ${y1}L${x2 - ux * 2} ${y2 - uy * 2}"/><path class="head-arrow" d="M${x2} ${y2}L${x2 - ux * s - uy * s * .6} ${y2 - uy * s + ux * s * .6}L${x2 - ux * s + uy * s * .6} ${y2 - uy * s - ux * s * .6}Z"/>`;
+      wireList.append(g);
+      wires[key] = g;
+      anchors[key] = { x1, y1, x2, y2 };
+    }
+    for (const k of packets) { k.a = anchors[k.key]; k.g = wires[k.key]; }
+  }
+
+  // ---- 三个入口 ----
+  function start(mode) {
+    const value = question.value;
+    clearQuestionError();
+    fastForward();
+    if (!value.trim()) {
+      questionError('请提供 1 至 500 字的单行问题');
+      respond({ kind: 'error', method: 'POST', path: `/api/graph/${mode}`, code: '400 Bad Request', tone: 'err', detail: '请提供 1 至 500 字的单行问题', note: '请求没有进入图。填一个问题再发。' });
+      announce('请求被拒绝：400，请提供 1 至 500 字的单行问题');
+      return question.focus();
+    }
+    const m = ORDER.exec(value);
+    const run = { runId: uuid(), question: value, entry: mode, status: 'RUNNING', key: m ? { mall: m[1], orderNo: m[2] } : null, segments: [] };
+    if (!m) run.failure = { at: 'A', msg: '请提供商城和订单号，例如星河商城 1024 号订单' };
+    else if (m[1] !== '星河商城' || m[2] !== '1024') run.failure = { at: 'B', msg: '演示数据只包含星河商城 1024 号订单' };
+    runs.set(run.runId, run);
+    order.push(run.runId);
+    buildFirst(run);
+    respond({ kind: 'pending', method: 'POST', path: `/api/graph/${mode}`, code: '执行中', tone: 'wait' });
+    announce('请求已发出，正在执行');
+    selectRun(run.runId);
+    play(run.segments[0]);
+  }
+  function resume(id) {
+    const refocus = $('paused-list').contains(document.activeElement);
+    fastForward();
+    clearResumeError();
+    if (!id) return resumeError('请填入 runId');
+    const run = paused.get(id);
+    if (!run) {
+      respond({ kind: 'error', method: 'POST', path: `/api/graph/resume/${id}`, code: '404 Not Found', tone: 'err', detail: '找不到待恢复的任务', note: '这个 runId 已经被领取过，或者进程重启后不在内存里。' });
+      resumeError('找不到待恢复的任务');
+      return announce('恢复失败：404，找不到待恢复的任务');
+    }
+    paused.delete(id);                                                             // 原子领取：先移除，再执行
+    run.status = 'RUNNING';
+    const seg = buildResume(run);
+    respond({ kind: 'pending', method: 'POST', path: `/api/graph/resume/${id}`, code: '执行中', tone: 'wait' });
+    announce('恢复请求已发出，正在执行');
+    renderPaused();
+    selectRun(run.runId);
+    if (refocus) resumeId.focus();
+    play(seg);
+  }
+  function restart() {
+    fastForward();
+    for (const run of paused.values()) run.status = 'LOST';                      // 快照随进程消失，这个 runId 再也恢复不了
+    paused.clear();
+    mark('── 进程重启：内存里的待恢复任务和检查点已清空 ──');
+    renderPaused();
+    renderChips();
+    paintGraph(current());
+    announce('进程已重启，待恢复任务已清空');
+  }
+  function setNodeFilter(id) {
+    view.node = id;
+    for (const n of NODES) nodeEl(n).setAttribute('aria-pressed', String(n === id));
+    $('node-chip').hidden = !id;
+    $('node-chip').textContent = `只看 ${id} 的日志，点击取消`;
+    filterLog();
+  }
+  function questionError(msg) { question.setAttribute('aria-invalid', 'true'); const e = $('question-error'); e.textContent = msg; e.hidden = false; }
+  function clearQuestionError() { question.removeAttribute('aria-invalid'); $('question-error').hidden = true; }
+  function resumeError(msg) { resumeId.setAttribute('aria-invalid', 'true'); const e = $('resume-error'); e.textContent = msg; e.hidden = false; resumeId.focus(); }
+  function clearResumeError() { resumeId.removeAttribute('aria-invalid'); $('resume-error').hidden = true; }
+
+  // ---- 事件 ----
+  $('request').noValidate = true;
+  $('resume-form').noValidate = true;
+  $('request').addEventListener('submit', e => { e.preventDefault(); start(e.submitter ? e.submitter.value : 'run'); });
+  question.addEventListener('blur', () => { if (!question.value.trim()) questionError('请提供 1 至 500 字的单行问题'); });
+  question.addEventListener('input', () => { if (question.value.trim()) clearQuestionError(); });
+  $('resume-form').addEventListener('submit', e => { e.preventDefault(); resume(resumeId.value); });
+  resumeId.addEventListener('input', clearResumeError);
+  $('paused-list').addEventListener('click', e => { const b = e.target.closest('[data-resume]'); if (b) resume(b.dataset.resume); });
+  $('response-body').addEventListener('click', e => { if (!e.target.closest('[data-fix]')) return; question.value = EXAMPLE; clearQuestionError(); question.focus(); });
+  $('restart').addEventListener('click', restart);
+  chipsEl.addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; fastForward(); selectRun(b.dataset.run); });
+  $('toggle-play').addEventListener('click', () => { if (!playing) return; playing.held = !playing.held; playing.last = performance.now(); $('toggle-play').textContent = playing.held ? '继续播放' : '暂停播放'; });
+  $('skip').addEventListener('click', fastForward);
+  $('tl-run').addEventListener('click', () => start('run'));
+  $('node-chip').addEventListener('click', () => setNodeFilter(null));
+  $('log-more').addEventListener('click', () => { expanded = true; renderLog(); logEl.focus(); });
+  for (const n of NODES) nodeEl(n).addEventListener('click', () => setNodeFilter(view.node === n ? null : n));
+  for (const r of document.querySelectorAll('input[name=speed]')) r.addEventListener('change', rescore);
+  document.addEventListener('visibilitychange', () => { if (playing) playing.last = performance.now(); });
+  new ResizeObserver(() => layout()).observe(graph);
+
+  const tabs = [...document.querySelectorAll('[role=tab]')];
+  function selectTab(i) {
+    tabs.forEach((t, j) => {
+      t.setAttribute('aria-selected', String(i === j));
+      t.tabIndex = i === j ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = i !== j;
+    });
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => selectTab(i));
+    t.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const j = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+      selectTab(j);
+      tabs[j].focus();
+    });
+  });
+
+  // ---- 初始状态 ----
+  question.value = EXAMPLE;
+  respond({ kind: 'empty' });
+  renderChips();
+  renderTimeline();
+  renderPaused();
+  paintGraph(null);
+  filterLog();
+  layout();
+})();
+</script>
+</body>
+</html>
