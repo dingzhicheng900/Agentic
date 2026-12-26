@@ -14,6 +14,7 @@
 backend/a2a-agents/
 ├── pom.xml                  # 聚合 POM，统一构建；各 Agent 可用 -f 单独启动
 ├── a2a-agent-spi/           # 公共契约：AgentChunk、AgentStreamHandler、AgentCardInfo、AppEnv
+├── a2a-agent-registry/      # 公共 Nacos 3 注册：按当前协议生成 AgentCard 并注册端点
 ├── a2a-protocol-025/        # 0.2.5 基座：手动装配 SDK 处理器，卡片 /.well-known/agent.json
 ├── a2a-protocol-030/        # 0.3 基座：compat-0.3 转换层，卡片 /.well-known/agent-card.json
 ├── a2a-protocol-100/        # 1.0 基座：卡片 /.well-known/agent-card.json
@@ -26,7 +27,7 @@ backend/a2a-agents/
 
 ## 环境变量
 
-三个 Agent 复用 `backend/agent/.env` 的 `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL`，沿用 `expressagent` 的 `AppEnv` 加载方式；也支持宿主环境变量或启动参数覆盖。
+三个 Agent 复用 `backend/agent/.env` 的 `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL` 与 `NACOS_*`，沿用 `expressagent` 的 `AppEnv` 加载方式；也支持宿主环境变量或启动参数覆盖。
 
 | 变量 | 说明 | 示例 |
 | --- | --- | --- |
@@ -36,6 +37,19 @@ backend/a2a-agents/
 | `A2A_PROTOCOL` | 当前启用的协议版本，可选 `0.2.5` / `0.3` / `1.0` | `0.2.5` |
 | `A2A_PUBLIC_URL` | 卡片中对外公布的 JSON-RPC 地址 | `http://127.0.0.1:18101/a2a` |
 | `SERVER_PORT` | 服务端口 | `18101` |
+| `NACOS_SERVER_ADDR` | Nacos 3.3.1 服务地址；留空则跳过注册，仅提供本地端点 | `127.0.0.1:8848` |
+| `NACOS_GRPC_PORT_OFFSET` | Nacos gRPC 端口偏移 | `1000` |
+| `NACOS_NAMESPACE` | 命名空间 ID，留空为 public；与总控保持一致 | `a2a-demo` |
+| `NACOS_USERNAME` / `NACOS_PASSWORD` | Nacos 认证信息 | `nacos` / `your-password` |
+
+## Nacos 3 注册
+
+配置 `NACOS_SERVER_ADDR` 后，每个 Agent 启动时把当前协议对应的 AgentCard 注册到 Nacos 3.3.1 AI Registry，并以 `SERVICE` 类型注册 `/a2a` JSONRPC 运行时端点；停机时先注销端点再关闭客户端。卡片同时携带旧字段 `url` / `preferredTransport` / `protocolVersion` 和 1.0 风格的 `supportedInterfaces`，总控据此选择 0.2.5 / 0.3 / 1.0 客户端。
+
+- 启动顺序：Nacos → 三个 Agent → `mastercontrol`；
+- 注册失败会阻断 Agent 启动，避免进程看似运行但总控发现不了；
+- 修改端口或对外地址时，同步设置 `A2A_PUBLIC_URL`，卡片与注册端点都从它解析；
+- 现有 `backend/agent/expressagent` 也注册了 `express-agent`，同时运行两套示例时使用独立 `NACOS_NAMESPACE`。
 
 ## 构建与测试
 
@@ -83,9 +97,9 @@ mvn -B spring-boot:run -f order-agent/pom.xml -Dspring-boot.run.arguments="--a2a
 | `order-agent` | 18101 | `0.2.5` | `SERVER_PORT` 环境变量或 `--server.port=...` |
 | `express-agent` | 18111 | `0.3` | `SERVER_PORT` 环境变量或 `--server.port=...` |
 | `meeting-room-agent` | 18121 | `1.0` | `SERVER_PORT` 环境变量或 `--server.port=...` |
-| `mastercontrol` | 18090 | — | `--server.port=...`，并同步调整 `MASTERCONTROL_*_BASE_URL` |
+| `mastercontrol` | 18090 | — | `--server.port=...` |
 
-修改端口时，如需让卡片中的 `url` 与客户端访问地址一致，同时设置 `A2A_PUBLIC_URL`（如 `http://127.0.0.1:18201/a2a`），并在总控端更新对应的 `MASTERCONTROL_*_BASE_URL`。
+修改端口时，同步设置 `A2A_PUBLIC_URL`（如 `http://127.0.0.1:18201/a2a`），卡片中的 `url` 与注册端点都会随之更新；总控从 Nacos 卡片自动发现，无需改静态地址。
 
 切换协议后卡片路径与 JSON-RPC 方法名随协议版本变化：
 

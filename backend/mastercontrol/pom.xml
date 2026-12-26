@@ -21,6 +21,7 @@
         <spring-ai-agent.version>0.8.1</spring-ai-agent.version>
         <a2a-sdk.version>1.5.1.Final</a2a-sdk.version>
         <a2a-sdk-025.version>0.2.5.Beta2</a2a-sdk-025.version>
+        <nacos.version>3.3.1</nacos.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -72,6 +73,12 @@
             <groupId>org.a2aproject.sdk</groupId>
             <artifactId>a2a-java-sdk-client-transport-jsonrpc</artifactId>
             <version>${a2a-sdk.version}</version>
+        </dependency>
+        <!-- Nacos 3.3.1 AI Registry：启动时发现 A2A Agent 卡片，按卡片协议与地址委派 -->
+        <dependency>
+            <groupId>com.alibaba.nacos</groupId>
+            <artifactId>nacos-client</artifactId>
+            <version>${nacos.version}</version>
         </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>

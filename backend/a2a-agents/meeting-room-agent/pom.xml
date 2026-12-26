@@ -20,6 +20,10 @@
         </dependency>
         <dependency>
             <groupId>com.dzc</groupId>
+            <artifactId>a2a-agent-registry</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.dzc</groupId>
             <artifactId>a2a-protocol-025</artifactId>
         </dependency>
         <dependency>

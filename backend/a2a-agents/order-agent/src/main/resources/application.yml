@@ -22,6 +22,17 @@ a2a:
   protocol: "${A2A_PROTOCOL:0.2.5}"
   # 对外公布的 JSON-RPC 地址（可选），示例 A2A_PUBLIC_URL=http://127.0.0.1:18101/a2a
   public-url: "${A2A_PUBLIC_URL:http://127.0.0.1:18101/a2a}"
+  nacos:
+    # Nacos 服务地址（可选，留空则跳过注册），示例 NACOS_SERVER_ADDR=127.0.0.1:8848
+    server-addr: "${NACOS_SERVER_ADDR:}"
+    # Nacos gRPC 端口偏移（可选），示例 NACOS_GRPC_PORT_OFFSET=1000
+    grpc-port-offset: "${NACOS_GRPC_PORT_OFFSET:1000}"
+    # Nacos 命名空间 ID（可选，留空为 public），示例 NACOS_NAMESPACE=a2a-demo
+    namespace: "${NACOS_NAMESPACE:}"
+    # Nacos 用户名（可选），示例 NACOS_USERNAME=nacos
+    username: "${NACOS_USERNAME:nacos}"
+    # Nacos 密码（可选），示例 NACOS_PASSWORD=your-password
+    password: "${NACOS_PASSWORD:}"
 
 logging:
   level:

@@ -2,13 +2,15 @@
 
 一次请求对应一次独立运行。总控使用 Spring AI Agent 0.8.1 的 `ModelGraphAgent` 和 `ToolCallLoop`。模型可以直接回复、追问，或反复调用唯一的工具 `a2a_delegate(agent, task)`。每次工具结果都会返回模型，由模型决定是否继续、如何传参。
 
-三个下游是独立启动的 A2A 服务端（见 [backend/a2a-agents](../a2a-agents/README.md)），总控通过官方 A2A 客户端按配置的协议版本调用：
+三个下游是独立启动的 A2A 服务端（见 [backend/a2a-agents](../a2a-agents/README.md)）。每个 Agent 启动时向 Nacos 3.3.1 AI Registry 注册 AgentCard 与 JSONRPC 端点，总控启动时从 Nacos 发现这些卡片，再按卡片中的名称、描述、技能、协议版本与地址委派：
 
-| 登记名 | 默认协议 | 默认地址 | 对应 Agent |
+| 卡片名称 | 默认协议 | 默认端点 | 对应 Agent |
 | --- | --- | --- | --- |
-| `order` | `0.2.5` | `http://127.0.0.1:18101` | `order-agent` |
-| `express` | `0.3` | `http://127.0.0.1:18111` | `express-agent` |
-| `meeting-room` | `1.0` | `http://127.0.0.1:18121` | `meeting-room-agent` |
+| `order-agent` | `0.2.5` | `http://127.0.0.1:18101/a2a` | `order-agent` |
+| `express-agent` | `0.3` | `http://127.0.0.1:18111/a2a` | `express-agent` |
+| `meeting-room-agent` | `1.0` | `http://127.0.0.1:18121/a2a` | `meeting-room-agent` |
+
+总控不再支持静态地址兜底：`NACOS_SERVER_ADDR` 未配置、Nacos 连接失败或启动时没有发现任何可用卡片，都会直接启动失败。
 
 ## 启动
 
@@ -18,28 +20,33 @@
 mvn -B clean verify
 ```
 
-实际运行需要先启动三个 A2A Agent，再启动总控：
+实际运行需要先启动 Nacos 3.3.1，再启动三个 A2A Agent，最后启动总控：
 
 ```bash
-# 在 backend/a2a-agents 下启动三个 Agent（默认协议 0.2.5 / 0.3 / 1.0，端口 18101 / 18111 / 18121）
+# 1. 启动本机 Nacos 3.3.1（默认 127.0.0.1:8848，gRPC 端口偏移 1000）
+
+# 2. 在 backend/a2a-agents 下启动三个 Agent（默认协议 0.2.5 / 0.3 / 1.0，端口 18101 / 18111 / 18121）
 ./start-agents.sh
 
-# 在 backend/mastercontrol 下启动总控（默认端口 18090）
+# 3. 在 backend/mastercontrol 下启动总控（默认端口 18090）
 ./start-mastercontrol.sh
 # 或手动：mvn -B spring-boot:run
 ```
 
 PowerShell 环境使用 `start-agents.ps1` 与 `start-mastercontrol.ps1`。脚本的 PID 与日志写入各自目录的 `logs/`。
 
-总控需要支持工具调用的 OpenAI 兼容模型。将本目录的 `.env.example` 复制为 `.env`，填写 `OPENAI_API_KEY`、`OPENAI_BASE_URL` 和 `OPENAI_MODEL`，或直接设置同名环境变量。地址填 API 根路径，如 `https://api.openai.com/v1`。不要提交密钥。
+总控需要支持工具调用的 OpenAI 兼容模型。将本目录的 `.env.example` 复制为 `.env`，填写 `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL` 和 `NACOS_*`，或直接设置同名环境变量。地址填 API 根路径，如 `https://api.openai.com/v1`。不要提交密钥。
 
-远端配置可用环境变量覆盖，默认值见 [application.yml](src/main/resources/application.yml)：
+Nacos 配置项见 [application.yml](src/main/resources/application.yml)：
 
 | 环境变量 | 说明 | 示例 |
 | --- | --- | --- |
-| `MASTERCONTROL_ORDER_PROTOCOL` / `MASTERCONTROL_ORDER_BASE_URL` | 订单 Agent 协议版本与基础地址 | `0.2.5` / `http://127.0.0.1:18101` |
-| `MASTERCONTROL_EXPRESS_PROTOCOL` / `MASTERCONTROL_EXPRESS_BASE_URL` | 快递 Agent 协议版本与基础地址 | `0.3` / `http://127.0.0.1:18111` |
-| `MASTERCONTROL_MEETING_ROOM_PROTOCOL` / `MASTERCONTROL_MEETING_ROOM_BASE_URL` | 会议室 Agent 协议版本与基础地址 | `1.0` / `http://127.0.0.1:18121` |
+| `NACOS_SERVER_ADDR` | Nacos 服务地址，必填 | `127.0.0.1:8848` |
+| `NACOS_GRPC_PORT_OFFSET` | Nacos gRPC 端口偏移 | `1000` |
+| `NACOS_NAMESPACE` | 命名空间 ID，留空为 public；与三个 Agent 保持一致 | `a2a-demo` |
+| `NACOS_USERNAME` / `NACOS_PASSWORD` | Nacos 认证信息，按服务端配置填写 | `nacos` / `your-password` |
+
+> 现有 `backend/agent/expressagent` 也注册了同名 `express-agent`。同时运行两套示例时，请为 `mastercontrol` 和 `backend/a2a-agents` 设置独立的 `NACOS_NAMESPACE`，避免卡片互相覆盖。
 
 ## 对话页面
 
@@ -76,10 +83,10 @@ curl.exe -N -X POST "http://127.0.0.1:18090/api/graph/stream" `
 
 ```text
 event: a2a.progress
-data: {"agent":"order","channel":"reasoning","delta":"..."}
+data: {"agent":"order-agent","channel":"reasoning","delta":"..."}
 
 event: a2a.progress
-data: {"agent":"order","channel":"answer","delta":"..."}
+data: {"agent":"order-agent","channel":"answer","delta":"..."}
 
 event: done
 data: {"runId":"...","status":"COMPLETED","answer":"..."}
@@ -88,28 +95,30 @@ event: error
 data: {"runId":"...","status":"FAILED","detail":"..."}
 ```
 
-`a2a.progress` 的 `agent` 取 `order` / `express` / `meeting-room`，`channel` 取 `reasoning` / `answer`。工具只把完整 `answer` 文本交回主模型，思考增量只用于透传展示。
+`a2a.progress` 的 `agent` 取卡片名称 `order-agent` / `express-agent` / `meeting-room-agent`，`channel` 取 `reasoning` / `answer`。工具只把完整 `answer` 文本交回主模型，思考增量只用于透传展示。
 
 ## 错误与数据依赖
 
 - 远端失败、超时、协议版本不匹配或未返回正文时，`a2a_delegate` 返回受控中文提示，不把底层异常暴露给主模型。
-- 未知登记名、缺少远端配置、不支持的协议版本同样返回受控提示。
-- 验证数据依赖时，可以把订单号换成 2048，检查 `express` 收到的运单号是否跟着改变。也可直接问“运单 SF073921 到哪了”，观察模型能否跳过订单查询。实际调用顺序取决于模型，应用没有预设固定业务路线。
+- 未在 Nacos 发现该卡片、卡片没有可用 JSONRPC 协议接口或不支持的协议版本，同样返回受控提示。
+- 验证数据依赖时，可以把订单号换成 2048，检查 `express-agent` 收到的运单号是否跟着改变。也可直接问“运单 SF073921 到哪了”，观察模型能否跳过订单查询。实际调用顺序取决于模型，应用没有预设固定业务路线。
 
-| 登记名 | task 参数 | 示例结果 |
+| 卡片名称 | task 参数 | 示例结果 |
 | --- | --- | --- |
-| `order` | 订单号 `1024` 或 `2048` | 分别返回运单号 `SF073921` 或 `YT006518` |
-| `express` | 完整运单号 | 分别为正在派送或已到分拨中心 |
-| `meeting-room` | 参会人数，如 `10` | 按容量筛选松厅（6 人）与竹厅（12 人），只查容量 |
+| `order-agent` | 订单号 `1024` 或 `2048` | 分别返回运单号 `SF073921` 或 `YT006518` |
+| `express-agent` | 完整运单号 | 分别为正在派送或已到分拨中心 |
+| `meeting-room-agent` | 参会人数，如 `10` | 按容量筛选松厅（6 人）与竹厅（12 人），只查容量 |
 
 ## 代码入口
 
-- [总控与模型指令](src/main/java/com/dzc/mastercontrol/config/OrchestratorConfig.java) 使用框架原生工具循环，注册日志与进度上下文拦截器。
+- [总控与模型指令](src/main/java/com/dzc/mastercontrol/config/OrchestratorConfig.java) 使用框架原生工具循环，把 Nacos 发现名单写进系统提示，并注册日志与进度上下文拦截器。
+- [Nacos 发现目录](src/main/java/com/dzc/mastercontrol/a2a/NacosAgentCatalog.java) 启动时扫描 A2A 卡片并生成不可变快照。
+- [卡片映射](src/main/java/com/dzc/mastercontrol/a2a/NacosCardMapper.java) 把 Nacos 卡片映射成协议接口与客户端 base URL。
 - [工具调用日志拦截器](src/main/java/com/dzc/mastercontrol/interceptor/ToolCallLoggingInterceptor.java) 按 `runId` 记录工具名称、入参和返回结果。
 - [进度上下文拦截器](src/main/java/com/dzc/mastercontrol/interceptor/A2aProgressContextInterceptor.java) 在工具执行期间暴露当前 `ExecutionContext`，供委派工具发布进度事件。
-- [通用委派工具](src/main/java/com/dzc/mastercontrol/agent/A2aDelegateTool.java) 按登记名调用远端 A2A Agent，并上报进度。
-- [远端客户端](src/main/java/com/dzc/mastercontrol/a2a/RemoteAgentRegistry.java) 按协议版本分发到 0.2.5 / 0.3 / 1.0 三个官方客户端适配。
+- [通用委派工具](src/main/java/com/dzc/mastercontrol/agent/A2aDelegateTool.java) 按卡片名称调用远端 A2A Agent，并上报进度。
+- [远端客户端](src/main/java/com/dzc/mastercontrol/a2a/RemoteAgentRegistry.java) 按卡片接口协议分发到 0.2.5 / 0.3 / 1.0 三个官方客户端适配。
 - [接口测试](src/test/java/com/dzc/mastercontrol/controller/GraphControllerTest.java) 在本地模拟模型与远端，验证工具注册、连续委派、结果传递与 SSE 事件顺序。
-- [协议分发测试](src/test/java/com/dzc/mastercontrol/a2a/RemoteAgentRegistryTest.java) 验证登记名到协议客户端与地址的分发及错误分支。
+- [协议分发测试](src/test/java/com/dzc/mastercontrol/a2a/RemoteAgentRegistryTest.java) 验证卡片名称、协议接口与地址的分发及错误分支。
 
 原七节点示例及暂停、恢复接口可在 Git 历史 `2381cbc` 中查看。

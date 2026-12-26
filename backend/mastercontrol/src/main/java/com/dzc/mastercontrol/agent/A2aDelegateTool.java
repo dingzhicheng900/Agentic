@@ -19,11 +19,11 @@ public class A2aDelegateTool {
 
     private final RemoteAgentRegistry remoteAgents;
 
-    // 只有这个方法对模型可见。三个远端相互独立，工具不负责规划调用顺序。
-    @Tool(name = "a2a_delegate", description = "委派一次只读查询给远端智能体，返回对应智能体的结果。")
+    // 只有这个方法对模型可见。远端名单来自 Nacos 卡片，工具不负责规划调用顺序。
+    @Tool(name = "a2a_delegate", description = "委派一次只读查询给远端智能体，返回对应智能体的结果。可用智能体以系统提示中的 Nacos 发现名单为准。")
     public String delegate(
-            @ToolParam(description = "目标登记名，限 order、express、meeting-room") String agent,
-            @ToolParam(description = "order 传订单号，express 传运单号，meeting-room 传参会人数。只传对应的值。") String task) {
+            @ToolParam(description = "目标智能体名称，必须是系统提示中列出的 Nacos 已发现智能体名称。") String agent,
+            @ToolParam(description = "传给目标智能体的查询参数，具体含义由目标智能体的技能说明决定。") String task) {
         if (agent == null || task == null || task.isBlank()) {
             return "缺少智能体名称或查询参数，请补充信息。";
         }

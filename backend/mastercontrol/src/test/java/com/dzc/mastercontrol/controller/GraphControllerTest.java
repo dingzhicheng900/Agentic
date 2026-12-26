@@ -13,6 +13,7 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.dzc.mastercontrol.a2a.NacosAgentCatalog;
 import com.dzc.mastercontrol.a2a.RemoteAgentException;
 import com.dzc.mastercontrol.a2a.RemoteAgentRegistry;
 import com.dzc.mastercontrol.a2a.RemoteChunk;
@@ -63,6 +64,9 @@ class GraphControllerTest {
 
     @MockitoBean
     private RemoteAgentRegistry remoteAgents;
+
+    @MockitoBean
+    private NacosAgentCatalog nacosAgentCatalog;
 
     // 只替换远端模型响应。实际经过 Spring AI 客户端、ToolCallLoop、唯一委派工具和进度事件拦截器。
     @DynamicPropertySource
@@ -151,14 +155,14 @@ class GraphControllerTest {
     @ParameterizedTest
     @CsvSource({"1024,SF073921,正在派送", "2048,YT006518,分拨中心"})
     void delegatesOrderThenExpress(String order, String tracking, String expected) throws Exception {
-        replies.add(request -> delegate("order", order));
+        replies.add(request -> delegate("order-agent", order));
         // 只从上一轮工具回包读取编号，测试的期望值不能成为下游入参。
         replies.add(request -> {
             Matcher match = Pattern.compile("运单号 ([A-Z]+[0-9]+)").matcher(lastMessage(request));
-            return match.find() ? delegate("express", match.group(1)) : answer("缺少运单号");
+            return match.find() ? delegate("express-agent", match.group(1)) : answer("缺少运单号");
         });
-        when(remoteAgents.ask(eq("order"), eq(order), any())).thenReturn("订单 " + order + "，商品为蓝色书包，运单号 " + tracking + "。");
-        when(remoteAgents.ask(eq("express"), eq(tracking), any())).thenReturn("运单 " + tracking + " " + expected + "。");
+        when(remoteAgents.ask(eq("order-agent"), eq(order), any())).thenReturn("订单 " + order + "，商品为蓝色书包，运单号 " + tracking + "。");
+        when(remoteAgents.ask(eq("express-agent"), eq(tracking), any())).thenReturn("运单 " + tracking + " " + expected + "。");
 
         run("请查询订单 " + order + " 的物流");
 
@@ -169,14 +173,14 @@ class GraphControllerTest {
         assertThat(requests.getFirst().toString()).doesNotContain(tracking);
         assertThat(lastMessage(requests.get(1))).contains(tracking);
         assertThat(lastMessage(requests.get(2))).contains(tracking, expected);
-        verify(remoteAgents).ask(eq("order"), eq(order), any());
-        verify(remoteAgents).ask(eq("express"), eq(tracking), any());
+        verify(remoteAgents).ask(eq("order-agent"), eq(order), any());
+        verify(remoteAgents).ask(eq("express-agent"), eq(tracking), any());
     }
 
     @Test
     void canQueryMeetingRoomWithoutOrder() throws Exception {
-        replies.add(request -> delegate("meeting-room", "10"));
-        when(remoteAgents.ask(eq("meeting-room"), eq("10"), any())).thenReturn("竹厅可容纳 12 人。未查询具体时段。");
+        replies.add(request -> delegate("meeting-room-agent", "10"));
+        when(remoteAgents.ask(eq("meeting-room-agent"), eq("10"), any())).thenReturn("竹厅可容纳 12 人。未查询具体时段。");
         run("10 人能用哪个会议室？");
         assertThat(requests).hasSize(2);
         assertThat(lastMessage(requests.get(1))).contains("竹厅").doesNotContain("松厅");
@@ -192,16 +196,16 @@ class GraphControllerTest {
 
     @Test
     void reportsUnknownOrderWithoutInventingTrackingNumber() throws Exception {
-        replies.add(request -> delegate("order", "9999"));
-        when(remoteAgents.ask(eq("order"), eq("9999"), any())).thenReturn("未查到订单，请核对订单号。");
+        replies.add(request -> delegate("order-agent", "9999"));
+        when(remoteAgents.ask(eq("order-agent"), eq("9999"), any())).thenReturn("未查到订单，请核对订单号。");
         run("查询订单 9999");
         assertThat(lastMessage(requests.get(1))).contains("未查到订单").doesNotContain("运单号");
     }
 
     @Test
     void remoteFailureReturnsControlledTextToModel() throws Exception {
-        replies.add(request -> delegate("order", "1024"));
-        when(remoteAgents.ask(eq("order"), eq("1024"), any()))
+        replies.add(request -> delegate("order-agent", "1024"));
+        when(remoteAgents.ask(eq("order-agent"), eq("1024"), any()))
                 .thenThrow(new RemoteAgentException("远端智能体调用失败"));
         run("查询订单 1024");
         assertThat(lastMessage(requests.get(1))).contains("远端智能体调用失败");
@@ -232,14 +236,14 @@ class GraphControllerTest {
 
     @Test
     void streamsProgressThenDoneEvent() throws Exception {
-        replies.add(request -> delegate("order", "1024"));
+        replies.add(request -> delegate("order-agent", "1024"));
         replies.add(request -> answer("订单 1024 的物流正在派送。"));
         doAnswer(invocation -> {
             Consumer<RemoteChunk> progress = invocation.getArgument(2);
             progress.accept(new RemoteChunk("reasoning", "先查订单"));
             progress.accept(new RemoteChunk("answer", "订单 1024，蓝色书包"));
             return "订单 1024，蓝色书包";
-        }).when(remoteAgents).ask(eq("order"), eq("1024"), any());
+        }).when(remoteAgents).ask(eq("order-agent"), eq("1024"), any());
 
         MvcResult asyncResult = mvc.perform(post("/api/graph/stream").contentType(MediaType.APPLICATION_JSON)
                         .content(JSON.writeValueAsBytes(Map.of("question", "请查询订单 1024 的物流"))))
@@ -252,7 +256,7 @@ class GraphControllerTest {
         List<SseFrame> progressFrames = frames.stream().filter(frame -> "a2a.progress".equals(frame.event())).toList();
         assertThat(progressFrames).hasSize(2);
         JsonNode first = JSON.readTree(progressFrames.get(0).data());
-        assertThat(first.get("agent").asString()).isEqualTo("order");
+        assertThat(first.get("agent").asString()).isEqualTo("order-agent");
         assertThat(first.get("channel").asString()).isEqualTo("reasoning");
         assertThat(first.get("delta").asString()).isEqualTo("先查订单");
         JsonNode second = JSON.readTree(progressFrames.get(1).data());

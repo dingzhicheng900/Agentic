@@ -21,4 +21,12 @@ public final class ProtocolVersions {
         }
         return protocol;
     }
+
+    /** 卡片中声明的完整协议版本：0.3 对应卡片里的 0.3.0，其余保持原值。 */
+    public static String cardProtocolVersion(String protocol) {
+        return switch (requireSupported(protocol)) {
+            case V030 -> "0.3.0";
+            default -> protocol;
+        };
+    }
 }

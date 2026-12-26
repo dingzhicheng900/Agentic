@@ -1,6 +1,5 @@
 package com.dzc.mastercontrol.a2a;
 
-import com.dzc.mastercontrol.config.MasterControlA2aProperties;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.a2aproject.sdk.compat03.json.JsonUtil_v0_3;
@@ -61,15 +60,15 @@ class RemoteAgentClientProtocolTest {
         FakeServer express = startServer("030", "0.3.0", "思考-030", "物流结果", false);
         FakeServer meeting = startServer("100", "1.0", "思考-100", "会议室结果", false);
         RemoteAgentRegistry registry = new RemoteAgentRegistry(
-                new MasterControlA2aProperties(new MasterControlA2aProperties.Agents(
-                        new MasterControlA2aProperties.AgentEndpoint("0.2.5", order.baseUrl()),
-                        new MasterControlA2aProperties.AgentEndpoint("0.3", express.baseUrl()),
-                        new MasterControlA2aProperties.AgentEndpoint("1.0", meeting.baseUrl()))),
+                catalog(
+                        discovered("order-agent", "0.2.5", order.baseUrl()),
+                        discovered("express-agent", "0.3", express.baseUrl()),
+                        discovered("meeting-room-agent", "1.0", meeting.baseUrl())),
                 List.of(new RemoteAgentClient025(), new RemoteAgentClient030(), new RemoteAgentClient100()));
 
-        assertAsk(registry, "order", "1024", "思考-025", "订单结果");
-        assertAsk(registry, "express", "SF073921", "思考-030", "物流结果");
-        assertAsk(registry, "meeting-room", "10", "思考-100", "会议室结果");
+        assertAsk(registry, "order-agent", "1024", "思考-025", "订单结果");
+        assertAsk(registry, "express-agent", "SF073921", "思考-030", "物流结果");
+        assertAsk(registry, "meeting-room-agent", "10", "思考-100", "会议室结果");
 
         assertTrue(order.lastRequestBody().contains("1024"), order.lastRequestBody());
         assertTrue(express.lastRequestBody().contains("SF073921"), express.lastRequestBody());
@@ -108,6 +107,33 @@ class RemoteAgentClientProtocolTest {
         RemoteAgentException error100 = assertThrows(RemoteAgentException.class,
                 () -> new RemoteAgentClient100().ask(failed100.baseUrl(), "task", chunk -> { }));
         assertTrue(error100.getMessage().contains("任务失败"), error100.getMessage());
+    }
+
+    private static DiscoveredAgent discovered(String name, String protocol, String baseUrl) {
+        return new DiscoveredAgent(name, name, "1.0.0",
+                List.of(new DiscoveredInterface(protocol, baseUrl + "/a2a", baseUrl)),
+                List.of());
+    }
+
+    private static RemoteAgentCatalog catalog(DiscoveredAgent... agents) {
+        List<DiscoveredAgent> all = List.of(agents);
+        return new RemoteAgentCatalog() {
+            @Override
+            public java.util.Optional<DiscoveredAgent> find(String name) {
+                return all.stream().filter(agent -> agent.name().equals(name)).findFirst();
+            }
+
+            @Override
+            public List<DiscoveredAgent> all() {
+                return all;
+            }
+
+            @Override
+            public String rosterDescription() {
+                return all.stream().map(DiscoveredAgent::rosterLine)
+                        .collect(java.util.stream.Collectors.joining("\n"));
+            }
+        };
     }
 
     private static void assertAsk(RemoteAgentRegistry registry, String agent, String task,

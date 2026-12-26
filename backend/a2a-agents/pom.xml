@@ -19,6 +19,7 @@
 
     <modules>
         <module>a2a-agent-spi</module>
+        <module>a2a-agent-registry</module>
         <module>a2a-protocol-025</module>
         <module>a2a-protocol-030</module>
         <module>a2a-protocol-100</module>
@@ -33,6 +34,7 @@
         <a2a-sdk.version>1.5.1.Final</a2a-sdk.version>
         <a2a-sdk-025.version>0.2.5.Beta2</a2a-sdk-025.version>
         <dotenv.version>3.2.0</dotenv.version>
+        <nacos.version>3.3.1</nacos.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -49,6 +51,16 @@
                 <groupId>com.dzc</groupId>
                 <artifactId>a2a-agent-spi</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.dzc</groupId>
+                <artifactId>a2a-agent-registry</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-client</artifactId>
+                <version>${nacos.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.dzc</groupId>
