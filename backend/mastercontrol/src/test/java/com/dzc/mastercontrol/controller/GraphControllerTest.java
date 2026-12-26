@@ -28,6 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -122,6 +123,20 @@ class GraphControllerTest {
         replies.add(request -> delegate("order", "9999"));
         run("查询订单 9999");
         assertThat(lastMessage(requests.get(1))).contains("未查到订单").doesNotContain("运单号");
+    }
+
+    @Test
+    void returnsProblemWithRunIdWhenModelFails() throws Exception {
+        // 不预置回复，让模拟模型返回 HTTP 400，触发总控执行异常。
+        mvc.perform(post("/api/graph/run").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"question":"你好"}
+                                """))
+                .andExpect(status().isBadGateway())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(502))
+                .andExpect(jsonPath("$.detail").value("总控执行失败，请检查模型配置或工具调用。"))
+                .andExpect(jsonPath("$.runId").isNotEmpty());
     }
 
     @Test

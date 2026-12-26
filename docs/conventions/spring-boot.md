@@ -10,6 +10,13 @@
 
 以总控模块为例，[MasterControlApplication](../../backend/mastercontrol/src/main/java/com/dzc/mastercontrol/MasterControlApplication.java) 启动应用，[OrchestratorConfig](../../backend/mastercontrol/src/main/java/com/dzc/mastercontrol/config/OrchestratorConfig.java) 装配 `ModelGraphAgent`，配置提示词、工具和拦截器。
 
+## Controller 的异常响应由全局异常处理类统一管理
+
+- 禁止在 Controller 中声明 `@ExceptionHandler` 方法，或通过 `try-catch` 手动组装异常响应。
+- 在所属模块的 `exception` 包下使用 `@RestControllerAdvice` 标注 `GlobalExceptionHandler`，通过 `@ExceptionHandler` 按异常类型统一设置 HTTP 状态码和响应体。
+
+例如，总控模块的 [GlobalExceptionHandler](../../backend/mastercontrol/src/main/java/com/dzc/mastercontrol/exception/GlobalExceptionHandler.java) 将 `RunException` 映射为 HTTP 502，并在 `ProblemDetail` 中保留 `runId`，方便关联调用日志。
+
 ## 拦截器使用独立实现类
 
 - 在所属模块的 `interceptor` 包下定义独立的拦截器实现类，按职责命名。禁止在配置类中用静态工厂方法、内联 Lambda 或匿名类实现拦截逻辑。
