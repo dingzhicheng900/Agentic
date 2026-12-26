@@ -11,7 +11,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(RunException.class)
     ProblemDetail handleRunException(RunException failure) {
-        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, "总控执行失败，请检查模型配置或工具调用。");
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_GATEWAY, "总控执行失败，请检查模型配置或工具调用。");
         problem.setProperty("runId", failure.getRunId().runId());
         return problem;
     }

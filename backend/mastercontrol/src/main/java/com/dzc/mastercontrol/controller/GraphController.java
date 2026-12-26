@@ -1,5 +1,6 @@
 package com.dzc.mastercontrol.controller;
 
+import org.springframework.ai.agent.AgentRunResult;
 import org.springframework.ai.agent.graph.ModelGraphAgent;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,7 +22,7 @@ public class GraphController {
         if (request.question() == null || request.question().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请提供问题");
         }
-        var result = orchestrator.result(request.question());
+        AgentRunResult<String> result = orchestrator.result(request.question());
         return new Result(result.runId().runId(), "COMPLETED", result.output());
     }
 

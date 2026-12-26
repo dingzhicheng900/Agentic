@@ -8,6 +8,7 @@ import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.sun.net.httpserver.HttpServer;
@@ -52,12 +53,12 @@ class GraphControllerTest {
             try (exchange) {
                 JsonNode request = JSON.readTree(exchange.getRequestBody());
                 requests.add(request);
-                var reply = replies.poll();
+                Function<JsonNode, Map<String, Object>> reply = replies.poll();
                 if (reply == null) {
                     exchange.sendResponseHeaders(400, -1);
                     return;
                 }
-                var message = reply.apply(request);
+                Map<String, Object> message = reply.apply(request);
                 String finish = message.containsKey("tool_calls") ? "tool_calls" : "stop";
                 byte[] response = JSON.writeValueAsBytes(Map.of(
                         "id", "test", "object", "chat.completion", "created", 1, "model", "test",
@@ -89,7 +90,7 @@ class GraphControllerTest {
         replies.add(request -> delegate("order", order));
         // 只从上一轮工具回包读取编号，测试的期望值不能成为下游入参。
         replies.add(request -> {
-            var match = Pattern.compile("运单号 ([A-Z]+[0-9]+)").matcher(lastMessage(request));
+            Matcher match = Pattern.compile("运单号 ([A-Z]+[0-9]+)").matcher(lastMessage(request));
             return match.find() ? delegate("express", match.group(1)) : answer("缺少运单号");
         });
         run("请查询订单 " + order + " 的物流");
@@ -148,7 +149,7 @@ class GraphControllerTest {
 
     private Map<String, Object> delegate(String agent, String task) {
         String args = JSON.writeValueAsString(Map.of("agent", agent, "task", task));
-        var function = Map.of("name", "a2a_delegate", "arguments", args);
+        Map<String, String> function = Map.of("name", "a2a_delegate", "arguments", args);
         return Map.of("role", "assistant", "tool_calls", List.of(
                 Map.of("id", "call_" + agent, "type", "function", "function", function)));
     }
@@ -167,8 +168,8 @@ class GraphControllerTest {
     }
 
     private String lastMessage(JsonNode request) {
-        var messages = request.get("messages");
-        var last = messages.get(messages.size() - 1);
+        JsonNode messages = request.get("messages");
+        JsonNode last = messages.get(messages.size() - 1);
         return "tool".equals(last.get("role").asString()) ? last.get("content").asString() : "";
     }
 }

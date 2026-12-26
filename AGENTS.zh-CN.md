@@ -26,7 +26,7 @@
 
 ## 代码风格与命名规范
 
-编写或审查代码前，阅读并遵循与当前任务相关的[项目编码规范](docs/conventions/)。涉及 Spring Boot 时，阅读 [spring-boot.md](docs/conventions/spring-boot.md)。
+编写或审查代码前，阅读并遵循与当前任务相关的[项目编码规范](docs/conventions/)。涉及 Java 时，阅读 [java.md](docs/conventions/java.md)。涉及 Spring Boot 时，还需阅读 [spring-boot.md](docs/conventions/spring-boot.md)。
 
 Java 使用 4 个空格缩进，TypeScript 使用 2 个空格。Java 类名和 React 组件名使用大驼峰命名法（PascalCase），方法名和变量名使用小驼峰命名法（camelCase）。Hook 文件名使用短横线分隔小写单词，如 `use-start-session.ts`。
 
