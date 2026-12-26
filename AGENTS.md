@@ -24,6 +24,8 @@ Use JDK 21, Maven, Node.js, and npm. In `backend/agent/`, copy `.env.example` to
 
 ## Coding Style & Naming Conventions
 
+Before writing or reviewing code, read and follow the relevant [project conventions](docs/conventions/). For Spring Boot work, read [spring-boot.md](docs/conventions/spring-boot.md).
+
 Indent Java with four spaces and TypeScript with two. Use PascalCase for Java classes and React components, camelCase for methods and variables, and kebab-case for hooks such as `use-start-session.ts`.
 
 Keep features independent. Import entities through public entry points such as `@/entities/session`. Customize registry components through composition. Document unavoidable edits in `src/components/assistant-ui/LOCAL_CHANGES.md`.
