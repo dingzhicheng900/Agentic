@@ -1,0 +1,28 @@
+server:
+  # 服务端口（可选），示例 SERVER_PORT=18121
+  port: "${SERVER_PORT:18121}"
+  address: 127.0.0.1
+  shutdown: graceful
+
+spring:
+  application:
+    name: meeting-room-agent
+  ai:
+    openai:
+      # 模型服务密钥（必填），示例 OPENAI_API_KEY=your-api-key
+      api-key: "${OPENAI_API_KEY}"
+      # API 根地址（可选），示例 OPENAI_BASE_URL=https://api.openai.com/v1
+      base-url: "${OPENAI_BASE_URL:https://api.openai.com/v1}"
+      chat:
+        # 支持工具调用和思考输出的模型（可选），示例 OPENAI_MODEL=gpt-4.1-mini
+        model: "${OPENAI_MODEL:gpt-4.1-mini}"
+
+a2a:
+  # 当前启用的协议版本，可选 0.2.5 / 0.3 / 1.0（可选），示例 A2A_PROTOCOL=1.0
+  protocol: "${A2A_PROTOCOL:1.0}"
+  # 对外公布的 JSON-RPC 地址（可选），示例 A2A_PUBLIC_URL=http://127.0.0.1:18121/a2a
+  public-url: "${A2A_PUBLIC_URL:http://127.0.0.1:18121/a2a}"
+
+logging:
+  level:
+    com.dzc.a2aagents: INFO

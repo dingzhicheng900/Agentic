@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MasterControl · 总控对话演示</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --border: #e5e9f2;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --radius: 14px;
+      --shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2f9 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .app {
+      max-width: 920px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 20px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 17px;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .status .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+
+    .status.running .dot {
+      background: var(--accent);
+      animation: pulse 1.1s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .chat {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 6px 4px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-behavior: smooth;
+    }
+
+    .empty {
+      margin: auto;
+      max-width: 520px;
+      text-align: center;
+      color: var(--muted);
+      padding: 32px 18px;
+    }
+
+    .empty h2 {
+      margin: 0 0 8px;
+      font-size: 19px;
+      color: var(--text);
+    }
+
+    .empty p { margin: 0; font-size: 13.5px; }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg.user { align-items: flex-end; }
+
+    .bubble {
+      max-width: 82%;
+      padding: 11px 15px;
+      border-radius: 16px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.user .bubble {
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 5px;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22);
+    }
+
+    .assistant-card {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .assistant-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 0 2px;
+    }
+
+    .progress-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .agent-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fcfdff;
+    }
+
+    .agent-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      background: #f8faff;
+      font-size: 13px;
+    }
+
+    .agent-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex: none;
+    }
+
+    .agent-name { font-weight: 600; }
+
+    .proto-badge {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .agent-state {
+      margin-left: auto;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .agent-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    details.reasoning {
+      border: 1px dashed #dbe3ef;
+      border-radius: 9px;
+      padding: 7px 10px;
+      background: #f8fafc;
+    }
+
+    details.reasoning summary {
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--muted);
+      user-select: none;
+      outline: none;
+    }
+
+    .reasoning-text {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: #64748b;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .answer-block .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .answer-text {
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .final-block {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    .final-block .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .final-answer {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 14.5px;
+    }
+
+    .error-box {
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      color: var(--danger);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      white-space: pre-wrap;
+    }
+
+    .meta-line {
+      font-size: 11.5px;
+      color: #9ca3af;
+      font-variant-numeric: tabular-nums;
+      padding: 0 2px;
+    }
+
+    .composer-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .composer {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    textarea {
+      flex: 1;
+      resize: none;
+      border: 0;
+      outline: none;
+      background: transparent;
+      font: inherit;
+      color: var(--text);
+      padding: 6px 8px;
+      min-height: 44px;
+      max-height: 140px;
+      line-height: 1.5;
+    }
+
+    textarea::placeholder { color: #9ca3af; }
+
+    button.send {
+      border: 0;
+      border-radius: 11px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      padding: 10px 20px;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+      flex: none;
+    }
+
+    button.send:hover { background: #1d4ed8; }
+    button.send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 0 2px;
+    }
+
+    .example {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.8);
+      color: #475569;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .example:hover {
+      border-color: #bfdbfe;
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .example:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    @media (max-width: 640px) {
+      .app { padding: 12px 10px 10px; }
+      .bubble { max-width: 92%; }
+      .brand p { display: none; }
+    }
+  </style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">M</div>
+      <div>
+        <h1>MasterControl 总控对话</h1>
+        <p>通过远端 A2A 智能体（订单 0.2.5 · 快递 0.3 · 会议室 1.0）实时流式委派</p>
+      </div>
+    </div>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">就绪</span></div>
+  </header>
+
+  <section class="chat" id="chat">
+    <div class="empty" id="empty">
+      <h2>想查点什么？</h2>
+      <p>输入问题后点击发送，可以直观看到总控逐个委派远端智能体的思考过程与流式回答。</p>
+    </div>
+  </section>
+
+  <div class="examples" id="examples">
+    <button class="example" type="button">查询订单 1024 的物流</button>
+    <button class="example" type="button">10 人能用哪个会议室？</button>
+    <button class="example" type="button">查一下订单 1024 的物流，再帮我看看 10 人能用哪个会议室。</button>
+  </div>
+
+  <div class="composer-wrap">
+    <div class="composer">
+      <textarea id="question" rows="1" placeholder="输入你的问题，例如：查一下订单 1024 的物流（Enter 发送，Shift+Enter 换行）"></textarea>
+      <button class="send" id="send" type="button">发送</button>
+    </div>
+  </div>
+</main>
+
+<script>
+  const AGENTS = {
+    "order": { label: "订单智能体", protocol: "0.2.5", color: "#3b82f6" },
+    "express": { label: "快递智能体", protocol: "0.3", color: "#10b981" },
+    "meeting-room": { label: "会议室智能体", protocol: "1.0", color: "#8b5cf6" }
+  };
+
+  const chat = document.getElementById("chat");
+  const empty = document.getElementById("empty");
+  const questionInput = document.getElementById("question");
+  const sendButton = document.getElementById("send");
+  const statusEl = document.getElementById("status");
+  const statusText = document.getElementById("statusText");
+  const examples = document.getElementById("examples");
+
+  let running = false;
+
+  function setRunning(value) {
+    running = value;
+    sendButton.disabled = value;
+    statusEl.classList.toggle("running", value);
+    statusText.textContent = value ? "总控运行中…" : "就绪";
+    examples.querySelectorAll("button").forEach(button => { button.disabled = value; });
+  }
+
+  function scrollToBottom() {
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function appendUserMessage(text) {
+    empty?.remove();
+    const wrap = document.createElement("div");
+    wrap.className = "msg user";
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = text;
+    wrap.appendChild(bubble);
+    chat.appendChild(wrap);
+    scrollToBottom();
+  }
+
+  function createAssistantRun() {
+    const wrap = document.createElement("div");
+    wrap.className = "msg assistant";
+
+    const card = document.createElement("div");
+    card.className = "assistant-card";
+
+    const title = document.createElement("div");
+    title.className = "assistant-title";
+    title.innerHTML = "<span>总控委派过程</span><span class=\"run-state\">连接中…</span>";
+
+    const progressList = document.createElement("div");
+    progressList.className = "progress-list";
+
+    const finalBlock = document.createElement("div");
+    finalBlock.className = "final-block";
+    finalBlock.style.display = "none";
+    finalBlock.innerHTML = "<div class=\"label\">最终回答</div><div class=\"final-answer\"></div>";
+
+    const meta = document.createElement("div");
+    meta.className = "meta-line";
+
+    card.append(title, progressList, finalBlock, meta);
+    wrap.appendChild(card);
+    chat.appendChild(wrap);
+    scrollToBottom();
+
+    return {
+      card,
+      title,
+      progressList,
+      finalBlock,
+      finalAnswer: finalBlock.querySelector(".final-answer"),
+      meta,
+      runState: title.querySelector(".run-state"),
+      agents: new Map()
+    };
+  }
+
+  function ensureAgentCard(run, agent) {
+    if (run.agents.has(agent)) {
+      return run.agents.get(agent);
+    }
+    const meta = AGENTS[agent] || { label: agent, protocol: "?", color: "#64748b" };
+
+    const card = document.createElement("div");
+    card.className = "agent-card";
+
+    const head = document.createElement("div");
+    head.className = "agent-head";
+
+    const dot = document.createElement("span");
+    dot.className = "agent-dot";
+    dot.style.background = meta.color;
+
+    const name = document.createElement("span");
+    name.className = "agent-name";
+    name.textContent = meta.label;
+
+    const badge = document.createElement("span");
+    badge.className = "proto-badge";
+    badge.textContent = "A2A " + meta.protocol;
+
+    const state = document.createElement("span");
+    state.className = "agent-state";
+    state.textContent = "思考中…";
+
+    head.append(dot, name, badge, state);
+
+    const body = document.createElement("div");
+    body.className = "agent-body";
+
+    const details = document.createElement("details");
+    details.className = "reasoning";
+    details.open = true;
+    const summary = document.createElement("summary");
+    summary.textContent = "思考过程";
+    const reasoningText = document.createElement("div");
+    reasoningText.className = "reasoning-text";
+    details.append(summary, reasoningText);
+
+    const answerBlock = document.createElement("div");
+    answerBlock.className = "answer-block";
+    const answerLabel = document.createElement("div");
+    answerLabel.className = "label";
+    answerLabel.textContent = "智能体回答";
+    const answerText = document.createElement("div");
+    answerText.className = "answer-text";
+    answerBlock.append(answerLabel, answerText);
+
+    body.append(details, answerBlock);
+    card.append(head, body);
+    run.progressList.appendChild(card);
+
+    const view = { card, details, reasoningText, answerText, state, answerBlock };
+    run.agents.set(agent, view);
+    scrollToBottom();
+    return view;
+  }
+
+  function handleProgress(run, payload) {
+    const view = ensureAgentCard(run, payload.agent);
+    const delta = payload.delta || "";
+    if (payload.channel === "reasoning") {
+      view.reasoningText.textContent += delta;
+      view.reasoningText.scrollTop = view.reasoningText.scrollHeight;
+    } else {
+      view.answerText.textContent += delta;
+      view.answerText.scrollTop = view.answerText.scrollHeight;
+    }
+    scrollToBottom();
+  }
+
+  function finishRun(run, payload) {
+    run.runState.textContent = "已完成";
+    run.finalBlock.style.display = "";
+    run.finalAnswer.textContent = payload.answer || "";
+    run.meta.textContent = "runId: " + (payload.runId || "-");
+    run.agents.forEach(view => {
+      view.state.textContent = "已完成";
+    });
+    scrollToBottom();
+  }
+
+  function showError(run, payload) {
+    run.runState.textContent = "失败";
+    const box = document.createElement("div");
+    box.className = "error-box";
+    box.textContent = (payload.detail || "总控执行失败") + (payload.runId ? "\nrunId: " + payload.runId : "");
+    run.card.appendChild(box);
+    run.meta.textContent = payload.runId ? "runId: " + payload.runId : "";
+    scrollToBottom();
+  }
+
+  function parseSseBlock(block) {
+    let event = "message";
+    const dataLines = [];
+    for (const line of block.split("\n")) {
+      if (line.startsWith("event:")) {
+        event = line.slice(6).trim();
+      } else if (line.startsWith("data:")) {
+        dataLines.push(line.slice(5).trim());
+      }
+    }
+    if (dataLines.length === 0) {
+      return null;
+    }
+    return { event, data: dataLines.join("\n") };
+  }
+
+  async function sendQuestion(text) {
+    const question = text.trim();
+    if (!question || running) {
+      return;
+    }
+    setRunning(true);
+    appendUserMessage(question);
+    const run = createAssistantRun();
+
+    let gotTerminal = false;
+    try {
+      const response = await fetch("/api/graph/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify({ question })
+      });
+      if (!response.ok) {
+        const message = await response.text();
+        throw new Error("HTTP " + response.status + (message ? "：" + message : ""));
+      }
+      if (!response.body) {
+        throw new Error("当前浏览器不支持流式读取响应");
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) {
+          break;
+        }
+        buffer += decoder.decode(value, { stream: true });
+        let boundary = buffer.indexOf("\n\n");
+        while (boundary >= 0) {
+          const block = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          const frame = parseSseBlock(block);
+          if (frame) {
+            let payload;
+            try {
+              payload = JSON.parse(frame.data);
+            } catch (parseError) {
+              console.warn("无法解析 SSE 数据", frame.data, parseError);
+              payload = null;
+            }
+            if (payload) {
+              if (frame.event === "a2a.progress") {
+                handleProgress(run, payload);
+              } else if (frame.event === "done") {
+                gotTerminal = true;
+                finishRun(run, payload);
+              } else if (frame.event === "error") {
+                gotTerminal = true;
+                showError(run, payload);
+              }
+            }
+          }
+          boundary = buffer.indexOf("\n\n");
+        }
+      }
+
+      if (!gotTerminal) {
+        showError(run, { detail: "连接已结束，但未收到 done 或 error 事件" });
+      }
+    } catch (error) {
+      showError(run, { detail: "请求失败：" + (error && error.message ? error.message : error) });
+    } finally {
+      setRunning(false);
+      questionInput.focus();
+    }
+  }
+
+  function submit() {
+    const text = questionInput.value;
+    if (!text.trim() || running) {
+      return;
+    }
+    questionInput.value = "";
+    autoResize();
+    sendQuestion(text);
+  }
+
+  function autoResize() {
+    questionInput.style.height = "auto";
+    questionInput.style.height = Math.min(questionInput.scrollHeight, 140) + "px";
+  }
+
+  questionInput.addEventListener("input", autoResize);
+  questionInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      submit();
+    }
+  });
+  sendButton.addEventListener("click", submit);
+  examples.addEventListener("click", event => {
+    const target = event.target.closest("button.example");
+    if (!target || running) {
+      return;
+    }
+    questionInput.value = target.textContent.trim();
+    autoResize();
+    submit();
+  });
+
+  questionInput.focus();
+</script>
+</body>
+</html>

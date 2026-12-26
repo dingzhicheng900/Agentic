@@ -13,6 +13,25 @@ spring:
         # 支持工具调用的模型（可选），示例 OPENAI_MODEL=gpt-4.1-mini
         model: "${OPENAI_MODEL:gpt-4.1-mini}"
 
+mastercontrol:
+  a2a:
+    agents:
+      order:
+        # 远端协议版本（可选），示例 MASTERCONTROL_ORDER_PROTOCOL=0.2.5
+        protocol: "${MASTERCONTROL_ORDER_PROTOCOL:0.2.5}"
+        # 远端基础地址（可选），示例 MASTERCONTROL_ORDER_BASE_URL=http://127.0.0.1:18101
+        base-url: "${MASTERCONTROL_ORDER_BASE_URL:http://127.0.0.1:18101}"
+      express:
+        # 远端协议版本（可选），示例 MASTERCONTROL_EXPRESS_PROTOCOL=0.3
+        protocol: "${MASTERCONTROL_EXPRESS_PROTOCOL:0.3}"
+        # 远端基础地址（可选），示例 MASTERCONTROL_EXPRESS_BASE_URL=http://127.0.0.1:18111
+        base-url: "${MASTERCONTROL_EXPRESS_BASE_URL:http://127.0.0.1:18111}"
+      meeting-room:
+        # 远端协议版本（可选），示例 MASTERCONTROL_MEETING_ROOM_PROTOCOL=1.0
+        protocol: "${MASTERCONTROL_MEETING_ROOM_PROTOCOL:1.0}"
+        # 远端基础地址（可选），示例 MASTERCONTROL_MEETING_ROOM_BASE_URL=http://127.0.0.1:18121
+        base-url: "${MASTERCONTROL_MEETING_ROOM_BASE_URL:http://127.0.0.1:18121}"
+
 server:
   address: 127.0.0.1
   port: 18090
