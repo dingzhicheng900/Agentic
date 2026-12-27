@@ -33,3 +33,16 @@ private static final PropertyPlaceholderHelper PLACEHOLDER =
 
 private static final String NODE = "[${time}] ${place} ${action}";
 ```
+
+## Javadoc 注释只用于声明
+
+- `/** ... */` Javadoc 注释必须紧贴类、方法、字段等可声明元素，用于生成文档。
+- 禁止在 record 组件、方法参数等非声明位置使用 `/** ... */`，否则属于悬空 Javadoc 注释（IntelliJ 提示「悬空的 Javadoc 注释」），应替换为 `/* ... */` 块注释或 `//` 行注释。
+- record 组件的说明可以统一写在 record 类级 Javadoc 的 `@param` 标签中，或逐项使用块注释说明字段含义。
+
+例如，[NacosRegistryProperties](../../backend/agent/expressagent/src/main/java/com/dzc/expressagent/config/NacosRegistryProperties.java) 的 record 组件说明使用 `/* ... */` 块注释。
+
+```java
+/* Nacos 服务地址；留空 = 不注册，保持本地直连模式。 */
+String serverAddr,
+```

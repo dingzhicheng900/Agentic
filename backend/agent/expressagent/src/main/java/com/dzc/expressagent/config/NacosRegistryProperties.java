@@ -14,25 +14,25 @@ import org.springframework.util.StringUtils;
 @ConfigurationProperties(prefix = "expressagent.nacos")
 public record NacosRegistryProperties(
 
-        /** Nacos 服务地址；留空 = 不注册，保持本地直连模式。 */
+        /* Nacos 服务地址；留空 = 不注册，保持本地直连模式。 */
         String serverAddr,
 
-        /** Nacos gRPC 端口偏移，与总控网关同一取值。 */
+        /* Nacos gRPC 端口偏移，与总控网关同一取值。 */
         String grpcPortOffset,
 
-        /** Nacos 命名空间；留空 = public 命名空间。 */
+        /* Nacos 命名空间；留空 = public 命名空间。 */
         String namespace,
 
-        /** Nacos 用户名，默认 nacos。 */
+        /* Nacos 用户名，默认 nacos。 */
         String username,
 
-        /** Nacos 密码；留空则不带该属性，public 命名空间无需鉴权。 */
+        /* Nacos 密码；留空则不带该属性，public 命名空间无需鉴权。 */
         String password,
 
-        /** 端点注册的监听地址，别名 server.address。 */
+        /* 端点注册的监听地址，别名 server.address。 */
         String address,
 
-        /** 端点注册的监听端口，别名 server.port。 */
+        /* 端点注册的监听端口，别名 server.port。 */
         int port) {
 
     /** 是否启用 Nacos 注册：NACOS_SERVER_ADDR 留空 = 不注册。 */
