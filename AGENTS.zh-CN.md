@@ -28,7 +28,7 @@
 
 编写或审查代码前，阅读并遵循与当前任务相关的[项目编码规范](docs/conventions/)。涉及 Java 时，阅读 [java.md](docs/conventions/java.md)。涉及 Spring Boot 时，还需阅读 [spring-boot.md](docs/conventions/spring-boot.md)。
 
-Java 使用 4 个空格缩进，TypeScript 使用 2 个空格。Java 类名和 React 组件名使用大驼峰命名法（PascalCase），方法名和变量名使用小驼峰命名法（camelCase）。Hook 文件名使用短横线分隔小写单词，如 `use-start-session.ts`。
+Java 使用 4 个空格缩进，TypeScript 使用 2 个空格。Java 类名和 React 组件名使用大驼峰命名法（PascalCase），方法名和变量名使用小驼峰命名法（camelCase）。Hook 文件名使用短横线分隔小写单词，如 `use-start-session.ts`。固定文案按 [java.md](docs/conventions/java.md) 的命名占位符模板规范拼装：模板放在模块 `template` 包下的无状态独立类中，使用 Java 文本块配合 `${name}` 占位符和 Spring 的 `PropertyPlaceholderHelper`，不要用 `StringBuilder` 逐段拼接，也不要引入 ST4、Thymeleaf 等依赖。
 
 各功能模块保持独立，避免相互导入。通过 `@/entities/session` 等公共入口导入实体模块。定制界面时，优先组合使用已有组件。确需修改组件库生成的文件时，在 `src/components/assistant-ui/LOCAL_CHANGES.md` 中记录改动。
 

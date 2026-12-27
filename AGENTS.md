@@ -26,7 +26,7 @@ Use JDK 21, Maven, Node.js, and npm. In `backend/agent/`, copy `.env.example` to
 
 Before writing or reviewing code, read and follow the relevant [project conventions](docs/conventions/). For Java work, read [java.md](docs/conventions/java.md). For Spring Boot work, also read [spring-boot.md](docs/conventions/spring-boot.md).
 
-Indent Java with four spaces and TypeScript with two. Use PascalCase for Java classes and React components, camelCase for methods and variables, and kebab-case for hooks such as `use-start-session.ts`.
+Indent Java with four spaces and TypeScript with two. Use PascalCase for Java classes and React components, camelCase for methods and variables, and kebab-case for hooks such as `use-start-session.ts`. Assemble fixed text with named-placeholder templates as described in [java.md](docs/conventions/java.md): keep templates in a stateless class under the module's `template` package, use Java text blocks with `${name}` placeholders and Spring's `PropertyPlaceholderHelper`, and avoid `StringBuilder` concatenation or ST4/Thymeleaf dependencies.
 
 Keep features independent. Import entities through public entry points such as `@/entities/session`. Customize registry components through composition. Document unavoidable edits in `src/components/assistant-ui/LOCAL_CHANGES.md`.
 
