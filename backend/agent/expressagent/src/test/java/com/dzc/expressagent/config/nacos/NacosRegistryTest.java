@@ -1,8 +1,9 @@
-package com.dzc.expressagent.config;
+package com.dzc.expressagent.config.nacos;
 
 import com.alibaba.nacos.api.ai.model.a2a.AgentCard;
 import com.alibaba.nacos.api.ai.utils.A2aAgentCardUtils;
 import com.alibaba.nacos.api.utils.json.JsonUtils;
+import com.dzc.expressagent.config.A2aServerConfig;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;

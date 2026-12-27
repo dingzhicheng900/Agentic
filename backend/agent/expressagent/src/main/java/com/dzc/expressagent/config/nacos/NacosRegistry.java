@@ -1,4 +1,4 @@
-package com.dzc.expressagent.config;
+package com.dzc.expressagent.config.nacos;
 
 import com.alibaba.nacos.api.PropertyKeyConst;
 import com.alibaba.nacos.api.ai.AiFactory;

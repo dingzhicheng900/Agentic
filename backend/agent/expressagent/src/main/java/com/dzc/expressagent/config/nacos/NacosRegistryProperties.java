@@ -1,4 +1,4 @@
-package com.dzc.expressagent.config;
+package com.dzc.expressagent.config.nacos;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.util.StringUtils;
