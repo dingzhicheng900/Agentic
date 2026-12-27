@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A2A AgentCard 字段与三个版本对照</title>
+<style>
+  :root {
+    --ink: #22302c;
+    --muted: #64716b;
+    --paper: #f6f3eb;
+    --card: #fffdf8;
+    --line: #dedbd1;
+    --green: #2f6b54;
+    --green-soft: #dfece2;
+    --blue: #38617f;
+    --blue-soft: #e0ebf3;
+    --orange: #b96532;
+    --orange-soft: #fae5d4;
+    --red: #a94438;
+    --red-soft: #f6dfda;
+    --code-bg: #1f2a27;
+    --code-ink: #e8f0ec;
+    --shadow: 0 14px 34px rgba(40, 52, 44, .08);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    line-height: 1.75;
+  }
+  .wrap { width: min(1180px, calc(100% - 40px)); margin: auto; }
+  .hero { padding: 56px 0 28px; text-align: center; }
+  .eyebrow { font-size: 12px; letter-spacing: .2em; color: var(--green); font-weight: 800; }
+  h1 { font-size: clamp(30px, 4.6vw, 50px); line-height: 1.2; margin: 14px 0; letter-spacing: -.03em; }
+  .hero p { font-size: clamp(15px, 1.8vw, 19px); color: var(--muted); margin: 0 auto; max-width: 820px; }
+  .pills { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+  .pill { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 7px 16px; font-size: 13px; font-weight: 700; }
+  .pill.green { background: var(--green-soft); border-color: transparent; color: #1f4c3a; }
+  .pill.blue { background: var(--blue-soft); border-color: transparent; color: #2c4e68; }
+  .pill.orange { background: var(--orange-soft); border-color: transparent; color: #8a4a22; }
+  .nav { position: sticky; top: 10px; z-index: 10; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 36px; }
+  .nav a {
+    color: var(--ink); text-decoration: none; background: rgba(255,253,248,.94);
+    border: 1px solid var(--line); padding: 8px 15px; border-radius: 99px;
+    font-size: 13px; font-weight: 700; backdrop-filter: blur(8px);
+  }
+  .nav a:hover, .nav a:focus-visible { border-color: var(--green); outline: none; }
+  section { scroll-margin-top: 82px; margin-bottom: 58px; }
+  .section-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  .section-head h2 { font-size: clamp(22px, 3vw, 32px); margin: 0; line-height: 1.3; }
+  .section-head .tag { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--green); background: var(--green-soft); padding: 3px 10px; border-radius: 99px; }
+  .lead { color: var(--muted); margin: 0 0 18px; max-width: 900px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(18px, 3vw, 28px); box-shadow: var(--shadow); }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .fact { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: #faf8f2; }
+  .fact .k { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--muted); }
+  .fact h3 { margin: 5px 0 6px; font-size: 17px; line-height: 1.35; }
+  .fact p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.65; }
+  .callout { border-left: 4px solid var(--green); background: var(--green-soft); border-radius: 0 12px 12px 0; padding: 13px 16px; margin: 16px 0 0; font-size: 14px; }
+  .callout strong { color: #1f4c3a; }
+  .callout.blue { border-left-color: var(--blue); background: var(--blue-soft); }
+  .callout.orange { border-left-color: var(--orange); background: var(--orange-soft); }
+  .table-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .table-tools label { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .table-tools input {
+    flex: 1; min-width: 220px; max-width: 420px; padding: 9px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: #fff; font: inherit; font-size: 14px; color: var(--ink);
+  }
+  .table-tools input:focus { outline: 2px solid rgba(47,107,84,.35); border-color: var(--green); }
+  .table-tools .count { font-size: 13px; color: var(--muted); }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { text-align: left; vertical-align: top; padding: 11px 13px; border-bottom: 1px solid #eceae2; }
+  th { position: sticky; top: 0; background: #f1eee5; font-size: 12.5px; letter-spacing: .03em; white-space: nowrap; z-index: 1; }
+  tr:last-child td { border-bottom: none; }
+  td code, .inline-code { background: #eef2ee; border-radius: 5px; padding: 1px 5px; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12.5px; color: #23453a; }
+  td.yes { color: var(--green); font-weight: 700; }
+  td.no { color: var(--muted); }
+  .ver-yes { color: var(--green); font-weight: 700; }
+  .ver-mid { color: var(--orange); font-weight: 700; }
+  .ver-no { color: #9aa29d; }
+  .sub-title { margin: 26px 0 10px; font-size: 17px; }
+  .sub-title:first-child { margin-top: 0; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tab {
+    font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer;
+    padding: 9px 17px; border-radius: 99px; border: 1px solid var(--line);
+    background: #fff; color: var(--ink);
+  }
+  .tab:hover { border-color: var(--green); }
+  .tab[aria-selected="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+  .tab:focus-visible { outline: 2px solid rgba(47,107,84,.45); outline-offset: 2px; }
+  .version-panel { display: none; }
+  .version-panel.active { display: block; }
+  .ver-meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  .meta-box { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #faf8f2; }
+  .meta-box b { display: block; font-size: 11.5px; color: var(--muted); letter-spacing: .05em; }
+  .meta-box span { font-size: 13.5px; font-weight: 700; word-break: break-word; }
+  .code-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .code-head span { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+  .copy-btn {
+    font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    border: 1px solid #3d4c47; background: #2a3834; color: #e8f0ec;
+    border-radius: 8px; padding: 5px 12px;
+  }
+  .copy-btn:hover { background: #34443f; }
+  .copy-btn:focus-visible { outline: 2px solid #9fc9b6; outline-offset: 2px; }
+  pre {
+    margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 14px;
+    padding: 16px 18px; overflow-x: auto; font-size: 12.8px; line-height: 1.65;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  .diff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .diff-col { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: #faf8f2; }
+  .diff-col h3 { margin: 0 0 8px; font-size: 16px; }
+  .diff-col ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); }
+  .diff-col li { margin-bottom: 5px; }
+  .source-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .source-list li { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: #faf8f2; font-size: 13.5px; }
+  .source-list a { color: var(--green); font-weight: 700; word-break: break-all; }
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 0 0 44px; }
+  @media (max-width: 900px) {
+    .grid-3, .diff-grid { grid-template-columns: 1fr; }
+    .ver-meta { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { width: min(100% - 24px, 1180px); }
+    .ver-meta { grid-template-columns: 1fr; }
+    .nav { top: 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">A2A PROTOCOL · AGENT CARD</div>
+    <h1>AgentCard 字段与三个版本对照</h1>
+    <p>基于 Nacos 3.3.1 源码与 A2A 0.2.5 / 0.3.0 / 1.0 官方规范整理：每个字段做什么、三个版本怎么变、标准示例长什么样。</p>
+    <div class="pills">
+      <span class="pill green">0.2.5 · 旧结构</span>
+      <span class="pill blue">0.3.0 · 过渡版本</span>
+      <span class="pill orange">1.0 · supportedInterfaces</span>
+      <span class="pill">Nacos 3.3.1 超集模型</span>
+    </div>
+  </header>
+
+  <nav class="nav" aria-label="页面导航">
+    <a href="#conclusion">核心结论</a>
+    <a href="#fields">字段说明</a>
+    <a href="#examples">三版本示例</a>
+    <a href="#diff">版本差异</a>
+    <a href="#nacos">Nacos 行为</a>
+    <a href="#sources">来源</a>
+  </nav>
+
+  <section id="conclusion">
+    <div class="section-head"><h2>核心结论</h2><span class="tag">先看这里</span></div>
+    <div class="grid-3">
+      <article class="fact">
+        <div class="k">NACOS MODEL</div>
+        <h3>一个超集模型兼容三代</h3>
+        <p>Nacos 3.3.1 的 <code>AgentCard</code> 同时保留 0.2.5/0.3 旧字段和 1.0 新字段；旧字段在源码里标了 <code>@Deprecated</code>。</p>
+      </article>
+      <article class="fact">
+        <div class="k">VALIDATION</div>
+        <h3>name、version 必填</h3>
+        <p>还必须满足二选一：旧三元组 <code>protocolVersion + preferredTransport + url</code> 齐全，或 <code>supportedInterfaces</code> 非空且每项完整。</p>
+      </article>
+      <article class="fact">
+        <div class="k">NORMALIZE</div>
+        <h3>优先 supportedInterfaces</h3>
+        <p>Nacos 会把第一项的 <code>url / protocolBinding / protocolVersion</code> 回写到旧字段，其余项回写到 <code>additionalInterfaces</code>。</p>
+      </article>
+    </div>
+    <div class="callout">
+      <strong>发现路径：</strong>0.2.5 使用 <code>/.well-known/agent.json</code>；0.3.0 与 1.0 都使用 <code>/.well-known/agent-card.json</code>。
+    </div>
+  </section>
+
+  <section id="fields">
+    <div class="section-head"><h2>字段说明</h2><span class="tag">顶层字段</span></div>
+    <p class="lead">下表列出 AgentCard 顶层字段在三个版本中的必填情况与作用。表格支持按关键词过滤。</p>
+    <div class="panel">
+      <div class="table-tools">
+        <label for="fieldFilter">过滤字段</label>
+        <input id="fieldFilter" type="search" placeholder="例如 url、skills、security、signatures" autocomplete="off">
+        <span class="count" id="fieldCount">共 19 行</span>
+      </div>
+      <div class="table-scroll">
+        <table id="fieldTable">
+          <thead>
+            <tr>
+              <th>字段</th>
+              <th>作用</th>
+              <th>0.2.5</th>
+              <th>0.3.0</th>
+              <th>1.0</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>name</code></td>
+              <td>人类可读的 Agent 名称；Nacos 必填</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+            </tr>
+            <tr>
+              <td><code>description</code></td>
+              <td>Agent 用途说明；Nacos 缺省时补空字符串</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+            </tr>
+            <tr>
+              <td><code>version</code></td>
+              <td>Agent 实现版本，如 <code>1.2.0</code>；Nacos 必填</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+            </tr>
+            <tr>
+              <td><code>url</code></td>
+              <td>主 A2A 服务地址</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-no">已移除（SDK 保留兼容字段）</td>
+            </tr>
+            <tr>
+              <td><code>preferredTransport</code></td>
+              <td>主地址传输协议：<code>JSONRPC</code> / <code>GRPC</code> / <code>HTTP+JSON</code></td>
+              <td class="ver-mid">可选，默认 JSONRPC</td>
+              <td class="ver-mid">可选，默认 JSONRPC</td>
+              <td class="ver-no">已移除，改用 <code>supportedInterfaces[0].protocolBinding</code></td>
+            </tr>
+            <tr>
+              <td><code>protocolVersion</code></td>
+              <td>支持的 A2A 协议版本</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-mid">可选，默认 0.3.0</td>
+              <td class="ver-no">已移除，改用 <code>AgentInterface.protocolVersion</code></td>
+            </tr>
+            <tr>
+              <td><code>additionalInterfaces</code></td>
+              <td>其他可用「传输 + 地址」组合 <code>[{transport, url}]</code></td>
+              <td class="ver-mid">可选</td>
+              <td class="ver-mid">可选</td>
+              <td class="ver-no">已移除，改用 <code>supportedInterfaces</code></td>
+            </tr>
+            <tr>
+              <td><code>supportedInterfaces</code></td>
+              <td>1.0 核心字段：按优先级排序的接口列表，第一项为首选；每项含 <code>url</code>、<code>protocolBinding</code>、<code>protocolVersion</code>、可选 <code>tenant</code></td>
+              <td class="ver-no">—</td>
+              <td class="ver-no">—</td>
+              <td class="ver-yes">必填</td>
+            </tr>
+            <tr>
+              <td><code>provider</code></td>
+              <td>提供方 <code>{organization, url}</code></td>
+              <td class="ver-mid">可选</td>
+              <td class="ver-mid">可选</td>
+              <td class="ver-mid">可选</td>
+            </tr>
+            <tr>
+              <td><code>documentationUrl</code></td>
+              <td>文档地址</td>
+              <td class="ver-mid">可选</td>
+              <td class="ver-mid">可选</td>
+              <td class="ver-mid">可选</td>
+            </tr>
+            <tr>
+              <td><code>iconUrl</code></td>
+              <td>图标地址</td>
+              <td class="ver-mid">可选</td>
+              <td class="ver-mid">可选</td>
+              <td class="ver-mid">可选</td>
+            </tr>
+            <tr>
+              <td><code>capabilities</code></td>
+              <td>能力声明：<code>streaming</code>、<code>pushNotifications</code>、<code>stateTransitionHistory</code>（1.0 移除）、<code>extensions</code>、<code>extendedAgentCard</code>（1.0 新增）</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+            </tr>
+            <tr>
+              <td><code>defaultInputModes</code></td>
+              <td>默认输入媒体类型，如 <code>text/plain</code>、<code>application/json</code></td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+            </tr>
+            <tr>
+              <td><code>defaultOutputModes</code></td>
+              <td>默认输出媒体类型</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+            </tr>
+            <tr>
+              <td><code>skills</code></td>
+              <td>技能列表：<code>id</code>、<code>name</code>、<code>description</code>、<code>tags</code>、<code>examples</code>、<code>inputModes</code>、<code>outputModes</code>、技能级安全要求</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+              <td class="ver-yes">必填</td>
+            </tr>
+            <tr>
+              <td><code>securitySchemes</code></td>
+              <td>认证方案定义，名字 → 方案；1.0 改为带类型键的联合结构</td>
+              <td class="ver-mid">可选</td>
+              <td class="ver-mid">可选</td>
+              <td class="ver-mid">可选</td>
+            </tr>
+            <tr>
+              <td><code>security</code></td>
+              <td>访问要求，OpenAPI 风格 <code>[{scheme: [scopes]}]</code>，OR of ANDs</td>
+              <td class="ver-mid">可选</td>
+              <td class="ver-mid">可选</td>
+              <td class="ver-no">已移除</td>
+            </tr>
+            <tr>
+              <td><code>securityRequirements</code></td>
+              <td>1.0 访问要求 <code>[{schemes: {name: {list: [scopes]}}}]</code></td>
+              <td class="ver-no">—</td>
+              <td class="ver-no">—</td>
+              <td class="ver-mid">可选</td>
+            </tr>
+            <tr>
+              <td><code>supportsAuthenticatedExtendedCard</code></td>
+              <td>是否支持认证后获取更详细的扩展卡片</td>
+              <td class="ver-mid">可选，默认 false</td>
+              <td class="ver-mid">可选，默认 false</td>
+              <td class="ver-no">已移除，改为 <code>capabilities.extendedAgentCard</code></td>
+            </tr>
+            <tr>
+              <td><code>signatures</code></td>
+              <td>JWS 签名数组 <code>[{protected, header?, signature}]</code></td>
+              <td class="ver-no">无此字段</td>
+              <td class="ver-mid">可选</td>
+              <td class="ver-mid">可选</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="examples">
+    <div class="section-head"><h2>三个版本的标准示例</h2><span class="tag">官方样例结构</span></div>
+    <p class="lead">三个示例都基于官方规范里的 GeoSpatial Route Planner Agent 样例，保留关键字段；示例按版本切换查看。</p>
+    <div class="panel">
+      <div class="tabs" role="tablist" aria-label="A2A 版本示例">
+        <button class="tab" id="tab-025" role="tab" aria-selected="true" aria-controls="panel-025" data-target="025">A2A 0.2.5</button>
+        <button class="tab" id="tab-030" role="tab" aria-selected="false" aria-controls="panel-030" data-target="030">A2A 0.3.0</button>
+        <button class="tab" id="tab-100" role="tab" aria-selected="false" aria-controls="panel-100" data-target="100">A2A 1.0</button>
+      </div>
+
+      <div class="version-panel active" id="panel-025" role="tabpanel" aria-labelledby="tab-025">
+        <div class="ver-meta">
+          <div class="meta-box"><b>发现地址</b><span>/.well-known/agent.json</span></div>
+          <div class="meta-box"><b>协议版本</b><span>0.2.5</span></div>
+          <div class="meta-box"><b>SDK 类</b><span>io.a2a.spec.AgentCard</span></div>
+          <div class="meta-box"><b>特点</b><span>url + protocolVersion，无 signatures</span></div>
+        </div>
+        <div class="code-head">
+          <span>agent.json · 0.2.5</span>
+          <button class="copy-btn" type="button" data-copy="code-025">复制 JSON</button>
+        </div>
+        <pre id="code-025">{
+  "protocolVersion": "0.2.5",
+  "name": "GeoSpatial Route Planner Agent",
+  "description": "提供路线规划、交通分析和自定义地图生成服务。",
+  "url": "https://georoute-agent.example.com/a2a/v1",
+  "provider": {
+    "organization": "Example Geo Services Inc.",
+    "url": "https://www.examplegeoservices.com"
+  },
+  "iconUrl": "https://georoute-agent.example.com/icon.png",
+  "version": "1.2.0",
+  "documentationUrl": "https://docs.examplegeoservices.com/georoute-agent/api",
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": true,
+    "stateTransitionHistory": false
+  },
+  "securitySchemes": {
+    "google": {
+      "type": "openIdConnect",
+      "openIdConnectUrl": "https://accounts.google.com/.well-known/openid-configuration"
+    }
+  },
+  "security": [
+    { "google": ["openid", "profile", "email"] }
+  ],
+  "defaultInputModes": ["application/json", "text/plain"],
+  "defaultOutputModes": ["application/json", "image/png"],
+  "skills": [
+    {
+      "id": "route-optimizer-traffic",
+      "name": "Traffic-Aware Route Optimizer",
+      "description": "根据实时交通计算最优路线。",
+      "tags": ["maps", "routing", "navigation"],
+      "examples": ["Plan a route from A to B avoiding tolls."],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/html"]
+    }
+  ],
+  "supportsAuthenticatedExtendedCard": true
+}</pre>
+        <div class="callout blue">
+          0.2.5 也可以写 <code>preferredTransport</code>（默认 <code>JSONRPC</code>）和 <code>additionalInterfaces: [{transport, url}]</code>，官方样例省略了；这个版本没有 <code>signatures</code>。
+        </div>
+      </div>
+
+      <div class="version-panel" id="panel-030" role="tabpanel" aria-labelledby="tab-030" hidden>
+        <div class="ver-meta">
+          <div class="meta-box"><b>发现地址</b><span>/.well-known/agent-card.json</span></div>
+          <div class="meta-box"><b>协议版本</b><span>0.3.0</span></div>
+          <div class="meta-box"><b>SDK 类</b><span>AgentCard_v0_3</span></div>
+          <div class="meta-box"><b>特点</b><span>新增 signatures，protocolVersion 有默认值</span></div>
+        </div>
+        <div class="code-head">
+          <span>agent-card.json · 0.3.0</span>
+          <button class="copy-btn" type="button" data-copy="code-030">复制 JSON</button>
+        </div>
+        <pre id="code-030">{
+  "protocolVersion": "0.3.0",
+  "name": "GeoSpatial Route Planner Agent",
+  "description": "提供路线规划、交通分析和自定义地图生成服务。",
+  "url": "https://georoute-agent.example.com/a2a/v1",
+  "preferredTransport": "JSONRPC",
+  "additionalInterfaces": [
+    { "url": "https://georoute-agent.example.com/a2a/v1", "transport": "JSONRPC" },
+    { "url": "https://georoute-agent.example.com/a2a/grpc", "transport": "GRPC" },
+    { "url": "https://georoute-agent.example.com/a2a/json", "transport": "HTTP+JSON" }
+  ],
+  "provider": {
+    "organization": "Example Geo Services Inc.",
+    "url": "https://www.examplegeoservices.com"
+  },
+  "iconUrl": "https://georoute-agent.example.com/icon.png",
+  "version": "1.2.0",
+  "documentationUrl": "https://docs.examplegeoservices.com/georoute-agent/api",
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": true,
+    "stateTransitionHistory": false
+  },
+  "securitySchemes": {
+    "google": {
+      "type": "openIdConnect",
+      "openIdConnectUrl": "https://accounts.google.com/.well-known/openid-configuration"
+    }
+  },
+  "security": [
+    { "google": ["openid", "profile", "email"] }
+  ],
+  "defaultInputModes": ["application/json", "text/plain"],
+  "defaultOutputModes": ["application/json", "image/png"],
+  "skills": [
+    {
+      "id": "route-optimizer-traffic",
+      "name": "Traffic-Aware Route Optimizer",
+      "description": "根据实时交通计算最优路线。",
+      "tags": ["maps", "routing", "navigation"],
+      "examples": ["Plan a route from A to B avoiding tolls."],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/html"]
+    }
+  ],
+  "supportsAuthenticatedExtendedCard": true,
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImtleS0xIn0",
+      "signature": "QFdkNLNszlGj3z3u0YQGt_T9LixY3qtdQpZmsTdDHDe3fXV9y9-B3m2-XgCpzuhiLt8E0tV6HXoZKHv4GtHgKQ"
+    }
+  ]
+}</pre>
+        <div class="callout blue">
+          0.3.0 的核心结构仍是 <code>url + preferredTransport + protocolVersion</code>，新增 <code>signatures</code>，并给 <code>protocolVersion</code> 提供默认值 <code>0.3.0</code>。
+        </div>
+      </div>
+
+      <div class="version-panel" id="panel-100" role="tabpanel" aria-labelledby="tab-100" hidden>
+        <div class="ver-meta">
+          <div class="meta-box"><b>发现地址</b><span>/.well-known/agent-card.json</span></div>
+          <div class="meta-box"><b>协议版本</b><span>1.0</span></div>
+          <div class="meta-box"><b>SDK 类</b><span>org.a2aproject.sdk.spec.AgentCard</span></div>
+          <div class="meta-box"><b>特点</b><span>supportedInterfaces + securityRequirements</span></div>
+        </div>
+        <div class="code-head">
+          <span>agent-card.json · 1.0</span>
+          <button class="copy-btn" type="button" data-copy="code-100">复制 JSON</button>
+        </div>
+        <pre id="code-100">{
+  "name": "GeoSpatial Route Planner Agent",
+  "description": "提供路线规划、交通分析和自定义地图生成服务。",
+  "supportedInterfaces": [
+    {
+      "url": "https://georoute-agent.example.com/a2a/v1",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    },
+    {
+      "url": "https://georoute-agent.example.com/a2a/grpc",
+      "protocolBinding": "GRPC",
+      "protocolVersion": "1.0"
+    },
+    {
+      "url": "https://georoute-agent.example.com/a2a/json",
+      "protocolBinding": "HTTP+JSON",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "provider": {
+    "organization": "Example Geo Services Inc.",
+    "url": "https://www.examplegeoservices.com"
+  },
+  "iconUrl": "https://georoute-agent.example.com/icon.png",
+  "version": "1.2.0",
+  "documentationUrl": "https://docs.examplegeoservices.com/georoute-agent/api",
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": true,
+    "extendedAgentCard": true
+  },
+  "securitySchemes": {
+    "google": {
+      "openIdConnectSecurityScheme": {
+        "openIdConnectUrl": "https://accounts.google.com/.well-known/openid-configuration"
+      }
+    }
+  },
+  "securityRequirements": [
+    {
+      "schemes": {
+        "google": { "list": ["openid", "profile", "email"] }
+      }
+    }
+  ],
+  "defaultInputModes": ["application/json", "text/plain"],
+  "defaultOutputModes": ["application/json", "image/png"],
+  "skills": [
+    {
+      "id": "route-optimizer-traffic",
+      "name": "Traffic-Aware Route Optimizer",
+      "description": "根据实时交通计算最优路线。",
+      "tags": ["maps", "routing", "navigation"],
+      "examples": ["Plan a route from A to B avoiding tolls."],
+      "inputModes": ["application/json", "text/plain"],
+      "outputModes": ["application/json", "text/html"]
+    }
+  ],
+  "signatures": [
+    {
+      "protected": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImtleS0xIn0",
+      "signature": "QFdkNLNszlGj3z3u0YQGt_T9LixY3qtdQpZmsTdDHDe3fXV9y9-B3m2-XgCpzuhiLt8E0tV6HXoZKHv4GtHgKQ"
+    }
+  ]
+}</pre>
+        <div class="callout orange">
+          1.0 的 Java SDK <code>AgentCard</code> 仍保留 <code>url / preferredTransport / additionalInterfaces</code> 三个可选字段做兼容，但标准 1.0 卡片应只使用 <code>supportedInterfaces</code>。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="diff">
+    <div class="section-head"><h2>版本差异速查</h2><span class="tag">从旧到新</span></div>
+    <div class="diff-grid">
+      <div class="diff-col">
+        <h3>0.2.5</h3>
+        <ul>
+          <li>发现地址：<code>/.well-known/agent.json</code></li>
+          <li>端点：<code>url</code> + 可选 <code>preferredTransport</code></li>
+          <li>协议版本：<code>protocolVersion</code> 必填</li>
+          <li>能力：<code>streaming</code> / <code>pushNotifications</code> / <code>stateTransitionHistory</code> / <code>extensions</code></li>
+          <li>安全：<code>securitySchemes</code> + <code>security</code></li>
+          <li>扩展卡片：<code>supportsAuthenticatedExtendedCard</code></li>
+          <li>无 <code>signatures</code></li>
+        </ul>
+      </div>
+      <div class="diff-col">
+        <h3>0.3.0</h3>
+        <ul>
+          <li>发现地址：<code>/.well-known/agent-card.json</code></li>
+          <li>端点结构同 0.2.5</li>
+          <li><code>protocolVersion</code> 默认 <code>0.3.0</code></li>
+          <li>新增 <code>signatures</code>（JWS）</li>
+          <li>技能级新增 <code>security</code></li>
+          <li><code>additionalInterfaces</code> 为 <code>{transport, url}</code></li>
+          <li>安全要求仍用 <code>security</code></li>
+        </ul>
+      </div>
+      <div class="diff-col">
+        <h3>1.0</h3>
+        <ul>
+          <li>发现地址：<code>/.well-known/agent-card.json</code></li>
+          <li>端点改为有序 <code>supportedInterfaces</code></li>
+          <li><code>AgentInterface</code>：<code>url</code> + <code>protocolBinding</code> + <code>protocolVersion</code> + 可选 <code>tenant</code></li>
+          <li>能力新增 <code>extendedAgentCard</code>，移除 <code>stateTransitionHistory</code></li>
+          <li><code>security</code> 改为 <code>securityRequirements</code>，结构为 <code>{schemes: {name: {list: [...]}}}</code></li>
+          <li><code>securitySchemes</code> 改为带类型键的联合结构</li>
+          <li>保留 <code>signatures</code></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="nacos">
+    <div class="section-head"><h2>Nacos 3.3.1 怎么处理 AgentCard</h2><span class="tag">源码行为</span></div>
+    <div class="panel">
+      <h3 class="sub-title">校验：A2aAgentCardUtils.validateAgentCard</h3>
+      <ul>
+        <li><code>name</code>、<code>version</code> 必须非空。</li>
+        <li>必须满足二选一：旧三元组 <code>protocolVersion + preferredTransport + url</code> 齐全；或 <code>supportedInterfaces</code> 非空且每项都有 <code>url</code>、<code>protocolBinding</code>（或 <code>transport</code>）、<code>protocolVersion</code>。</li>
+        <li>缺省补齐：<code>description</code> 补空字符串，<code>capabilities</code> 补空对象，<code>defaultInputModes</code>、<code>defaultOutputModes</code>、<code>skills</code> 补空列表。</li>
+      </ul>
+      <h3 class="sub-title">归一化：A2aAgentCardUtils.normalizeAgentCard</h3>
+      <ul>
+        <li>优先 <code>supportedInterfaces</code>；把第一项的 <code>url / protocolBinding / protocolVersion</code> 回写到旧字段 <code>url / preferredTransport / protocolVersion</code>。</li>
+        <li>其余项回写到 <code>additionalInterfaces</code>；没有 <code>supportedInterfaces</code> 时从旧三元组反向构造。</li>
+        <li>同步 <code>capabilities.extendedAgentCard</code> 与 <code>supportsAuthenticatedExtendedCard</code>。</li>
+        <li>同步 <code>AgentInterface.transport</code> 与 <code>protocolBinding</code>。</li>
+      </ul>
+      <div class="callout">
+        当前项目 <code>NacosAgentCardFactory</code> 同时写旧字段和 <code>supportedInterfaces</code>，正好符合 Nacos 的兼容策略：0.2.5 / 0.3 / 1.0 三种卡片都能通过校验，并且总控可以统一从卡片读取协议与地址。
+      </div>
+    </div>
+  </section>
+
+  <section id="sources">
+    <div class="section-head"><h2>参考来源</h2><span class="tag">官方与源码</span></div>
+    <ul class="source-list">
+      <li><a href="https://github.com/alibaba/nacos/blob/3.3.1/api/src/main/java/com/alibaba/nacos/api/ai/model/a2a/AgentCard.java" target="_blank" rel="noopener">Nacos 3.3.1 AgentCard 源码</a></li>
+      <li><a href="https://github.com/alibaba/nacos/blob/3.3.1/api/src/main/java/com/alibaba/nacos/api/ai/utils/A2aAgentCardUtils.java" target="_blank" rel="noopener">Nacos 3.3.1 A2aAgentCardUtils 校验与归一化</a></li>
+      <li><a href="https://a2a-protocol.org/v0.2.5/specification/" target="_blank" rel="noopener">A2A 0.2.5 规范</a></li>
+      <li><a href="https://a2a-protocol.org/v0.3.0/specification/" target="_blank" rel="noopener">A2A 0.3.0 规范</a></li>
+      <li><a href="https://a2a-protocol.org/latest/specification/" target="_blank" rel="noopener">A2A 1.0 规范</a></li>
+      <li><a href="https://github.com/a2aproject/A2A/blob/main/specification/a2a.proto" target="_blank" rel="noopener">A2A 1.0 proto 定义</a></li>
+    </ul>
+  </section>
+
+  <footer>整理自 Nacos 3.3.1 源码与 A2A 官方规范 · 2026-12-27</footer>
+</div>
+
+<script>
+  (function () {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+    var panels = Array.prototype.slice.call(document.querySelectorAll('.version-panel'));
+    function activate(target) {
+      tabs.forEach(function (tab) {
+        var on = tab.getAttribute('data-target') === target;
+        tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        tab.tabIndex = on ? 0 : -1;
+      });
+      panels.forEach(function (panel) {
+        var on = panel.id === 'panel-' + target;
+        panel.classList.toggle('active', on);
+        panel.hidden = !on;
+      });
+    }
+    tabs.forEach(function (tab, index) {
+      tab.addEventListener('click', function () { activate(tab.getAttribute('data-target')); });
+      tab.addEventListener('keydown', function (event) {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        event.preventDefault();
+        var next = (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        tabs[next].focus();
+        activate(tabs[next].getAttribute('data-target'));
+      });
+    });
+
+    function copyText(text, button) {
+      var done = function () {
+        var old = button.textContent;
+        button.textContent = '已复制';
+        setTimeout(function () { button.textContent = old; }, 1400);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+      } else {
+        fallback(text, done);
+      }
+    }
+    function fallback(text, done) {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(area);
+      done();
+    }
+    Array.prototype.slice.call(document.querySelectorAll('.copy-btn')).forEach(function (button) {
+      button.addEventListener('click', function () {
+        var pre = document.getElementById(button.getAttribute('data-copy'));
+        if (pre) copyText(pre.textContent, button);
+      });
+    });
+
+    var filter = document.getElementById('fieldFilter');
+    var rows = Array.prototype.slice.call(document.querySelectorAll('#fieldTable tbody tr'));
+    var count = document.getElementById('fieldCount');
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      var visible = 0;
+      rows.forEach(function (row) {
+        var show = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
+        row.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+      count.textContent = '共 ' + visible + ' 行';
+    });
+  })();
+</script>
+</body>
+</html>
