@@ -54,12 +54,6 @@
             <artifactId>a2a-java-sdk-transport-jsonrpc</artifactId>
             <version>${a2a-sdk.version}</version>
         </dependency>
-        <!-- .env 读取，与 agent/ 其他模块同一份 agent/.env -->
-        <dependency>
-            <groupId>io.github.cdimascio</groupId>
-            <artifactId>dotenv-java</artifactId>
-            <version>${dotenv.version}</version>
-        </dependency>
 
         <!-- 接口文档（Swagger UI），springdoc 自带 swagger-annotations，@Schema 由它提供 -->
         <dependency>
@@ -100,6 +94,14 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <!-- spring-boot:run 从 backend/agent 启动，读取共享的 .env -->
+                    <workingDirectory>${project.basedir}/..</workingDirectory>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>

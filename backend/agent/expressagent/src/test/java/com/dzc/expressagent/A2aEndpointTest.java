@@ -80,7 +80,11 @@ import static org.mockito.Mockito.when;
 
 /** 假模型 + 本机随机端口：回环验证卡片发现、SendMessage 任务路径与 JSON-RPC 错误信封。 */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "logging.level.org.a2aproject.sdk=DEBUG")
+        properties = {
+                "logging.level.org.a2aproject.sdk=DEBUG",
+                "spring.ai.openai.api-key=test-key",
+                "expressagent.nacos.server-addr="
+        })
 class A2aEndpointTest {
 
     private static final String QUERY = "SF1234567890 到哪了？";

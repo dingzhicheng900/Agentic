@@ -47,6 +47,32 @@ spring:
       base-url: "${OPENAI_BASE_URL:https://api.openai.com/v1}"
 ```
 
+## 使用 Spring Boot 原生机制读取 .env
+
+- 在 `application.yml` 中通过 `spring.config.import` 导入 `.env`，通过 `${变量名}` 或 `${变量名:默认值}` 引用配置。禁止引入 `dotenv-java`、编写 `AppEnv` 等加载器或用 `System.setProperty` 批量导出配置。
+- 同名变量优先使用系统环境变量，其次读取 `.env`，最后使用占位符中的默认值。`optional:` 允许缺少文件，必填变量仍需提供。
+- `[.properties]` 指定 `.env` 的解析格式。每行写一项 `KEY=value`，值不加包裹引号，注释单独占一行。真实凭据只放在本地或部署环境中，仓库只提交脱敏的 `.env.example`。
+- 默认测试应独立于开发机的 `.env`。使用测试配置覆盖密钥、关闭 Nacos 注册等外部调用，真实服务联调由显式开关启用。
+
+默认按进程工作目录读取，参见 [MasterControl 配置](../../backend/mastercontrol/src/main/resources/application.yml)。
+
+```yml
+spring:
+  config:
+    import: "optional:file:./.env[.properties]"
+```
+
+多个模块共享 `.env` 时，将 Maven 和 IDE 的运行工作目录设为共享文件所在目录。需要支持其他启动目录时，可用模块专属配置项指定路径，避免在 Java 中逐级查找文件。
+
+例如，[ExpressAgent 的 Maven 配置](../../backend/agent/expressagent/pom.xml) 将 `spring-boot:run` 的工作目录设为 `backend/agent`。[应用配置](../../backend/agent/expressagent/src/main/resources/application.yml) 也支持通过 JVM 参数 `-Dexpressagent.env-dir=D:/WorkSpace/Agentic/backend/agent` 指定目录。
+
+```yml
+spring:
+  config:
+    # .env 所在目录（可选），默认使用工作目录，示例 EXPRESSAGENT_ENV_DIR=D:/WorkSpace/Agentic/backend/agent
+    import: "optional:file:${expressagent.env-dir:.}/.env[.properties]"
+```
+
 ## 使用当前依赖版本推荐的配置属性
 
 - 禁止新增已弃用的配置属性。修改配置或升级依赖时，检查涉及的属性是否已弃用。

@@ -26,7 +26,9 @@ webagent 主助手 (18080)            ← 总控（AgentScope Harness）
 
 ## 运行
 
-模型复用 `backend/agent/.env` 的 `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL`（智谱 BigModel 兼容端点，`main()` 里 `AppEnv` 导出）。
+Spring Boot 通过 `spring.config.import` 按 properties 格式读取工作目录的 `.env`。下面的 Maven 启动命令已将工作目录设为 `backend/agent`，与 WebAgent 共用同一份文件。用 IDE 直接运行时，将工作目录设为 `backend/agent`，或用 JVM 参数 `-Dexpressagent.env-dir=D:/WorkSpace/Agentic/backend/agent` 指定目录。
+
+`.env` 可省略，系统环境变量优先于文件。请提供 `OPENAI_API_KEY`，按需设置 `OPENAI_BASE_URL`（保留 `/v1` 或 `/v4` 等版本路径）和 `OPENAI_MODEL`。文件中使用 `KEY=value`，不要给值加引号，注释单独占一行。
 
 ```bash
 # 启动（http://127.0.0.1:18083）
@@ -59,8 +61,10 @@ webagent 真实总控联调（需 18080 空闲、Nacos 与模型配置就绪）�
 webagent 侧的对接开关在 `backend/agent/.env`：
 
 ```bash
-NACOS_SERVER_ADDR=127.0.0.1:8848   # 留空 = webagent 不注册 a2a_delegate、本模块不做 Nacos 注册
-NACOS_NAMESPACE=                   # 留空 = public 默认命名空间，两端共用同一组 NACOS_*
+# 留空时 webagent 不注册 a2a_delegate，本模块不做 Nacos 注册
+NACOS_SERVER_ADDR=127.0.0.1:8848
+# 留空使用 public 默认命名空间，两端共用同一组 NACOS_*
+NACOS_NAMESPACE=
 ```
 
 配置了 `NACOS_SERVER_ADDR` 时，本模块启动即向 Nacos 注册：`releaseAgentCard(card, "SERVICE", true)` + `registerAgentEndpoint`。卡片只有一张——`A2aServerConfig.agentCard` 定义的协议卡片；Nacos 模型由它序列化成 A2A 1.0 JSON 后机械转换，不再手写第二份内容。**登记名必须是 ASCII**（Nacos 校验 agentName，中文会被拒），直接取卡片 `name`（`express-agent`），卡片与登记名天然一致。停机先注销端点再关客户端，注册失败只记错误不阻断启动（本地卡片端点照常服务）。webagent 侧按 TTL 拉名单，`agent` 参数取 `express-agent`。委派链路的设计见 `backend/agent/webagent/docs/specs/2026-12-22-a2a-delegate-tool-design.md`。
