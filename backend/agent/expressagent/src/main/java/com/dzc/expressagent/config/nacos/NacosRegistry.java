@@ -3,6 +3,7 @@ package com.dzc.expressagent.config.nacos;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.a2aproject.sdk.spec.AgentCard;
+import org.jspecify.annotations.NonNull;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
@@ -32,7 +33,7 @@ public class NacosRegistry implements ApplicationRunner {
     }
 
     @Override
-    public void run(ApplicationArguments args) {
+    public void run(@NonNull ApplicationArguments args) {
         if (registrar == null) {
             log.info("NACOS_SERVER_ADDR 未配置，跳过 Nacos 注册，保持本地直连模式");
             return;
