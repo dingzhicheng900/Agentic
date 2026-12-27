@@ -14,9 +14,13 @@ public class ExpressTools {
 
     private final MockTrajectoryStore store;
 
-    /** 该工具挂在 ChatClient 的 defaultTools 上，由模型在播报前自行调用。 */
-    @Tool(description = "按快递单号查询轨迹。返回承运方、当前状态和节点列表；查不到时返回查无此单话术。")
-    public String queryTrajectory(@ToolParam(description = "快递单号，例如 SF1234567890") String trackingNo) {
+    @Tool(description = """
+            按一个快递单号查询模拟物流轨迹，用于核实包裹到哪了、是否派送或签收。
+            查到时返回承运方、单号、当前状态和按时间从早到晚排列的全部节点，最后一个节点的动作即当前状态。
+            未找到记录时返回“查无此单”。""")
+    public String queryTrajectory(
+            @ToolParam(description = "当前消息中明确给出的一个完整快递单号。保留字母前缀和前导零，只传单号本身。")
+            String trackingNo) {
         long startedAt = System.nanoTime();
         String result = store.describe(trackingNo);
         log.info("查询快递轨迹完成，单号：{}，耗时：{}ms，结果：{}",
