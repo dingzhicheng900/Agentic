@@ -1,5 +1,6 @@
 package com.dzc.expressagent.express;
 
+import com.dzc.expressagent.express.template.TrajectoryTemplate;
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.stereotype.Component;
 
@@ -76,19 +77,7 @@ public final class MockTrajectoryStore {
     /** 播报文本：承运方、单号、当前状态与全部节点；查无此单时给固定话术，不编造。 */
     public String describe(String trackingNo) {
         return find(trackingNo)
-                .map(this::render)
+                .map(TrajectoryTemplate::render)
                 .orElse("查无此单：没有找到单号 " + normalize(trackingNo) + " 的轨迹记录，请核对单号后重试。");
-    }
-
-    private String render(Trajectory trajectory) {
-        Node latest = trajectory.nodes().getLast();
-        StringBuilder text = new StringBuilder(trajectory.carrier()).append(' ')
-                .append(trajectory.trackingNo()).append("，当前状态：").append(latest.action())
-                .append("，共 ").append(trajectory.nodes().size()).append(" 个节点：");
-        for (Node node : trajectory.nodes()) {
-            text.append('\n').append('[').append(node.time()).append("] ")
-                    .append(node.place()).append(' ').append(node.action());
-        }
-        return text.toString();
     }
 }
