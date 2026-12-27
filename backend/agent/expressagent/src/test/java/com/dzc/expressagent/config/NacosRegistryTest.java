@@ -52,9 +52,8 @@ class NacosRegistryTest {
     @Test
     void nacosCardKeepsProtocolCardSemantics() throws Exception {
         org.a2aproject.sdk.spec.AgentCard protocolCard = A2aServerConfig.buildAgentCard(PUBLIC_URL);
-        NacosRegistry registry = new NacosRegistry(disabledProperties(), protocolCard);
 
-        AgentCard nacosCard = registry.nacosCard();
+        AgentCard nacosCard = NacosAgentCardConverter.toNacosCard(protocolCard);
 
         // 官方 Nacos 校验器接受这张卡片
         A2aAgentCardUtils.validateAgentCard(nacosCard);
@@ -116,10 +115,6 @@ class NacosRegistryTest {
         result.add("supportedInterfaces", canonicalInterfaces);
         result.add("preferredTransport", source.get("preferredTransport"));
         return result;
-    }
-
-    private static NacosRegistryProperties disabledProperties() {
-        return new NacosRegistryProperties("", "1000", "", "nacos", "", "127.0.0.1", 18083);
     }
 
     private static String goldenCardJson() {
