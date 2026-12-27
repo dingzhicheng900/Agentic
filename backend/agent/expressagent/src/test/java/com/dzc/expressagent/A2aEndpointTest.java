@@ -427,7 +427,7 @@ class A2aEndpointTest {
                 .name(agentName)
                 .build();
         NacosRegistry registry = new NacosRegistry(
-                new NacosRegistryProperties(serverAddr, "1000", namespace, username, password, "127.0.0.1", port),
+                new NacosRegistryProperties(serverAddr, "1000", namespace, username, password),
                 testCard);
         AiService reader = null;
         try {

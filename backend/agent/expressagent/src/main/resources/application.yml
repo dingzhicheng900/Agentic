@@ -36,8 +36,6 @@ expressagent:
     username: "${NACOS_USERNAME:nacos}"
     # Nacos 密码（可选），示例 NACOS_PASSWORD=your-password
     password: "${NACOS_PASSWORD:}"
-    address: ${server.address}
-    port: ${server.port}
 
 logging:
   level:

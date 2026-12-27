@@ -67,7 +67,7 @@ NACOS_SERVER_ADDR=127.0.0.1:8848
 NACOS_NAMESPACE=
 ```
 
-配置了 `NACOS_SERVER_ADDR` 时，本模块启动即向 Nacos 注册：`releaseAgentCard(card, "SERVICE", true)` + `registerAgentEndpoint`。卡片只有一张——`A2aServerConfig.agentCard` 定义的协议卡片；Nacos 模型由它序列化成 A2A 1.0 JSON 后机械转换，不再手写第二份内容。**登记名必须是 ASCII**（Nacos 校验 agentName，中文会被拒），直接取卡片 `name`（`express-agent`），卡片与登记名天然一致。停机先注销端点再关客户端，注册失败只记错误不阻断启动（本地卡片端点照常服务）。webagent 侧按 TTL 拉名单，`agent` 参数取 `express-agent`。委派链路的设计见 `backend/agent/webagent/docs/specs/2026-12-22-a2a-delegate-tool-design.md`。
+配置了 `NACOS_SERVER_ADDR` 时，本模块启动即向 Nacos 注册：`releaseAgentCard(card, "SERVICE", true)` + `registerAgentEndpoint`。卡片只有一张——`A2aServerConfig.agentCard` 定义的协议卡片；Nacos 模型由它序列化成 A2A 1.0 JSON 后机械转换，不再手写第二份内容。**登记名必须是 ASCII**（Nacos 校验 agentName，中文会被拒），直接取卡片 `name`（`express-agent`），卡片与登记名天然一致；登记端点的协议绑定、主机、端口与路径也从卡片 `supportedInterfaces` 的首个接口推导，不在配置里另设一份。Nacos 相关类分工：`NacosClientFactory` 建客户端、`NacosAgentCardConverter` 转卡片、`NacosAgentRegistrar` 注册/注销端点、`NacosRegistry` 只管启动与停机生命周期。停机先注销端点再关客户端（关闭失败只记 warn），注册失败只记错误不阻断启动（本地卡片端点照常服务）。webagent 侧按 TTL 拉名单，`agent` 参数取 `express-agent`。委派链路的设计见 `backend/agent/webagent/docs/specs/2026-12-22-a2a-delegate-tool-design.md`。
 
 ## 关键装配（踩过的坑）
 
@@ -89,6 +89,7 @@ NACOS_NAMESPACE=
 
 - `A2aEndpointTest`：假模型（`ToolCallingManager` 真实执行 `@Tool`，阻塞与流式两条工具循环；流式额外产出 reasoning/answer 两种分块）+ 随机端口——卡片 1.0/JSONRPC/streaming 声明、SDK 客户端阻塞回环拿到 COMPLETED 任务、SDK 客户端流式回环按 `metadata.channel` 区分思考与回答并拼出增量 artifact、裸 JSON-RPC 信封 id 回显、裸 SSE 帧格式与分块 append 语义、流式非法参数与协议版本的 SSE 错误事件、未知方法 -32601、坏报文 -32700；`nacosStoredCardDrivesOfficialSdkClient`（默认跳过）走真实 Nacos 注册/读回并驱动官方客户端完成 SendMessage。
 - `NacosRegistryTest`：协议卡片官方 SDK 校验 + golden 快照；Nacos 模型与协议卡片核心字段语义一致、通过 Nacos 官方校验器与归一化检查。
+- `NacosAgentRegistrarTest`：登记端点从卡片 `supportedInterfaces` 首个接口推导（协议绑定、显式/默认端口、缺省路径）。
 - `MockTrajectoryStoreTest`：播报格式、单号归一化、查无此单话术。
 
 ## 明确不做（首版）
