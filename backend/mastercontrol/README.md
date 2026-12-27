@@ -1,6 +1,10 @@
 # MasterControl · 动态委派示例
 
-一次请求对应一次独立运行。总控使用 Spring AI Agent 0.8.1 的 `ModelGraphAgent` 和 `ToolCallLoop`。模型可以直接回复、追问，或反复调用唯一的工具 `a2a_delegate(agent, task)`。每次工具结果都会返回模型，由模型决定是否继续、如何传参。
+一次请求对应一次独立运行。总控使用 Spring AI Agent 0.8.1 的 `ModelGraphAgent` 和自定义委派图。模型可以直接回复、追问，或调用唯一的工具 `a2a_delegate(agent, task, finalTask)`。
+
+- 还需要继续查询或综合分析时，模型设置 `finalTask=false`，工具结果返回模型。
+- 最后一次委派设置 `finalTask=true`。同轮多个工具按顺序执行，整批完成后只检查最后一个调用的标记。本次运行所有委派都成功且返回非空正文时，末尾的 `true` 让图直接结束，省去总结调用。
+- 例如查询订单物流时，先查订单用 `false`，再查物流用 `true`，总控调用两次模型。独立的订单和会议室查询可以在同一轮完成。发生过委派失败时，由模型继续处理并说明缺失信息。最终标记由模型根据任务预判，图不会自行判断自然语言回答是否解决了所有问题。
 
 三个下游是独立启动的 A2A 服务端（见 [backend/a2a-agents](../a2a-agents/README.md)）。每个 Agent 启动时向 Nacos 3.3.1 AI Registry 注册 AgentCard 与 JSONRPC 端点，总控启动时从 Nacos 发现这些卡片，再按卡片中的名称、描述、技能、协议版本与地址委派：
 
@@ -54,14 +58,14 @@ Nacos 配置项见 [application.yml](src/main/resources/application.yml)：
 
 - 页面位于 `src/main/resources/static/index.html`，由 Spring Boot 静态资源直接提供，无需前端构建；
 - 调用 `POST /api/graph/stream`，按智能体卡片实时展示 `reasoning` / `answer` 流式增量；
-- 最终展示 `done` 事件里的完整回答，失败时展示 `error` 事件与 `runId`；
+- 仅在 `done.answer` 有内容时展示补充回答，失败时展示 `error` 事件与 `runId`；
 - 页面内置三个示例问题，Enter 发送、Shift+Enter 换行。
 
 > 页面只展示效果，实际运行前仍需先启动三个远端 A2A Agent。
 
 ## 试一次连续委派
 
-同步接口保持原有行为，返回最终结果：
+同步接口直接结束时按委派顺序返回各次查询原文，以空行分隔。若由模型结束，则返回模型的回答。
 
 ```powershell
 $body = @{ question = "查一下订单 1024 的物流，再帮我看看 10 人能用哪个会议室。" } | ConvertTo-Json
@@ -89,13 +93,13 @@ event: a2a.progress
 data: {"agent":"order-agent","channel":"answer","delta":"..."}
 
 event: done
-data: {"runId":"...","status":"COMPLETED","answer":"..."}
+data: {"runId":"...","status":"COMPLETED","answer":""}
 
 event: error
 data: {"runId":"...","status":"FAILED","detail":"..."}
 ```
 
-`a2a.progress` 的 `agent` 取卡片名称 `order-agent` / `express-agent` / `meeting-room-agent`，`channel` 取 `reasoning` / `answer`。工具只把完整 `answer` 文本交回主模型，思考增量只用于透传展示。
+`a2a.progress` 的 `agent` 取卡片名称 `order-agent` / `express-agent` / `meeting-room-agent`，`channel` 取 `reasoning` / `answer`。思考增量只用于透传展示。客户端应保留已收到的正文，直接结束时 `done.answer` 只补发未透传的部分，已全部透传时为空字符串。模型直接回答、追问或综合分析时，`done.answer` 包含模型生成的文本。
 
 ## 错误与数据依赖
 
@@ -111,7 +115,8 @@ data: {"runId":"...","status":"FAILED","detail":"..."}
 
 ## 代码入口
 
-- [总控与模型指令](src/main/java/com/dzc/mastercontrol/config/OrchestratorConfig.java) 使用框架原生工具循环，把 Nacos 发现名单写进系统提示，并注册日志与进度上下文拦截器。
+- [总控与模型指令](src/main/java/com/dzc/mastercontrol/config/OrchestratorConfig.java) 把 Nacos 发现名单写进系统提示，并注册日志与进度上下文拦截器。
+- [委派图](src/main/java/com/dzc/mastercontrol/agent/DelegationGraph.java) 决定工具执行后直接返回原文还是继续调用模型。
 - [Nacos 发现目录](src/main/java/com/dzc/mastercontrol/a2a/NacosAgentCatalog.java) 启动时扫描 A2A 卡片并生成不可变快照。
 - [卡片映射](src/main/java/com/dzc/mastercontrol/a2a/NacosCardMapper.java) 把 Nacos 卡片映射成协议接口与客户端 base URL。
 - [工具调用日志拦截器](src/main/java/com/dzc/mastercontrol/interceptor/ToolCallLoggingInterceptor.java) 按 `runId` 记录工具名称、入参和返回结果。

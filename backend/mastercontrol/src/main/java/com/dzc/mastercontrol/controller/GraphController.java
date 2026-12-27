@@ -1,6 +1,7 @@
 package com.dzc.mastercontrol.controller;
 
 import com.dzc.mastercontrol.a2a.A2aProgressEvent;
+import com.dzc.mastercontrol.agent.DelegationGraph.Reply;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.agent.AgentEvent;
 import org.springframework.ai.agent.AgentRun;
@@ -32,9 +33,9 @@ public class GraphController {
     private static final JsonMapper JSON = JsonMapper.shared();
     private static final String RUN_FAILED_DETAIL = "总控执行失败，请检查模型配置或工具调用。";
 
-    private final ModelGraphAgent<String, String> orchestrator;
+    private final ModelGraphAgent<String, Reply> orchestrator;
 
-    public GraphController(ModelGraphAgent<String, String> orchestrator) {
+    public GraphController(ModelGraphAgent<String, Reply> orchestrator) {
         this.orchestrator = orchestrator;
     }
 
@@ -43,9 +44,9 @@ public class GraphController {
         if (request.question() == null || request.question().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请提供问题");
         }
-        AgentRunResult<String> result = orchestrator.result(request.question());
+        AgentRunResult<Reply> result = orchestrator.result(request.question());
         String runId = result.runId().runId();
-        String answer = result.output();
+        String answer = result.output().answer();
         log.info("runId={} question={} answer={}", runId, request.question(), answer);
         return new Result(runId, "COMPLETED", answer);
     }
@@ -65,7 +66,7 @@ public class GraphController {
         RunIdentification identification = RunIdentification.random();
         String runId = identification.runId();
         boolean terminalSent = false;
-        try (AgentRun<String> run = orchestrator.run(question, identification, true)) {
+        try (AgentRun<Reply> run = orchestrator.run(question, identification, true)) {
             Source<AgentEvent> events = run.events();
             while (events.receiveNext()) {
                 AgentEvent event = events.next();
@@ -79,7 +80,8 @@ public class GraphController {
                     Map<String, Object> data = new LinkedHashMap<>();
                     data.put("runId", runId);
                     data.put("status", "COMPLETED");
-                    data.put("answer", completed.output());
+                    Reply reply = (Reply) completed.output();
+                    data.put("answer", reply.streamRemainder());
                     send(emitter, "done", data);
                     terminalSent = true;
                 } else if (event instanceof RunEvent.RunFailedEvent failed) {

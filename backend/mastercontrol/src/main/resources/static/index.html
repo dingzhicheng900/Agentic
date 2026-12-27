@@ -580,7 +580,7 @@
 
   function finishRun(run, payload) {
     run.runState.textContent = "已完成";
-    run.finalBlock.style.display = "";
+    run.finalBlock.style.display = payload.answer ? "" : "none";
     run.finalAnswer.textContent = payload.answer || "";
     run.meta.textContent = "runId: " + (payload.runId || "-");
     run.agents.forEach(view => {

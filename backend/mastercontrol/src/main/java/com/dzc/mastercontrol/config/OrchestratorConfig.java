@@ -2,11 +2,11 @@ package com.dzc.mastercontrol.config;
 
 import com.dzc.mastercontrol.a2a.RemoteAgentRegistry;
 import com.dzc.mastercontrol.agent.A2aDelegateTool;
+import com.dzc.mastercontrol.agent.DelegationGraph;
 import com.dzc.mastercontrol.interceptor.A2aProgressContextInterceptor;
 import com.dzc.mastercontrol.interceptor.ToolCallLoggingInterceptor;
 import org.springframework.ai.agent.graph.GraphWalker;
 import org.springframework.ai.agent.graph.ModelGraphAgent;
-import org.springframework.ai.agent.graph.builtins.ToolCallLoop;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,12 +16,17 @@ public class OrchestratorConfig {
 
     private static final int MAX_TOOL_ROUNDS = 8;
     private static final String INSTRUCTIONS = """
-            你是中央总控，负责按需委派查询。使用中文回答，说明数据来自远端智能体。
-            每次只委派一个明确任务，看到结果后再决定下一步。不要把其他任务的信息发给下游。
+            你是中央总控，负责按需委派查询。使用中文回答。
+            每个工具调用只委派一个明确任务。相互依赖的任务分轮执行，不要把其他任务的信息发给下游。
             只有订单号时，先查订单，从结果中原样提取运单号再查物流。
             用户已给运单号时可以直接查物流。只问订单时不必查物流。
             信息不足或未查到时，禁止猜测编号或重复相同调用。先完成其他独立查询，再说明缺少的信息。
-            只能查询，不能预订或修改。汇总已获得的结果，禁止编造执行结果。
+            只能查询，不能预订或修改。禁止编造执行结果。
+            每次委派都指定 finalTask。若本次成功即可完成所有请求，设为 true，系统直接返回各次查询原文。
+            独立任务可在同轮委派，只有最后一个调用可以设为 true。若后续还需查询，整轮都设为 false。
+            单独查订单、物流或会议室时设为 true。查订单的物流时，先查订单设为 false，最后查物流设为 true。
+            还有其他查询、需要依赖本次结果继续决策、处理失败或用户要求综合分析时，设为 false。
+            委派失败后请说明缺失的信息并保留其他查询结果。
 
             可用远端智能体（来自 Nacos 发现）：
             %s
@@ -29,7 +34,7 @@ public class OrchestratorConfig {
             """;
 
     @Bean
-    ModelGraphAgent<String, String> orchestrator(
+    ModelGraphAgent<String, DelegationGraph.Reply> orchestrator(
             ChatModel model,
             A2aDelegateTool delegate,
             RemoteAgentRegistry remoteAgents,
@@ -39,10 +44,11 @@ public class OrchestratorConfig {
         if (roster == null || roster.isBlank()) {
             roster = "（当前没有发现可用远端智能体）";
         }
-        // 首次调用模型占一个节点，之后每轮各执行一次工具节点和模型节点。
-        return ModelGraphAgent.builder(ToolCallLoop.create(), model)
+        // 最多八轮委派，末轮未能直接结束时仍可调用一次模型。
+        return ModelGraphAgent.builder(DelegationGraph.create(), model)
                 .instructions(INSTRUCTIONS.formatted(roster))
                 .tools(delegate)
+                .attribute(DelegationGraph.RESULTS, context -> new DelegationGraph.Results())
                 .attribute(GraphWalker.MAX_ITERATIONS, context -> 1 + 2 * MAX_TOOL_ROUNDS)
                 .interceptor(loggingInterceptor)
                 .interceptor(progressInterceptor)
