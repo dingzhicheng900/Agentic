@@ -17,3 +17,19 @@ AgentRunResult<String> result = orchestrator.result(request.question());
 // 禁止
 var result = orchestrator.result(request.question());
 ```
+
+## 固定文案使用命名占位符模板
+
+- 禁止用 `StringBuilder` 逐段拼接固定文案，也禁止用位置占位符（`String.formatted`、`MessageFormat`）组织多字段模板；字段较多时参数容易对错位。
+- 将模板常量集中放在所属模块的 `template` 包下，独立成无状态工具类；业务类只负责查数据和委托渲染，不内嵌文案拼装逻辑。
+- 使用 Java 文本块定义模板，配合 Spring 自带的 `PropertyPlaceholderHelper` 做 `${name}` 命名占位符替换，不新增 ST4、Thymeleaf 等模板引擎依赖，也不使用仍为 preview 的 JDK 字符串模板语法。
+- 重复结构拆成子模板逐行渲染后再用 `Collectors.joining("\n")` 传入主模板，保证模板常量与最终输出格式一一对应。
+
+例如，[ExpressAgent 的轨迹播报模板](../../backend/agent/expressagent/src/main/java/com/dzc/expressagent/express/template/TrajectoryTemplate.java) 将整票播报和单节点播报拆成两个模板常量，`MockTrajectoryStore` 只调用 `TrajectoryTemplate.render(...)`。
+
+```java
+private static final PropertyPlaceholderHelper PLACEHOLDER =
+        new PropertyPlaceholderHelper("${", "}");
+
+private static final String NODE = "[${time}] ${place} ${action}";
+```
