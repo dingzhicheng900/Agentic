@@ -15,7 +15,7 @@
 | 配置前缀 | `a2a.nacos` |
 | 环境变量契约 | 沿用各工程 `.env` 的 `NACOS_*`，由 `application.yml` 占位符映射为 kebab-case 配置键 |
 
-模块不直接承载业务逻辑：业务模块提供官方 `AgentCard` Bean 即完成注册，注入 `NacosAgentCatalog` 即可发现远端名单。
+模块不直接承载业务逻辑：业务模块提供一个或多个官方 `AgentCard` Bean，应用启动时全部卡片逐张注册；注入 `NacosAgentCatalog` 即可发现远端名单。
 
 ## 2. 模块边界与依赖关系
 
@@ -65,7 +65,7 @@ com.dzc.a2a.nacos
 | --- | --- |
 | `@EnableNacosA2aRegistry` | 通过 `@Import(NacosRegistryConfiguration.class)` 引入注册侧装配；业务模块需提供一个或多个 `AgentCard` Bean |
 | `@EnableNacosA2aDiscovery` | 通过 `@Import(NacosDiscoveryConfiguration.class)` 引入发现侧装配，创建 `NacosAgentCatalog` |
-| `NacosRegistryConfiguration` | 收集业务模块全部 `AgentCard` Bean，与 `NacosRegistryProperties` 一起构造 `NacosRegistry` |
+| `NacosRegistryConfiguration` | 通过 `ObjectProvider<AgentCard>` 收集业务模块全部卡片（为空时抛 `IllegalStateException`），与 `NacosRegistryProperties` 一起构造 `NacosRegistry` |
 | `NacosDiscoveryConfiguration` | 配置启用时创建带真实客户端的目录；未启用时创建 `aiService=null` 的禁用目录 |
 | `NacosRegistryProperties` | 归一化配置值：`grpcPortOffset` 默认 `1000`、`username` 默认 `nacos`，其余去空白；`enabled()` 以 `serverAddr` 非空为准 |
 | `NacosClientFactory` | 无状态工具类：把配置翻译为 `Properties` 并调用 `AiFactory.createAiService`，仅在有值时设置 namespace / password |
@@ -77,14 +77,14 @@ com.dzc.a2a.nacos
 **NacosRegistry**（生命周期入口）
 
 - 实现 `ApplicationRunner`：应用启动完成后执行注册。
-- 支持同一应用注册多张卡片：构造时接收 `List<AgentCard>`（装配层收集全部 `AgentCard` Bean），启动逐张注册、停机逐张注销。
-- 构造时若 `properties.enabled()` 为 false，则不创建 Nacos 客户端，`registrar` 保持 null，`run()` 只记录跳过日志，保持本地直连模式。
+- 支持同一应用注册多张卡片：构造时接收 `List<AgentCard>`（装配层已收集全部 `AgentCard` Bean 并保证非空），启动逐张注册、停机逐张注销。
+- 构造时若 `properties.enabled()` 为 false，则不创建 Nacos 客户端、也不构造 `NacosAgentRegistrar`，`registrar` 保持 null，`run()` 只记录跳过日志，保持本地直连模式。
 - `@PreDestroy` 触发 `deregisterAndClose()`，优雅停机时先逐张注销端点再关闭客户端。
 - 只负责 Spring 生命周期开关，具体客户端创建、卡片转换、注册/注销分别委托给 `NacosClientFactory` 与 `NacosAgentRegistrar`。
 
 **NacosAgentRegistrar**（注册执行者）
 
-- 构造时校验卡片列表非空、`name + version` 不重复，并从每张 `AgentCard` 推导端点信息 `Endpoint(protocolBinding, host, port, path)`。
+- 构造时校验卡片列表非空、卡片不为 null、`name + version` 不重复（违规抛 `IllegalArgumentException`），并从每张 `AgentCard` 推导端点信息 `Endpoint(protocolBinding, host, port, path)`，组成按顺序保存的 `RegisteredAgent(card, endpoint)` 列表。
 - `register(namespace)`：逐张卡片执行
   1. 将协议卡片转换为 Nacos 模型卡片并 `releaseAgentCard(..., "SERVICE", true)`；
   2. 以卡片名与版本 `registerAgentEndpoint(name, version, host, port, protocolBinding, path, false)`。
@@ -195,9 +195,12 @@ Spring 启动完成（ApplicationRunner）
 
 | 场景 | 处理 |
 | --- | --- |
+| 注册侧没有任何 `AgentCard` Bean | `NacosRegistryConfiguration` 抛 `IllegalStateException`，启动失败 |
+| 卡片列表为空 / 含 null / `name + version` 重复 | `NacosAgentRegistrar` 构造时抛 `IllegalArgumentException`，启动失败 |
+| 卡片接口地址缺少主机或协议、格式非法 | `resolveEndpoint` 抛 `IllegalStateException`，启动失败 |
 | 创建 Nacos 客户端失败（`NacosException`） | `NacosClientFactory` 包成 `IllegalStateException` 抛出，属启动期配置错误 |
-| 启动注册失败 | 记录 error，不阻断启动；本地卡片端点照常服务，调用方下一轮刷新会看不到它 |
-| 停机注销失败 | 记录 warn，客户端仍在 `finally` 中关闭；端点随心跳超时自动下线 |
+| 启动注册失败 | 单张记录 error，不阻断启动与其他卡片；本地卡片端点照常服务，调用方下一轮刷新会看不到它 |
+| 停机注销失败 | 单张记录 warn，其余卡片继续注销；客户端仍在 `finally` 中关闭；端点随心跳超时自动下线 |
 | 启动预热发现失败 | 记录 warn，首次委派读取时重试 |
 | 发现刷新失败 | 记录 warn，沿用旧快照；未成功加载过时向上抛出 `A2aCatalogException` |
 | 单个 Agent 读卡 `NOT_FOUND` | 记录 debug 并跳过该 Agent，不影响其他 Agent |
@@ -209,13 +212,14 @@ Spring 启动完成（ApplicationRunner）
 ### 已做的取舍
 
 1. **注册与发现拆成两个独立装配入口**：服务方通常只需 `@EnableNacosA2aRegistry`，调用方只需 `@EnableNacosA2aDiscovery`，避免引入无关 Bean 与客户端连接。
-2. **卡片转换走 JSON 机械映射**：不手写 Nacos 模型与官方 `AgentCard` 之间的字段对应，降低官方协议升级或卡片字段变更时的维护成本。
-3. **端点与卡片同源**：注册端点从 `AgentCard.supportedInterfaces` 的首选接口推导，保证 `/.well-known/agent-card.json` 公布的地址与 Nacos 登记端点一致。
-4. **注册失败不阻断启动**：本机演示与本地直连模式优先，Nacos 不可用时服务仍能启动；发现侧同理，启动预热失败可重试。
-5. **发现目录内置过筛与出站白名单**：只暴露「当前能调用的」1.0 JSONRPC 智能体；拒绝非 https 且非回环的 http 地址，也拒绝携带用户信息、查询串、片段的 URL，降低调用端误连风险。
-6. **仅 Nacos 动态发现，无静态兜底**：本模块只提供 Nacos 目录能力，静态名单或兜底策略不在本模块实现，由业务模块自行决定。
-7. **TTL 懒刷新而非定时轮询**：5 分钟缓存 + 读取时过期判断，无额外调度线程；刷新失败保留旧快照，保证可用性。
-8. **状态不可变替换**：快照构建完成后再原子替换，避免读到半成品名单。
+2. **一应用多卡片逐张注册**：注册侧收集应用内全部 `AgentCard` Bean，按 `name + version` 去重后逐张注册与注销；单张失败不影响其余卡片。发现侧以 Nacos 登记名为 key，多张卡片在目录中表现为多个独立智能体。
+3. **卡片转换走 JSON 机械映射**：不手写 Nacos 模型与官方 `AgentCard` 之间的字段对应，降低官方协议升级或卡片字段变更时的维护成本。
+4. **端点与卡片同源**：注册端点从 `AgentCard.supportedInterfaces` 的首选接口推导，保证 `/.well-known/agent-card.json` 公布的地址与 Nacos 登记端点一致。
+5. **注册失败不阻断启动**：本机演示与本地直连模式优先，Nacos 不可用时服务仍能启动；发现侧同理，启动预热失败可重试。
+6. **发现目录内置过筛与出站白名单**：只暴露「当前能调用的」1.0 JSONRPC 智能体；拒绝非 https 且非回环的 http 地址，也拒绝携带用户信息、查询串、片段的 URL，降低调用端误连风险。
+7. **仅 Nacos 动态发现，无静态兜底**：本模块只提供 Nacos 目录能力，静态名单或兜底策略不在本模块实现，由业务模块自行决定。
+8. **TTL 懒刷新而非定时轮询**：5 分钟缓存 + 读取时过期判断，无额外调度线程；刷新失败保留旧快照，保证可用性。
+9. **状态不可变替换**：快照构建完成后再原子替换，避免读到半成品名单。
 
 ### 什么该放进本模块，什么不该
 
@@ -232,12 +236,12 @@ Spring 启动完成（ApplicationRunner）
 | --- | --- |
 | `config/EnableNacosA2aRegistry.java` | 注册侧装配注解，导入 `NacosRegistryConfiguration` |
 | `config/EnableNacosA2aDiscovery.java` | 发现侧装配注解，导入 `NacosDiscoveryConfiguration` |
-| `config/NacosRegistryConfiguration.java` | 收集业务 `AgentCard` Bean 与配置装配 `NacosRegistry` |
+| `config/NacosRegistryConfiguration.java` | 收集全部 `AgentCard` Bean（非空校验）与配置装配 `NacosRegistry` |
 | `config/NacosDiscoveryConfiguration.java` | 装配启用或禁用模式的 `NacosAgentCatalog` |
 | `config/NacosRegistryProperties.java` | `a2a.nacos.*` 配置记录与归一化 |
 | `config/NacosClientFactory.java` | 无状态工厂，把配置转为 `AiService` |
 | `registry/NacosRegistry.java` | Spring 生命周期：启动注册、停机注销、禁用模式跳过 |
-| `registry/NacosAgentRegistrar.java` | 卡片/端点注册注销、首选接口端点推导 |
+| `registry/NacosAgentRegistrar.java` | 多卡片校验（非空/非 null/`name+version` 去重）、逐张注册注销、首选接口端点推导 |
 | `registry/NacosAgentCardConverter.java` | 官方协议卡片 → Nacos 模型卡片 |
 | `discovery/NacosAgentCatalog.java` | TTL 懒刷新目录、分页拉取、卡片过筛、出站地址白名单 |
 | `src/test/java/.../NacosAgentRegistrarTest.java` | 端点解析规则、多卡片注册/注销与重名校验单测 |
