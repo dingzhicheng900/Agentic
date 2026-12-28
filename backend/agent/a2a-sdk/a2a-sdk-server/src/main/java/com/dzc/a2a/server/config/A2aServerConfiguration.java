@@ -1,25 +1,19 @@
 package com.dzc.a2a.server.config;
 
-import com.dzc.a2a.core.AgentStreamHandler;
+import com.dzc.a2a.server.a2a.A2aAgent;
+import com.dzc.a2a.server.a2a.A2aAgentRegistry;
 import com.dzc.a2a.server.a2a.A2aController;
-import com.dzc.a2a.server.a2a.A2aExecutor;
 import org.a2aproject.sdk.server.config.A2AConfigProvider;
-import org.a2aproject.sdk.server.events.InMemoryQueueManager;
-import org.a2aproject.sdk.server.events.MainEventBus;
-import org.a2aproject.sdk.server.events.MainEventBusProcessor;
-import org.a2aproject.sdk.server.requesthandlers.DefaultRequestHandler;
-import org.a2aproject.sdk.server.tasks.InMemoryTaskStore;
-import org.a2aproject.sdk.server.tasks.PushNotificationSender;
-import org.a2aproject.sdk.spec.AgentCard;
-import org.a2aproject.sdk.transport.jsonrpc.handler.JSONRPCHandler;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** A2A 1.0 服务端装配：任务存储、事件总线、执行器与 JSONRPC 处理器。 */
+/** A2A 1.0 服务端装配：按 Agent 构建任务存储、事件总线、执行器与 JSONRPC 处理器。 */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(A2aServerProperties.class)
 public class A2aServerConfiguration {
@@ -36,41 +30,20 @@ public class A2aServerConfiguration {
         return Executors.newVirtualThreadPerTaskExecutor();
     }
 
+    /** Agent 注册表：收集业务模块声明的全部 A2aAgent，为每个 Agent 装配独立运行时。 */
     @Bean
-    public A2aExecutor a2aAgentExecutor(AgentStreamHandler streamHandler) {
-        return new A2aExecutor(streamHandler);
-    }
-
-    /** 内存任务存储与事件总线：首版单轮查询，无需持久化；构造器会自启动事件总线。 */
-    @Bean
-    public DefaultRequestHandler requestHandler(A2aExecutor a2aAgentExecutor,
-            ExecutorService a2aExecutorService, A2aServerProperties properties) {
-        InMemoryTaskStore taskStore = new InMemoryTaskStore();
-        MainEventBus bus = new MainEventBus();
-        InMemoryQueueManager queueManager = new InMemoryQueueManager(taskStore, bus);
-        // 卡片声明不支持推送，但事件处理器对每个流式事件都会调 pushSender，传 null 会在异步线程空指针
-        MainEventBusProcessor processor = new MainEventBusProcessor(
-                bus, taskStore, PushNotificationSender.NOOP, queueManager);
-        return DefaultRequestHandler.builder()
-                .agentExecutor(a2aAgentExecutor)
-                .taskStore(taskStore)
-                .queueManager(queueManager)
-                .mainEventBusProcessor(processor)
-                .executor(a2aExecutorService)
-                .eventConsumerExecutor(a2aExecutorService)
-                .agentCompletionTimeoutSeconds(properties.agentCompletionTimeoutSeconds())
-                .consumptionCompletionTimeoutSeconds(properties.consumptionCompletionTimeoutSeconds())
-                .build();
-    }
-
-    @Bean
-    public JSONRPCHandler jsonRpcHandler(AgentCard agentCard, DefaultRequestHandler requestHandler,
+    public A2aAgentRegistry a2aAgentRegistry(ObjectProvider<A2aAgent> agents,
+            A2aServerProperties properties,
             ExecutorService a2aExecutorService) {
-        return new JSONRPCHandler(agentCard, requestHandler, a2aExecutorService);
+        List<A2aAgent> definitions = agents.orderedStream().toList();
+        if (definitions.isEmpty()) {
+            throw new IllegalStateException("A2A 服务端至少需要一个 A2aAgent Bean");
+        }
+        return A2aAgentRegistry.multi(definitions, properties, a2aExecutorService);
     }
 
     @Bean
-    public A2aController a2aController(JSONRPCHandler handler, AgentCard agentCard) {
-        return new A2aController(handler, agentCard);
+    public A2aController a2aController(A2aAgentRegistry registry) {
+        return new A2aController(registry);
     }
 }

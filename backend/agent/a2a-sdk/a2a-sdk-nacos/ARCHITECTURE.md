@@ -63,9 +63,9 @@ com.dzc.a2a.nacos
 
 | 类型 | 职责 |
 | --- | --- |
-| `@EnableNacosA2aRegistry` | 通过 `@Import(NacosRegistryConfiguration.class)` 引入注册侧装配；业务模块需提供 `AgentCard` Bean |
+| `@EnableNacosA2aRegistry` | 通过 `@Import(NacosRegistryConfiguration.class)` 引入注册侧装配；业务模块需提供一个或多个 `AgentCard` Bean |
 | `@EnableNacosA2aDiscovery` | 通过 `@Import(NacosDiscoveryConfiguration.class)` 引入发现侧装配，创建 `NacosAgentCatalog` |
-| `NacosRegistryConfiguration` | 用 `NacosRegistryProperties` 与业务模块的 `AgentCard` 构造 `NacosRegistry` |
+| `NacosRegistryConfiguration` | 收集业务模块全部 `AgentCard` Bean，与 `NacosRegistryProperties` 一起构造 `NacosRegistry` |
 | `NacosDiscoveryConfiguration` | 配置启用时创建带真实客户端的目录；未启用时创建 `aiService=null` 的禁用目录 |
 | `NacosRegistryProperties` | 归一化配置值：`grpcPortOffset` 默认 `1000`、`username` 默认 `nacos`，其余去空白；`enabled()` 以 `serverAddr` 非空为准 |
 | `NacosClientFactory` | 无状态工具类：把配置翻译为 `Properties` 并调用 `AiFactory.createAiService`，仅在有值时设置 namespace / password |
@@ -77,18 +77,19 @@ com.dzc.a2a.nacos
 **NacosRegistry**（生命周期入口）
 
 - 实现 `ApplicationRunner`：应用启动完成后执行注册。
+- 支持同一应用注册多张卡片：构造时接收 `List<AgentCard>`（装配层收集全部 `AgentCard` Bean），启动逐张注册、停机逐张注销。
 - 构造时若 `properties.enabled()` 为 false，则不创建 Nacos 客户端，`registrar` 保持 null，`run()` 只记录跳过日志，保持本地直连模式。
-- `@PreDestroy` 触发 `deregisterAndClose()`，优雅停机时先注销端点再关闭客户端。
+- `@PreDestroy` 触发 `deregisterAndClose()`，优雅停机时先逐张注销端点再关闭客户端。
 - 只负责 Spring 生命周期开关，具体客户端创建、卡片转换、注册/注销分别委托给 `NacosClientFactory` 与 `NacosAgentRegistrar`。
 
 **NacosAgentRegistrar**（注册执行者）
 
-- 构造时从 `AgentCard` 推导端点信息 `Endpoint(protocolBinding, host, port, path)`。
-- `register(namespace)`：
+- 构造时校验卡片列表非空、`name + version` 不重复，并从每张 `AgentCard` 推导端点信息 `Endpoint(protocolBinding, host, port, path)`。
+- `register(namespace)`：逐张卡片执行
   1. 将协议卡片转换为 Nacos 模型卡片并 `releaseAgentCard(..., "SERVICE", true)`；
   2. 以卡片名与版本 `registerAgentEndpoint(name, version, host, port, protocolBinding, path, false)`。
-- `deregisterAndClose()`：先 `deregisterAgentEndpoint`，再在 `finally` 中 `aiService.shutdown()`。
-- 注册失败只记 error 日志、不抛出，不阻断应用启动；注销失败只记 warn，依赖心跳超时让 Nacos 自动判下线。
+- `deregisterAndClose()`：逐张 `deregisterAgentEndpoint`，最后在 `finally` 中 `aiService.shutdown()`。
+- 单张卡片注册失败只记 error 日志、不抛出，不影响其余卡片与应用启动；注销失败只记 warn，依赖心跳超时让 Nacos 自动判下线。
 - 端点解析规则（`resolveEndpoint`）：
   - 取卡片 `supportedInterfaces` 的第一个（首选）接口；
   - 协议绑定直接沿用卡片声明；
@@ -157,17 +158,17 @@ com.dzc.a2a.nacos
 Spring 启动完成（ApplicationRunner）
   └─ NacosRegistry.run
        ├─ 未配置 serverAddr → 记录日志并跳过
-       └─ NacosAgentRegistrar.register
+       └─ NacosAgentRegistrar.register（逐张卡片循环）
             ├─ NacosAgentCardConverter.toNacosCard(AgentCard)
             │     └─ 官方 JsonUtil 序列化 → Nacos JsonUtils 反序列化
             ├─ aiService.agent().releaseAgentCard(card, "SERVICE", true)
             └─ aiService.agent().registerAgentEndpoint(name, version, host, port, binding, path, false)
-                 └─ 失败只记 error 日志，不影响本地 /a2a 端点
+                 └─ 单张失败只记 error 日志，不影响其余卡片与本地端点
 
 Spring 关闭（@PreDestroy）
   └─ NacosRegistry.shutdown
        └─ NacosAgentRegistrar.deregisterAndClose
-            ├─ deregisterAgentEndpoint(...)（失败记 warn）
+            ├─ 逐张 deregisterAgentEndpoint(...)（失败记 warn）
             └─ aiService.shutdown()（在 finally 中执行）
 ```
 
@@ -231,7 +232,7 @@ Spring 启动完成（ApplicationRunner）
 | --- | --- |
 | `config/EnableNacosA2aRegistry.java` | 注册侧装配注解，导入 `NacosRegistryConfiguration` |
 | `config/EnableNacosA2aDiscovery.java` | 发现侧装配注解，导入 `NacosDiscoveryConfiguration` |
-| `config/NacosRegistryConfiguration.java` | 用配置与业务 `AgentCard` 装配 `NacosRegistry` |
+| `config/NacosRegistryConfiguration.java` | 收集业务 `AgentCard` Bean 与配置装配 `NacosRegistry` |
 | `config/NacosDiscoveryConfiguration.java` | 装配启用或禁用模式的 `NacosAgentCatalog` |
 | `config/NacosRegistryProperties.java` | `a2a.nacos.*` 配置记录与归一化 |
 | `config/NacosClientFactory.java` | 无状态工厂，把配置转为 `AiService` |
@@ -239,4 +240,4 @@ Spring 启动完成（ApplicationRunner）
 | `registry/NacosAgentRegistrar.java` | 卡片/端点注册注销、首选接口端点推导 |
 | `registry/NacosAgentCardConverter.java` | 官方协议卡片 → Nacos 模型卡片 |
 | `discovery/NacosAgentCatalog.java` | TTL 懒刷新目录、分页拉取、卡片过筛、出站地址白名单 |
-| `src/test/java/.../NacosAgentRegistrarTest.java` | 端点解析规则单测（默认端口、默认路径、协议绑定透传） |
+| `src/test/java/.../NacosAgentRegistrarTest.java` | 端点解析规则、多卡片注册/注销与重名校验单测 |

@@ -7,6 +7,7 @@
         <option value="$PROJECT_DIR$/backend/agent/pom.xml" />
         <option value="$PROJECT_DIR$/backend/mastercontrol/pom.xml" />
         <option value="$PROJECT_DIR$/backend/a2a-agents/pom.xml" />
+        <option value="$PROJECT_DIR$/backend/agent/expressagent/pom.xml" />
       </list>
     </option>
   </component>

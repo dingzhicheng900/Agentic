@@ -32,7 +32,7 @@
   "supportedInterfaces": [
     {
       "protocolBinding": "JSONRPC",
-      "url": "http://127.0.0.1:18083/a2a",
+      "url": "http://127.0.0.1:18083/agents/express-agent/a2a",
       "protocolVersion": "1.0"
     }
   ],

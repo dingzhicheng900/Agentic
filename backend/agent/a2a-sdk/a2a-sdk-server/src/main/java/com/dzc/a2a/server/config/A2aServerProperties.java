@@ -4,7 +4,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * A2A 服务端配置，前缀 a2a。
- * 卡片与对外地址由业务模块提供的 AgentCard Bean 决定，这里只管执行器行为。
+ * 卡片与对外地址由业务模块提供的 A2aAgent / AgentCard Bean 决定，这里只管执行器行为。
  */
 @ConfigurationProperties(prefix = "a2a")
 public record A2aServerProperties(

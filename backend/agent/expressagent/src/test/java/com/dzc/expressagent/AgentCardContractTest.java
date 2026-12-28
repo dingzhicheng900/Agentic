@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class AgentCardContractTest {
 
-    private static final String PUBLIC_URL = "http://127.0.0.1:18083/a2a";
+    private static final String PUBLIC_URL = "http://127.0.0.1:18083/agents/express-agent/a2a";
 
     /** A2A 1.0 卡片的核心字段：两条通道必须逐项一致，将来新增字段要先改这里和 golden。 */
     private static final List<String> CORE_FIELDS = List.of(

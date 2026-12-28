@@ -7,7 +7,7 @@ WebAgent 提供登录、会话、历史回放与流式对话。会议室助手�
 | [frontend/agent](frontend/agent) | React 和 Vite 前端 | [会话页面](http://localhost:5173) |
 | [backend/agent/webagent](backend/agent/webagent) | Spring Boot 主服务 | [接口文档](http://localhost:18080/docs) · [健康检查](http://localhost:18080/api/actuator/health) |
 | [backend/agent/meetingroom](backend/agent/meetingroom) | 会议室工具、预订和会话续接 | 由 WebAgent 加载 |
-| [backend/agent/expressagent](backend/agent/expressagent) | 独立的快递查询服务，内置演示轨迹 | [A2A 卡片](http://127.0.0.1:18083/.well-known/agent-card.json) |
+| [backend/agent/expressagent](backend/agent/expressagent) | 独立的快递查询服务，内置演示轨迹 | [A2A 卡片](http://127.0.0.1:18083/agents/express-agent/.well-known/agent-card.json) |
 
 ## 本地开发
 

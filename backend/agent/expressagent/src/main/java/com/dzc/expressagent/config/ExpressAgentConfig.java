@@ -2,6 +2,8 @@ package com.dzc.expressagent.config;
 
 import com.dzc.a2a.nacos.config.EnableNacosA2aRegistry;
 import com.dzc.a2a.server.EnableA2aServer;
+import com.dzc.a2a.server.a2a.A2aAgent;
+import com.dzc.expressagent.express.ExpressAgentHandler;
 import com.dzc.expressagent.express.ExpressTools;
 import com.dzc.expressagent.express.template.ExpressPromptTemplate;
 import org.a2aproject.sdk.spec.AgentCapabilities;
@@ -37,6 +39,12 @@ public class ExpressAgentConfig {
     @Bean
     public AgentCard expressAgentCard(@Value("${a2a.public-url}") String publicUrl) {
         return buildAgentCard(publicUrl);
+    }
+
+    /** 绑定卡片与业务处理器；A2A 服务端按卡片名 express-agent 暴露 /agents/express-agent 端点。 */
+    @Bean
+    public A2aAgent expressA2aAgent(AgentCard expressAgentCard, ExpressAgentHandler expressAgentHandler) {
+        return new A2aAgent(expressAgentCard, expressAgentHandler);
     }
 
     /** 按对外接口地址构造协议卡片；公开供契约测试复用同一份定义，不在测试里另抄一份内容。 */

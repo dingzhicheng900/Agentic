@@ -88,6 +88,9 @@ import static org.mockito.Mockito.when;
 class A2aEndpointTest {
 
     private static final String QUERY = "SF1234567890 到哪了？";
+    private static final String AGENT_ID = "express-agent";
+    private static final String AGENT_CARD_PATH = "/agents/" + AGENT_ID + "/.well-known/agent-card.json";
+    private static final String A2A_PATH = "/agents/" + AGENT_ID + "/a2a";
 
     @LocalServerPort
     private int port;
@@ -117,7 +120,7 @@ class A2aEndpointTest {
 
     @Test
     void cardDeclaresA2a10Jsonrpc() throws Exception {
-        JsonObject card = JsonParser.parseString(get("/.well-known/agent-card.json")).getAsJsonObject();
+        JsonObject card = JsonParser.parseString(get(AGENT_CARD_PATH)).getAsJsonObject();
         assertEquals("express-agent", card.get("name").getAsString());
         JsonObject iface = card.getAsJsonArray("supportedInterfaces").get(0).getAsJsonObject();
         assertEquals("1.0", iface.get("protocolVersion").getAsString());
@@ -129,7 +132,7 @@ class A2aEndpointTest {
     @Test
     void sdkClientRoundTripCompletesTask() throws Exception {
         var transport = new JSONRPCTransport(new JdkA2AHttpClient(http), null,
-                new AgentInterface("JSONRPC", "http://127.0.0.1:" + port + "/a2a", null, "1.0"), List.of());
+                new AgentInterface("JSONRPC", endpointUrl(), null, "1.0"), List.of());
         var message = Message.builder().role(Message.Role.ROLE_USER).parts(new TextPart(QUERY)).build();
         var params = MessageSendParams.builder().message(message)
                 .configuration(MessageSendConfiguration.builder()
@@ -152,7 +155,7 @@ class A2aEndpointTest {
     @Test
     void sdkClientStreamingRoundTripCompletesTask() throws Exception {
         var transport = new JSONRPCTransport(new JdkA2AHttpClient(http), null,
-                new AgentInterface("JSONRPC", "http://127.0.0.1:" + port + "/a2a", null, "1.0"), List.of());
+                new AgentInterface("JSONRPC", endpointUrl(), null, "1.0"), List.of());
         var message = Message.builder().role(Message.Role.ROLE_USER).parts(new TextPart(QUERY)).build();
         var params = MessageSendParams.builder().message(message)
                 .configuration(MessageSendConfiguration.builder()
@@ -216,7 +219,7 @@ class A2aEndpointTest {
                  "params":{"message":{"role":"ROLE_USER","messageId":"m-1",
                  "parts":[{"kind":"text","text":"SF1234567890 到哪了？"}]}}}
                 """;
-        HttpResponse<String> response = post("/a2a", body);
+        HttpResponse<String> response = post(A2A_PATH, body);
         assertEquals(200, response.statusCode(), response.body());
         assertTrue(response.headers().firstValue("Content-Type").orElse("").startsWith("text/event-stream"),
                 response.headers().firstValue("Content-Type").orElse(""));
@@ -273,7 +276,7 @@ class A2aEndpointTest {
 
     @Test
     void rejectsStreamingInvalidParamsWithSseErrorEvent() throws Exception {
-        HttpResponse<String> response = post("/a2a",
+        HttpResponse<String> response = post(A2A_PATH,
                 "{\"jsonrpc\":\"2.0\",\"id\":\"stream-err\",\"method\":\"SendStreamingMessage\",\"params\":{}}");
         assertEquals(200, response.statusCode(), response.body());
         assertTrue(response.headers().firstValue("Content-Type").orElse("").startsWith("text/event-stream"));
@@ -292,7 +295,7 @@ class A2aEndpointTest {
                  "params":{"message":{"role":"ROLE_USER","messageId":"m-1",
                  "parts":[{"kind":"text","text":"SF1234567890 到哪了？"}]}}}
                 """;
-        HttpResponse<String> response = post("/a2a", body, "0.3");
+        HttpResponse<String> response = post(A2A_PATH, body, "0.3");
         assertEquals(200, response.statusCode(), response.body());
         assertTrue(response.headers().firstValue("Content-Type").orElse("").startsWith("text/event-stream"));
         List<String> frames = sseDataFrames(response.body());
@@ -310,7 +313,7 @@ class A2aEndpointTest {
                  "params":{"message":{"role":"ROLE_USER","messageId":"m-1",
                  "parts":[{"kind":"text","text":"SF1234567890 到哪了？"}]}}}
                 """;
-        HttpResponse<String> response = post("/a2a", body);
+        HttpResponse<String> response = post(A2A_PATH, body);
         assertEquals(200, response.statusCode());
 
         JsonObject envelope = JsonParser.parseString(response.body()).getAsJsonObject();
@@ -346,7 +349,7 @@ class A2aEndpointTest {
 
     @Test
     void rejectsNonObjectBodyWithInvalidRequest() throws Exception {
-        HttpResponse<String> response = post("/a2a", "[1,2]");
+        HttpResponse<String> response = post(A2A_PATH, "[1,2]");
         assertEquals(200, response.statusCode());
         assertTrue(response.headers().firstValue("Content-Type").orElse("").startsWith("application/json"));
         JsonObject envelope = JsonParser.parseString(response.body()).getAsJsonObject();
@@ -422,13 +425,13 @@ class A2aEndpointTest {
         String username = System.getProperty("nacos.username", "nacos");
         String password = System.getProperty("nacos.password", "nacos");
         String agentName = "express-agent-it-" + Long.toHexString(System.nanoTime());
-        String cardUrl = "http://127.0.0.1:" + port + "/a2a";
+        String cardUrl = endpointUrl();
         AgentCard testCard = AgentCard.builder(ExpressAgentConfig.buildAgentCard(cardUrl))
                 .name(agentName)
                 .build();
         NacosRegistry registry = new NacosRegistry(
                 new NacosRegistryProperties(serverAddr, "1000", namespace, username, password),
-                testCard);
+                List.of(testCard));
         AiService reader = null;
         try {
             registry.run(new DefaultApplicationArguments(new String[0]));
@@ -486,6 +489,10 @@ class A2aEndpointTest {
         return AiFactory.createAiService(properties);
     }
 
+    private String endpointUrl() {
+        return "http://127.0.0.1:" + port + A2A_PATH;
+    }
+
     private String get(String path) throws Exception {
         return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).GET().build(),
                 HttpResponse.BodyHandlers.ofString()).body();
@@ -507,7 +514,7 @@ class A2aEndpointTest {
 
     /** POST 一个预期被拒绝的报文，断言 HTTP 200 并返回解析后的 JSON-RPC 错误信封。 */
     private JsonObject postForError(String body, String a2aVersion) throws Exception {
-        HttpResponse<String> response = post("/a2a", body, a2aVersion);
+        HttpResponse<String> response = post(A2A_PATH, body, a2aVersion);
         assertEquals(200, response.statusCode(), "响应体: " + response.body());
         return JsonParser.parseString(response.body()).getAsJsonObject();
     }
