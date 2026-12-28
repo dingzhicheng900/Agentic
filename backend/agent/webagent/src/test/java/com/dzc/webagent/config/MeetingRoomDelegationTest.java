@@ -1,8 +1,8 @@
 package com.dzc.webagent.config;
 
+import com.dzc.a2a.nacos.discovery.NacosAgentCatalog;
 import com.dzc.meetingroom.dto.MeetingRoomToolResult;
 import com.dzc.meetingroom.repository.MeetingRoomRepository;
-import com.dzc.webagent.a2a.NacosA2aAgentCatalog;
 import com.dzc.webagent.observability.AgentMetricsMiddleware;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.agui.event.AguiEvent;
@@ -82,7 +82,7 @@ class MeetingRoomDelegationTest {
         try (HttpClient unused = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2))
                 .followRedirects(HttpClient.Redirect.NEVER).build()) {
             parent = config.harnessAgent(model, dir.toString(), config.a2uiValidator(catalog), catalog, metrics,
-                    assistant, new NacosA2aAgentCatalog(null, ""), unused);
+                    assistant, new NacosAgentCatalog(null, ""), unused);
         }
         processor = config.aguiRequestProcessor(parent, config.aguiAdapterConfig());
     }

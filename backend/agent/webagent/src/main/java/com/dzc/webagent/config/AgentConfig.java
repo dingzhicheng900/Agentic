@@ -2,10 +2,11 @@ package com.dzc.webagent.config;
 
 import com.dzc.meetingroom.repository.JsonFileMeetingRoomRepository;
 import com.dzc.meetingroom.repository.MeetingRoomRepository;
+import com.dzc.a2a.nacos.discovery.NacosAgentCatalog;
 import com.dzc.meetingroom.service.MeetingRoomService;
+import com.dzc.webagent.a2a.A2aAgentCatalog;
 import com.dzc.webagent.a2a.A2aDelegateTool;
 import com.dzc.webagent.a2a.A2aRosterMiddleware;
-import com.dzc.webagent.a2a.NacosA2aAgentCatalog;
 import com.dzc.webagent.a2ui.A2uiCatalog;
 import com.dzc.webagent.a2ui.A2uiValidator;
 import com.dzc.webagent.a2ui.AskUserTool;
@@ -125,14 +126,15 @@ public class AgentConfig {
                                      A2uiCatalog a2uiCatalog,
                                      AgentMetricsMiddleware metricsMiddleware,
                                      MeetingRoomAssistant meetingRoomAssistant,
-                                     NacosA2aAgentCatalog a2aAgentCatalog,
+                                     NacosAgentCatalog a2aAgentCatalog,
                                      HttpClient a2aHttpClient) {
         Path workspace = Paths.get(dataDir).resolve("workspace");
         List<MiddlewareBase> middlewares = new ArrayList<>();
         middlewares.add(new OtelTracingMiddleware());
         middlewares.add(metricsMiddleware);
+        A2aAgentCatalog a2aCatalog = a2aAgentCatalog::snapshot;
         if (a2aAgentCatalog.isEnabled()) {
-            middlewares.add(new A2aRosterMiddleware(a2aAgentCatalog));
+            middlewares.add(new A2aRosterMiddleware(a2aCatalog));
         }
         HarnessAgent agent = HarnessAgent.builder()
                 .name("web-agent")
@@ -151,7 +153,7 @@ public class AgentConfig {
         agent.getToolkit().registerAgentTool(new RenderA2uiTool(a2uiCatalog, a2uiValidator));
         // A2A 委派：灰度开关 = NACOS_SERVER_ADDR（目录未启用则空转），工具与名单中间件一并关闭
         if (a2aAgentCatalog.isEnabled()) {
-            agent.getToolkit().registerAgentTool(new A2aDelegateTool(a2aAgentCatalog, a2aHttpClient));
+            agent.getToolkit().registerAgentTool(new A2aDelegateTool(a2aCatalog, a2aHttpClient));
             log.info("已注册 a2a_delegate 工具，远端名单来自 Nacos {}", a2aAgentCatalog.getServerAddr());
         }
         return agent;

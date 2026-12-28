@@ -20,9 +20,9 @@ spring:
         # 支持工具调用的模型（可选），示例 OPENAI_MODEL=gpt-4.1-mini
         model: "${OPENAI_MODEL:gpt-4.1-mini}"
 
-# 卡片 /.well-known/agent-card.json 与 supportedInterfaces 里的接口地址
-expressagent:
-  # 卡片公布的 A2A 地址（可选），示例 EXPRESSAGENT_PUBLIC_URL=http://127.0.0.1:18083/a2a
+# A2A 服务端与 Nacos 注册配置（a2a-sdk 的 A2aServerProperties / NacosRegistryProperties）
+a2a:
+  # 卡片 /.well-known/agent-card.json 与 supportedInterfaces 里的接口地址（可选），示例 EXPRESSAGENT_PUBLIC_URL=http://127.0.0.1:18083/a2a
   public-url: "${EXPRESSAGENT_PUBLIC_URL:http://127.0.0.1:18083/a2a}"
   # NacosRegistryProperties 的映射层：把 agent/.env 的大写下划线契约键别名成 kebab-case 配置组
   nacos:

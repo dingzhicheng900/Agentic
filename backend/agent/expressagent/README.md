@@ -30,7 +30,13 @@ Spring Boot 通过 `spring.config.import` 按 properties 格式读取工作目�
 
 `.env` 可省略，系统环境变量优先于文件。请提供 `OPENAI_API_KEY`，按需设置 `OPENAI_BASE_URL`（保留 `/v1` 或 `/v4` 等版本路径）和 `OPENAI_MODEL`。文件中使用 `KEY=value`，不要给值加引号，注释单独占一行。
 
+A2A 1.0 服务端装配与 Nacos 注册已抽到同工程的 `a2a-sdk` 公共模块（`a2a-sdk-core` / `a2a-sdk-server` / `a2a-sdk-nacos`），本模块只保留 Spring AI 业务层。expressagent 独立于根 Reactor 构建，首次或修改 SDK 后先安装父 POM 与 SDK：
+
 ```bash
+# 在 backend/agent 目录执行：安装父 POM 与 a2a-sdk 到本地仓库
+mvn -B -N install
+mvn -B -f a2a-sdk/pom.xml install
+
 # 启动（http://127.0.0.1:18083）
 mvn -B spring-boot:run -f expressagent/pom.xml -Dspring-boot.run.jvmArguments="-Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8"
 
@@ -67,17 +73,17 @@ NACOS_SERVER_ADDR=127.0.0.1:8848
 NACOS_NAMESPACE=
 ```
 
-配置了 `NACOS_SERVER_ADDR` 时，本模块启动即向 Nacos 注册：`releaseAgentCard(card, "SERVICE", true)` + `registerAgentEndpoint`。卡片只有一张——`A2aServerConfig.agentCard` 定义的协议卡片；Nacos 模型由它序列化成 A2A 1.0 JSON 后机械转换，不再手写第二份内容。**登记名必须是 ASCII**（Nacos 校验 agentName，中文会被拒），直接取卡片 `name`（`express-agent`），卡片与登记名天然一致；登记端点的协议绑定、主机、端口与路径也从卡片 `supportedInterfaces` 的首个接口推导，不在配置里另设一份。Nacos 相关类分工：`NacosClientFactory` 建客户端、`NacosAgentCardConverter` 转卡片、`NacosAgentRegistrar` 注册/注销端点、`NacosRegistry` 只管启动与停机生命周期。停机先注销端点再关客户端（关闭失败只记 warn），注册失败只记错误不阻断启动（本地卡片端点照常服务）。webagent 侧按 TTL 拉名单，`agent` 参数取 `express-agent`。委派链路的设计见 `backend/agent/webagent/docs/specs/2026-12-22-a2a-delegate-tool-design.md`。
+配置了 `NACOS_SERVER_ADDR` 时，本模块启动即通过 `a2a-sdk-nacos` 向 Nacos 注册：`releaseAgentCard(card, "SERVICE", true)` + `registerAgentEndpoint`。卡片只有一张——`ExpressAgentConfig.expressAgentCard` 定义的协议卡片；Nacos 模型由 `NacosAgentCardConverter` 序列化成 A2A 1.0 JSON 后机械转换，不再手写第二份内容。**登记名必须是 ASCII**（Nacos 校验 agentName，中文会被拒），直接取卡片 `name`（`express-agent`），卡片与登记名天然一致；登记端点的协议绑定、主机、端口与路径也从卡片 `supportedInterfaces` 的首个接口推导，不在配置里另设一份。Nacos 相关类分工（均在 `a2a-sdk-nacos`）：`NacosClientFactory` 建客户端、`NacosAgentCardConverter` 转卡片、`NacosAgentRegistrar` 注册/注销端点、`NacosRegistry` 只管启动与停机生命周期。停机先注销端点再关客户端（关闭失败只记 warn），注册失败只记错误不阻断启动（本地卡片端点照常服务）。webagent 侧按 TTL 拉名单，`agent` 参数取 `express-agent`。委派链路的设计见 `backend/agent/webagent/docs/specs/2026-12-22-a2a-delegate-tool-design.md`。
 
 ## 关键装配（踩过的坑）
 
-1. **JSONRPC 传输要自己声明可用**：`AgentCardValidator` 用 `ServiceLoader` 找 `TransportMetadata` 实现，官方服务端 jar 没带 JSONRPC 的实现——本模块的 `JsonRpcTransportMetadata` + `META-INF/services/` 注册补上，否则请求一律 InternalError。
-2. **`ServerCallContext` 必须带请求协议版本**：不带时 SDK 默认按 `0.3` 校验，1.0 卡片直接被拒。`A2aController` 从 `A2A-Version` 请求头取值传入。
-3. **授权默认 fail-closed**：SDK 自带的 `META-INF/a2a-defaults.properties` 写死 `a2a.authorization.required=true`，没配 `TaskAuthorizationProvider` 时一切操作抛 `TaskNotFoundError`。本机匿名演示用 `ExpressAgentConfigProvider` 显式改 fail-open（该类用自己的 ClassLoader 读同一份默认配置，不依赖线程上下文类加载器——surefire 下 CCL 是裸 AppClassLoader，SDK 自带的按 CCL 扫描会拿到空配置）。
+1. **JSONRPC 传输要自己声明可用**：`AgentCardValidator` 用 `ServiceLoader` 找 `TransportMetadata` 实现，官方服务端 jar 没带 JSONRPC 的实现——`a2a-sdk-server` 的 `JsonRpcTransportMetadata` + `META-INF/services/` 注册补上，否则请求一律 InternalError。
+2. **`ServerCallContext` 必须带请求协议版本**：不带时 SDK 默认按 `0.3` 校验，1.0 卡片直接被拒。`a2a-sdk-server` 的 `A2aController` 从 `A2A-Version` 请求头取值传入。
+3. **授权默认 fail-closed**：SDK 自带的 `META-INF/a2a-defaults.properties` 写死 `a2a.authorization.required=true`，没配 `TaskAuthorizationProvider` 时一切操作抛 `TaskNotFoundError`。本机匿名演示用 `a2a-sdk-server` 的 `A2aConfigProvider` 显式改 fail-open（该类用自己的 ClassLoader 读同一份默认配置，不依赖线程上下文类加载器——surefire 下 CCL 是裸 AppClassLoader，SDK 自带的按 CCL 扫描会拿到空配置）。
 4. **SDK 序列化用 Gson**：控制器直接拿原始报文字符串走 `JsonUtil.fromJson/toJson`，不混 Jackson。JSON-RPC `id` 只接受 null / String / Number。
 5. **Spring AI 侧**：`ChatClient.Builder.defaultTools(expressTools)` 挂 `@Tool`，人设用 `defaultSystem` 收敛输出（只播报、不编造、查不到明说）；编译需要 `-parameters`（`@Tool` 入参 schema 依赖参数名，父 POM 没统一开）。
 6. **事件总线**：`InMemoryTaskStore + MainEventBus + MainEventBusProcessor + DefaultRequestHandler.builder()` 一条线装配，构造器会自启动事件总线；执行器里 `startWork → addArtifact → complete` 走完整任务路径，非流式 `SendMessage` 返回完成的 Task，流式 `SendStreamingMessage` 逐事件写 SSE。
-7. **流式与阻塞共用执行器，靠 Context 标记区分**：SDK 的 `RequestContext` 没有流式标志位，`A2aController` 在 `ServerCallContext.state` 放入 `expressagent.streaming`，`ExpressAgentExecutor` 据此选择 `chatClient.call()`（单段 artifact）或 `chatClient.stream().chatResponse()`（逐块 artifact）。阻塞路径不拆块，是因为现有阻塞客户端拼接多个 `TextPart` 时按换行分隔。
+7. **流式与阻塞共用执行器，靠 Context 标记区分**：SDK 的 `RequestContext` 没有流式标志位，`A2aController` 在 `ServerCallContext.state` 放入 `a2a.streaming`，`A2aExecutor` 据此选择业务 Handler 的 `answer()`（单段 artifact）或 `stream()`（逐块 artifact）。阻塞路径不拆块，是因为现有阻塞客户端拼接多个 `TextPart` 时按换行分隔。
 8. **流式双通道 artifact**：流式路径从 `ChatResponse` 的 `AssistantMessage` 零件里分别取 `ReasoningPart` 与正文，思考走 `metadata={"channel":"reasoning"}`，回答走 `metadata={"channel":"answer"}`，两个通道各自固定 `artifactId`；首块 `append=false`、后续 `append=true`。Spring AI 2.1.0 的 OpenAI 客户端会把模型的 `reasoning_content` 解析成 `ReasoningPart`；如果当前模型不返回它，思考通道为空，只流正文。对不存在的 artifact 传 `append=true` 会被 SDK 直接丢弃。流式中间件用 SDK 的 `SseFormatter` 生成 `data + id` 帧、`HttpServletResponse` 写 `text/event-stream`；客户端断连时 Controller 取消订阅并调 `ServerCallContext.invokeEventConsumerCancelCallback()`。
 9. **流式工具调用由 Spring AI 的 `ToolCallingAdvisor` 接管**：`chatModel.getOptions()` 必须是 `ToolCallingChatOptions`，否则流式请求不会被工具 advisor 接管（测试里的 mock 也要这样返回）。
 
@@ -88,8 +94,8 @@ NACOS_NAMESPACE=
 ## 测试覆盖
 
 - `A2aEndpointTest`：假模型（`ToolCallingManager` 真实执行 `@Tool`，阻塞与流式两条工具循环；流式额外产出 reasoning/answer 两种分块）+ 随机端口——卡片 1.0/JSONRPC/streaming 声明、SDK 客户端阻塞回环拿到 COMPLETED 任务、SDK 客户端流式回环按 `metadata.channel` 区分思考与回答并拼出增量 artifact、裸 JSON-RPC 信封 id 回显、裸 SSE 帧格式与分块 append 语义、流式非法参数与协议版本的 SSE 错误事件、未知方法 -32601、坏报文 -32700；`nacosStoredCardDrivesOfficialSdkClient`（默认跳过）走真实 Nacos 注册/读回并驱动官方客户端完成 SendMessage。
-- `NacosRegistryTest`：协议卡片官方 SDK 校验 + golden 快照；Nacos 模型与协议卡片核心字段语义一致、通过 Nacos 官方校验器与归一化检查。
-- `NacosAgentRegistrarTest`：登记端点从卡片 `supportedInterfaces` 首个接口推导（协议绑定、显式/默认端口、缺省路径）。
+- `AgentCardContractTest`：协议卡片官方 SDK 校验 + golden 快照；Nacos 模型与协议卡片核心字段语义一致、通过 Nacos 官方校验器与归一化检查。
+- SDK 侧 `a2a-sdk-nacos` 的 `NacosAgentRegistrarTest`：登记端点从卡片 `supportedInterfaces` 首个接口推导（协议绑定、显式/默认端口、缺省路径）。
 - `MockTrajectoryStoreTest`：播报格式、单号归一化、查无此单话术。
 
 ## 明确不做（首版）

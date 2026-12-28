@@ -5,9 +5,9 @@ import com.alibaba.nacos.api.ai.AiFactory;
 import com.alibaba.nacos.api.ai.AiService;
 import com.alibaba.nacos.api.ai.model.a2a.AgentCardDetailInfo;
 import com.alibaba.nacos.api.exception.NacosException;
-import com.dzc.expressagent.config.A2aServerConfig;
-import com.dzc.expressagent.config.nacos.NacosRegistry;
-import com.dzc.expressagent.config.nacos.NacosRegistryProperties;
+import com.dzc.a2a.nacos.config.NacosRegistryProperties;
+import com.dzc.a2a.nacos.registry.NacosRegistry;
+import com.dzc.expressagent.config.ExpressAgentConfig;
 import com.dzc.expressagent.express.ExpressTools;
 import com.dzc.expressagent.express.MockTrajectoryStore;
 import com.google.gson.JsonObject;
@@ -83,7 +83,7 @@ import static org.mockito.Mockito.when;
         properties = {
                 "logging.level.org.a2aproject.sdk=DEBUG",
                 "spring.ai.openai.api-key=test-key",
-                "expressagent.nacos.server-addr="
+                "a2a.nacos.server-addr="
         })
 class A2aEndpointTest {
 
@@ -423,7 +423,7 @@ class A2aEndpointTest {
         String password = System.getProperty("nacos.password", "nacos");
         String agentName = "express-agent-it-" + Long.toHexString(System.nanoTime());
         String cardUrl = "http://127.0.0.1:" + port + "/a2a";
-        AgentCard testCard = AgentCard.builder(A2aServerConfig.buildAgentCard(cardUrl))
+        AgentCard testCard = AgentCard.builder(ExpressAgentConfig.buildAgentCard(cardUrl))
                 .name(agentName)
                 .build();
         NacosRegistry registry = new NacosRegistry(

@@ -4,6 +4,7 @@ import com.alibaba.nacos.api.ai.model.a2a.AgentCapabilities;
 import com.alibaba.nacos.api.ai.model.a2a.AgentCardDetailInfo;
 import com.alibaba.nacos.api.ai.model.a2a.AgentInterface;
 import com.alibaba.nacos.api.ai.model.a2a.AgentSkill;
+import com.dzc.a2a.nacos.discovery.NacosAgentCatalog;
 import com.sun.net.httpserver.HttpServer;
 import io.agentscope.core.agent.Agent;
 import io.agentscope.core.agent.RuntimeContext;
@@ -285,7 +286,7 @@ class A2aDelegateToolTest {
 
     @Test
     void filterDropsLegacyInterfacesAndForeignUrls() {
-        var mapped = NacosA2aAgentCatalog.filterSupportedCard(nacosCard(List.of(
+        var mapped = NacosAgentCatalog.filterSupportedCard(nacosCard(List.of(
                 rpcInterface("http://127.0.0.1:18083/a2a", "0.3.0"),
                 rpcInterface(url, "1.0"),
                 rpcInterface("http://10.0.0.8:18083/a2a", "1.0"),
@@ -294,9 +295,9 @@ class A2aDelegateToolTest {
         assertEquals(2, mapped.supportedInterfaces().size());
         assertEquals(url, mapped.supportedInterfaces().get(0).url());
         assertEquals("https://express.example.com/a2a", mapped.supportedInterfaces().get(1).url());
-        assertNull(NacosA2aAgentCatalog.filterSupportedCard(
+        assertNull(NacosAgentCatalog.filterSupportedCard(
                 nacosCard(List.of(rpcInterface(url, "0.2.5")))));
-        assertNull(NacosA2aAgentCatalog.filterSupportedCard(null));
+        assertNull(NacosAgentCatalog.filterSupportedCard(null));
     }
 
     private ToolResultBlock call(Map<String, Object> args) {
@@ -373,13 +374,13 @@ class A2aDelegateToolTest {
         private volatile boolean fail;
 
         FakeCatalog(String name, AgentCardDetailInfo info) {
-            snapshot = Map.of(name, NacosA2aAgentCatalog.filterSupportedCard(info));
+            snapshot = Map.of(name, NacosAgentCatalog.filterSupportedCard(info));
         }
 
         @Override
         public Map<String, AgentCard> snapshot() {
             if (fail) {
-                throw new NacosA2aAgentCatalog.A2aCatalogException("Nacos 未响应", null);
+                throw new NacosAgentCatalog.A2aCatalogException("Nacos 未响应", null);
             }
             return snapshot;
         }

@@ -150,20 +150,21 @@
             <version>${dotenv.version}</version>
         </dependency>
 
+        <!-- A2A + Nacos 公共基座：契约与 Nacos 发现目录 -->
+        <dependency>
+            <groupId>com.dzc</groupId>
+            <artifactId>a2a-sdk-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.dzc</groupId>
+            <artifactId>a2a-sdk-nacos</artifactId>
+        </dependency>
+
         <!-- 官方 A2A Java SDK 客户端（A2A 1.0）：a2a_delegate 工具经 JSON-RPC 调用 Nacos 名单上的远端智能体。
-             与 agent/a2a 总控用同一版本；只声明 JSONRPC 传输，REST/gRPC 不会用到 -->
+             只声明 JSONRPC 传输，REST/gRPC 不会用到 -->
         <dependency>
             <groupId>org.a2aproject.sdk</groupId>
             <artifactId>a2a-java-sdk-client-transport-jsonrpc</artifactId>
-            <version>1.5.1.Final</version>
-        </dependency>
-
-        <!-- Nacos AI Registry：a2a_delegate 的远端智能体名单来源（搜索 Agent + 读卡片）。
-             与 agent/a2a 总控、agent/expressagent 注册用同一版本 -->
-        <dependency>
-            <groupId>com.alibaba.nacos</groupId>
-            <artifactId>nacos-client</artifactId>
-            <version>3.3.1</version>
         </dependency>
 
         <!-- A2UI 报文校验：networknt JSON Schema（draft 2020-12），加载 resources/a2ui/ 的官方 schema -->
