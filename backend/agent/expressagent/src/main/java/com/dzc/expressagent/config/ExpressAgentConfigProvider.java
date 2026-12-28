@@ -1,6 +1,7 @@
 package com.dzc.expressagent.config;
 
 import org.a2aproject.sdk.server.config.A2AConfigProvider;
+import org.jspecify.annotations.NonNull;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -36,7 +37,7 @@ public class ExpressAgentConfigProvider implements A2AConfigProvider {
     }
 
     @Override
-    public String getValue(String key) {
+    public @NonNull String getValue(@NonNull String key) {
         if (AUTHORIZATION_REQUIRED_KEY.equals(key)) {
             return "false";
         }
@@ -48,7 +49,7 @@ public class ExpressAgentConfigProvider implements A2AConfigProvider {
     }
 
     @Override
-    public Optional<String> getOptionalValue(String key) {
+    public @NonNull Optional<String> getOptionalValue(@NonNull String key) {
         if (AUTHORIZATION_REQUIRED_KEY.equals(key)) {
             return Optional.of("false");
         }
