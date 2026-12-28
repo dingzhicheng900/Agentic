@@ -77,7 +77,7 @@ public final class A2uiSurfaces {
         components.add(node("root", "Card", Map.of("child", "body")));
         components.addAll(body);
         return new Rendered(toolCallId, "ask_user", surfaceIdFor(toolCallId),
-                List.of(createSurface(toolCallId, components)));
+                List.of(createSurface(toolCallId, components, Map.of("answer", ""))));
     }
 
     /**
@@ -110,13 +110,42 @@ public final class A2uiSurfaces {
         }
     }
 
-    /** createSurface 消息（信封校验的对象，也是快照 a2ui_operations 的唯一元素）；version 在消息顶层，不在 createSurface 里 */
-    private static Map<String, Object> createSurface(String toolCallId, List<Map<String, Object>> components) {
+    /**
+     * 生成失败兜底卡（固定版式）：Card > Column：标题 Text + 失败原因 Text。
+     * A2UI 工具调用没产出合法画面时由 A2uiRunEvents 下发，保证每个画面位置都有可见结果、
+     * 历史按轮次留痕可追溯。与正式画面走同一构造与校验器；模板本身过不了校验属于代码 bug。
+     */
+    public static Rendered failure(String toolCallId, String toolName, String reason) {
+        List<Map<String, Object>> components = new ArrayList<>();
+        components.add(node("root", "Card", Map.of("child", "body")));
+        components.add(node("body", "Column", Map.of("children", List.of("title", "reason"))));
+        components.add(node("title", "Text", Map.of("text", "界面生成失败")));
+        components.add(node("reason", "Text", Map.of("text", reason)));
+        return new Rendered(toolCallId, toolName, surfaceIdFor(toolCallId),
+                List.of(createSurface(toolCallId, components, null)));
+    }
+
+    /** createSurface 里的 catalogId（快照 content 元数据用，来源与正式画面同一条） */
+    @SuppressWarnings("unchecked")
+    public static String catalogIdOf(Rendered rendered) {
+        Map<String, Object> message = (Map<String, Object>) rendered.operations().getFirst();
+        Map<String, Object> createSurface = (Map<String, Object>) message.get("createSurface");
+        return (String) createSurface.get("catalogId");
+    }
+
+    /**
+     * createSurface 消息（信封校验的对象，也是快照 a2ui_operations 的唯一元素）；version 在消息顶层，
+     * 不在 createSurface 里。dataModel 为 null 时不带（失败卡没有绑定值，无需初始数据）。
+     */
+    private static Map<String, Object> createSurface(String toolCallId, List<Map<String, Object>> components,
+                                                     Map<String, Object> dataModel) {
         Map<String, Object> createSurface = new LinkedHashMap<>();
         createSurface.put("surfaceId", surfaceIdFor(toolCallId));
         createSurface.put("catalogId", A2uiCatalog.BASIC_CATALOG_ID);
         createSurface.put("components", components);
-        createSurface.put("dataModel", Map.of("answer", ""));
+        if (dataModel != null) {
+            createSurface.put("dataModel", dataModel);
+        }
         return Map.of("version", "1.0", "createSurface", createSurface);
     }
 

@@ -170,9 +170,11 @@ export function submittedUpdateOperations(
 }
 
 /**
- * 组件的 action.context（键 → {"@path": "/…"} 绑定表）。动作定义有两种见到过的形状：
- * `action: { event: { name, context } }`（模型实际产出的写法）与 `action: { name, context }`（平铺写法），
- * 都兼容；组件不存在或没有动作时返回 undefined。
+ * 组件的 action.context（键 → {"@path": "/…"} 绑定表）。标准形状只有一种：
+ * `action: { event: { name, context } }`——A2UI 1.0 schema（common_types 的 Action）唯一接受的形状，
+ * 后端校验器也只放行它；平铺写法 `action: { name, context }` 会直接被后端拒绝，
+ * 只存在于个别历史落库数据里，这里兼容平铺仅为刷新回放，不要在新链路依赖它。
+ * 组件不存在或没有动作时返回 undefined。
  */
 function actionBindingsOf(
   record: A2uiSurfaceRecord,

@@ -88,7 +88,48 @@ class A2uiValidatorTest {
                    {"id":"root","component":"Card","child":"ghost"}]}}
                 """.formatted(A2uiCatalog.BASIC_CATALOG_ID));
         List<String> errors = validator.validate(message);
-        assertThat(errors).anyMatch(e -> e.contains("ghost") && e.contains("不存在"));
+        assertThat(errors).anyMatch(e -> e.contains("child") && e.contains("ghost") && e.contains("不存在"));
+    }
+
+    /** Modal.trigger 引用不存在的组件：schema 查得出缺属性查不出坏引用，校验器必须拦下 */
+    @Test
+    void missingModalTriggerRefFails() {
+        JsonNode message = mapper.readTree("""
+                {"version":"1.0","createSurface":{"surfaceId":"s1","catalogId":"%s",
+                 "components":[
+                   {"id":"root","component":"Modal","trigger":"ghostBtn","content":"panel"},
+                   {"id":"panel","component":"Text","text":"内容"}]}}
+                """.formatted(A2uiCatalog.BASIC_CATALOG_ID));
+        List<String> errors = validator.validate(message);
+        assertThat(errors).anyMatch(e -> e.contains("trigger") && e.contains("ghostBtn") && e.contains("不存在"));
+    }
+
+    /** 动态列表 children 模板形式的 componentId 引用不存在：同样拦下 */
+    @Test
+    void missingChildListTemplateComponentIdFails() {
+        JsonNode message = mapper.readTree("""
+                {"version":"1.0","createSurface":{"surfaceId":"s1","catalogId":"%s",
+                 "components":[
+                   {"id":"root","component":"List","children":{"componentId":"ghostTpl","path":"/items"}}]}}
+                """.formatted(A2uiCatalog.BASIC_CATALOG_ID));
+        List<String> errors = validator.validate(message);
+        assertThat(errors).anyMatch(e -> e.contains("componentId") && e.contains("ghostTpl") && e.contains("不存在"));
+    }
+
+    /** 合法的 Modal（trigger/content 都存在）与模板列表（模板组件已定义）通过：对照用例 */
+    @Test
+    void validModalAndTemplateChildrenPass() {
+        JsonNode message = mapper.readTree("""
+                {"version":"1.0","createSurface":{"surfaceId":"s1","catalogId":"%s",
+                 "components":[
+                   {"id":"root","component":"Modal","trigger":"openBtn","content":"panel"},
+                   {"id":"openBtn","component":"Button","child":"openLabel",
+                    "action":{"event":{"name":"open_modal","context":{}}}},
+                   {"id":"openLabel","component":"Text","text":"打开"},
+                   {"id":"panel","component":"List","children":{"componentId":"itemTpl","path":"/items"}},
+                   {"id":"itemTpl","component":"Text","text":{"@path":"/label"}}]}}
+                """.formatted(A2uiCatalog.BASIC_CATALOG_ID));
+        assertThat(validator.validate(message)).isEmpty();
     }
 
     /** 组件 id 带 kebab-case（非法 UAX #31 标识符）：schema 查不出、渲染器会拒绝，校验器必须拦下 */

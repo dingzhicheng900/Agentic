@@ -130,7 +130,11 @@ public class A2uiValidator {
                 c != null && c.has("id") && "root".equals(c.get("id").asString()));
     }
 
-    /** 子节点引用存在性：child / content / children 数组 / Tabs 的 tabs[].child */
+    /**
+     * 子节点引用存在性。覆盖 catalog 里全部 Child / ChildList 引用：child（Card/Button）、
+     * content 与 trigger（Modal）、children（Row/Column/List，数组或模板对象两种形式）、
+     * tabs[].child（Tabs）。schema 只查结构不查引用目标，引用不存在的 id 会在前端渲染时才炸。
+     */
     private static List<String> missingChildRefs(List<JsonNode> components) {
         Set<String> ids = new LinkedHashSet<>();
         for (JsonNode c : components) {
@@ -143,18 +147,22 @@ public class A2uiValidator {
         for (int i = 0; i < components.size(); i++) {
             JsonNode c = components.get(i);
             String name = componentName(c);
-            checkRef(errors, i, name, stringField(c, "child"), ids);
-            checkRef(errors, i, name, stringField(c, "content"), ids);
+            checkRef(errors, i, name, "child", stringField(c, "child"), ids);
+            checkRef(errors, i, name, "content", stringField(c, "content"), ids);
+            checkRef(errors, i, name, "trigger", stringField(c, "trigger"), ids);
             JsonNode children = c.get("children");
             if (children != null && children.isArray()) {
                 for (JsonNode child : children) {
-                    checkRef(errors, i, name, child.isString() ? child.asString() : null, ids);
+                    checkRef(errors, i, name, "children", child.isString() ? child.asString() : null, ids);
                 }
+            } else if (children != null && children.isObject()) {
+                // ChildList 模板形式：children 本身是对象，componentId 指向的模板组件同样要存在于本画面
+                checkRef(errors, i, name, "children.componentId", stringField(children, "componentId"), ids);
             }
             JsonNode tabs = c.get("tabs");
             if (tabs != null && tabs.isArray()) {
                 for (JsonNode tab : tabs) {
-                    checkRef(errors, i, name, stringField(tab, "child"), ids);
+                    checkRef(errors, i, name, "tabs[].child", stringField(tab, "child"), ids);
                 }
             }
         }
@@ -196,9 +204,10 @@ public class A2uiValidator {
         return errors;
     }
 
-    private static void checkRef(List<String> errors, int index, String name, String ref, Set<String> ids) {
+    /** 引用不存在：错误里带上字段名（child / content / trigger / children.componentId 等）方便定位 */
+    private static void checkRef(List<String> errors, int index, String name, String field, String ref, Set<String> ids) {
         if (ref != null && !ids.contains(ref)) {
-            errors.add("components[%d]（%s）：child 引用的组件 %s 不存在".formatted(index, name, quote(ref)));
+            errors.add("components[%d]（%s）：%s 引用的组件 %s 不存在".formatted(index, name, field, quote(ref)));
         }
     }
 
