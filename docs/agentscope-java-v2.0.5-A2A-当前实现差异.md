@@ -1,5 +1,29 @@
 # AgentScope Java v2.0.5 A2A 官方接入 vs 当前实现差异报告
 
+> **状态（2026-12-29）：改进清单已逐项决策，结论如下。正文为决策前快照，行号与结论可能已漂移。**
+> 决策前置核实：AgentScope Java v2.0.5 官方 A2A 扩展锚定 A2A 0.3（`agentscope-dependencies-bom` 中 `io.github.a2asdk:*:0.3.3.Final`），
+> 本仓库 a2a-sdk 锁定 A2A 1.0（`org.a2aproject.sdk` 1.5.1.Final）。因此"迁官方 server/client/Nacos 扩展"在 1.0 路线下不可行，
+> S5/N1/C1/C3 的共同前置是官方升级到 1.0 SDK。
+> S1 根路径 well-known：不做——内部消费方（webagent 走 Nacos 端点、mastercontrol 剥 `/a2a` 后缀）都不走标准根路径发现；
+> 外部标准客户端接入时再补（可参考 a2a-agents 1.0 基座）。
+> S2 任务生命周期方法：本期不做，后续安排——单轮执行模型任务不持久化，`GetTask`/`SubscribeToTask` 查无可查；与 S3 同批推进。
+> S3 取消/中断传播：后续安排——与 S2 同批；接长任务或贵模型委派前必须做。
+> S4 鉴权：不做——当前全回环部署无暴露面；红线：非回环部署前必须补（fail-closed + 卡片 `securitySchemes/security` + 调用方凭据）。
+> S5 服务端装配：不做——沿 2026-12-28 最小抽取版决策，且官方扩展仅支持 0.3（见上）。
+> S6/S7/S8/S9：不做——缺失卡片字段无读者；盲加 SSE 事件名有弄坏现有互操作的反向风险；任务存储注入点无需求方；`enabled` 等属性无使用场景。
+> C1/C3 客户端：后续安排——远端 Agent 改以 `A2aAgent` 子 Agent 形态挂载（类推 meetingroom 的 `agent_spawn` 挂法），
+> 受官方扩展仅支持 0.3 制约，待官方升 1.0 后评估；静态卡片/well-known 发现届时一并考虑。
+> C2/C5：不做——与 expressagent 单轮定位自洽（服务端不保留开放任务）；参数收敛/截断/中文文案是有意的安全与体验设计。
+> C4 channel 约定：文档化——已写入 a2a-sdk README"处理器约定"。
+> N1 Nacos 配置语义：不做——同 S5；待官方升 1.0 后再评估"直接切官方 vs 继续自研"。
+> N2/N3：不做——当前 `AgentCard` 与 `A2aAgent` 1:1，孤儿卡风险未兑现；发现白名单/版本筛是有意安全收敛，跨主机 HTTP 过滤待跨主机部署时再放开。
+> N4 降级矩阵：文档化——已写入 a2a-sdk README"Nacos 注册与发现"。
+> X1 mastercontrol 剥 `/a2a` 推导：不做——当前三端点均以 `/a2a` 结尾恰好工作；接第四个形态不同的服务前改为直用 Nacos 接口 URL。
+> X2/X3/X4：不做——三协议对照是 a2a-agents 的存在价值；meetingroom/webagent 暴露 A2A 无调用方，webagent 还需处理鉴权隔离。
+> T1 Nacos 目录单测：待确认（建议维持现状，单测留后续批次）。
+> O1：无动作——调研文档 §6 已记录 5 处漂移。
+> O2 过期链接与注释：待确认（建议本期修正 expressagent README 两处失效链接与 `A2aAgentRegistryTest` 类注释）。
+
 > 对比基线：调研文档 [agentscope-java-v2.0.5-A2A-官方示例.md](./agentscope-java-v2.0.5-A2A-官方示例.md)（AgentScope Java `v2.0.5`，commit `5df96ea`）。
 > 当前实现范围：`backend/agent/a2a-sdk`、`backend/agent/expressagent`、`backend/agent/webagent`、`backend/agent/meetingroom`、`backend/mastercontrol`、`backend/a2a-agents`。
 > 本文只做静态复核，未修改任何业务代码、配置或文档，未执行构建/测试；忽略所有 `target/` 目录。

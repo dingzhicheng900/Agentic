@@ -63,6 +63,8 @@ POST 请求使用 `Content-Type: application/json` 和 `A2A-Version: 1.0`。请�
 - 同一通道复用一个 `artifactId`，首块 `append=false`，后续块 `append=true`。调用方按 `artifact.metadata.channel` 区分通道，按任务终态判断是否成功。
 - 业务失败可抛 `AgentException`，异常消息会传给调用方，只填写可公开的内容。空白输入、空白回答或流式缺少正文也会导致任务失败。
 
+流式与阻塞响应的 artifact 都携带 `metadata.channel`（取值 `reasoning` 或 `answer`）。该字段是本 SDK 的私有约定，不属于 A2A 1.0 标准。仓库内调用方（如 WebAgent）据此拆分思考与正文；对接不写该字段的外部 Agent 时，调用方应把缺失 `channel` 的 artifact 一律按 `answer` 处理。
+
 ### 服务端配置
 
 [A2aServerProperties](a2a-sdk-server/src/main/java/com/dzc/a2a/server/config/A2aServerProperties.java) 绑定以下三个属性。两个超时值以秒为单位，设为零或负数时使用默认值。
@@ -98,6 +100,16 @@ POST 请求使用 `Content-Type: application/json` 和 `A2A-Version: 1.0`。请�
 - 目录只保留协议版本为 `1.0` 或 `1.0.x` 的 JSONRPC 接口。允许 HTTPS，HTTP 仅允许 `127.0.0.1`、`localhost` 和 `[::1]`。地址不能包含用户信息、查询参数或片段。没有合格接口的卡片会被跳过。
 - 启动时预热一次，预热失败会告警。没有成功加载过快照时，读取会重试，若 Nacos 读取仍失败则抛出 `NacosAgentCatalog.A2aCatalogException`。
 - 快照有效期为 5 分钟，过期后由下一次读取触发刷新。此时若 Nacos 读取失败，返回上次成功加载的快照。
+
+仓库内三个应用的启用与失败语义：
+
+| 应用 | 未配置 `server-addr` | 已配置但注册或读取失败 |
+| --- | --- | --- |
+| WebAgent | `a2a_delegate` 工具与名单中间件不注册，委派能力整体禁用 | 目录抛 `A2aCatalogException`，名单渲染占位提示、工具返回不可用文案 |
+| ExpressAgent | 跳过注册，保持本地直连 | 单张注册失败记日志继续启动；客户端创建或卡片校验失败仍可能启动失败 |
+| mastercontrol | 启动失败（`NACOS_SERVER_ADDR` 必填） | 发现为空或不可达即启动失败 |
+
+mastercontrol 是独立工程（`backend/mastercontrol`），自带 Nacos 配置并直接使用官方 A2A Java SDK 客户端，不依赖本 SDK。
 
 ## 常见问题
 
