@@ -1,0 +1,55 @@
+spring:
+  application:
+    name: knowledge
+  config:
+    import: "optional:file:./.env[.properties]"
+  datasource:
+    # 业务库（可选），示例 KNOWLEDGE_DB_URL=jdbc:postgresql://localhost:15432/knowledge
+    url: "${KNOWLEDGE_DB_URL:jdbc:postgresql://localhost:15432/knowledge}"
+    # 业务账号（可选），示例 KNOWLEDGE_DB_USER=postgres
+    username: "${KNOWLEDGE_DB_USER:postgres}"
+    # 业务密码（必填），示例 KNOWLEDGE_DB_PASSWORD=your-password
+    password: "${KNOWLEDGE_DB_PASSWORD}"
+    hikari:
+      connection-timeout: 5000
+  jdbc:
+    template:
+      query-timeout: 5s
+  ai:
+    openai:
+      # 模型密钥（必填），示例 OPENAI_API_KEY=your-key
+      api-key: "${OPENAI_API_KEY}"
+      # 兼容服务地址（可选），示例 OPENAI_BASE_URL=https://api.openai.com/v1
+      base-url: "${OPENAI_BASE_URL:https://api.openai.com/v1}"
+      chat:
+        # 支持工具的模型（可选），示例 OPENAI_MODEL=gpt-4.1-mini
+        model: "${OPENAI_MODEL:gpt-4.1-mini}"
+        timeout: 180s
+        max-retries: 0
+        extra-body:
+          "[enable_thinking]": false
+      embedding:
+        # 独立向量服务地址（可选），示例 EMBEDDING_BASE_URL=http://127.0.0.1:18121/v1
+        base-url: "${EMBEDDING_BASE_URL:${spring.ai.openai.base-url}}"
+        # 独立向量服务密钥（可选，地址单独配置时请同时设置），示例 EMBEDDING_API_KEY=your-key
+        api-key: "${EMBEDDING_API_KEY:${spring.ai.openai.api-key}}"
+        # 向量模型（可选），示例 EMBEDDING_MODEL=text-embedding-3-small
+        model: "${EMBEDDING_MODEL:text-embedding-3-small}"
+        # 向量长度（可选），示例 EMBEDDING_DIMENSIONS=1536
+        dimensions: ${EMBEDDING_DIMENSIONS:1536}
+        timeout: 30s
+        max-retries: 0
+app:
+  datasource:
+    vector:
+      # 向量库（可选），示例 VECTOR_DB_URL=jdbc:postgresql://localhost:15433/vectors
+      url: "${VECTOR_DB_URL:jdbc:postgresql://localhost:15433/vectors}"
+      # 向量账号（可选），示例 VECTOR_DB_USER=postgres
+      username: "${VECTOR_DB_USER:postgres}"
+      # 向量密码（必填），示例 VECTOR_DB_PASSWORD=your-password
+      password: "${VECTOR_DB_PASSWORD}"
+      hikari:
+        connection-timeout: 5000
+server:
+  address: 127.0.0.1
+  port: 18120

@@ -1,0 +1,8 @@
+FROM alpine:3.24
+RUN apk add --no-cache postgresql18 postgis postgresql-pgvector
+RUN apk add --no-cache postgresql18-contrib
+RUN mkdir -p /run/postgresql && chown postgres /run/postgresql
+COPY db-entrypoint.sh /usr/local/bin/knowledge-db
+RUN sed -i 's/\r$//' /usr/local/bin/knowledge-db
+USER postgres
+ENTRYPOINT ["sh","/usr/local/bin/knowledge-db"]

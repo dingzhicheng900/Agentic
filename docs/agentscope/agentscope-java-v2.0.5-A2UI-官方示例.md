@@ -1,9 +1,9 @@
 # AgentScope Java v2.0.5 — A2UI 官方示例与接入说明
 
 > **状态（2026-12-28）：已作为架构参考完成对照实施。** 本项目线协议锁定 **A2UI 1.0**，
-> 与本文描述的 v0.9 示例形态（三消息分立、`agentscope.io:workbench` 目录）**不互通**；
+> 与本文描述的 v0.9 示例形态（三消息分立、`agentscope.io:workbench` 目录） **不互通**；
 > 示例的 composer / 确定性兜底 / 能力握手只作模式参考，代码不作兼容目标。
-> 契约边界见 `backend/agent/webagent/src/main/resources/a2ui/_来源与说明.md`。
+> 契约边界见 `../../backend/agent/webagent/src/main/resources/a2ui/_来源与说明.md`。
 
 > 调研对象：<https://github.com/agentscope-ai/agentscope-java/tree/v2.0.5>（tag `v2.0.5`，commit `5df96ea7262e9d2e50953cdb1ac01061ff6e6002`）
 > 本文只描述该 tag 中实际存在的官方文档、示例与代码。

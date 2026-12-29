@@ -4,14 +4,14 @@
 > 锁定 A2UI 1.0 并以契约测试钉死（决策 1）、只发 `createSurface` 画面不可变按轮次留痕（决策 2）、
 > 服务端失败提示卡（决策 3）、校验器补齐 `Modal.trigger` 与 `children.componentId`（决策 4）、
 > 快照 content 补 `surfaceId`/`catalogId`（P2-8）、action 回传协议化（P2-10，见
-> `backend/agent/webagent/A2UI_ACTION_PROTOCOL.md`）；能力握手、自定义组件、composer、
+> `../../backend/agent/webagent/A2UI_ACTION_PROTOCOL.md`）；能力握手、自定义组件、composer、
 > 配置节、安全审计经确认维持现状不做。实施边界见
 > `backend/agent/webagent/src/main/resources/a2ui/_来源与说明.md` 的「契约边界」。
 > 以下正文为实施前快照，行号与结论可能已漂移。
 
 > 核查对象：
-> - 官方调研文档：`docs/agentscope-java-v2.0.5-A2UI-官方示例.md`（以下简称“调研文档”，官方侧以该文档及其引用的 GitHub 链接为准，未另行拉取 GitHub 源码）
-> - 当前实现：`backend/agent/webagent` 的 A2UI 相关代码与资源、`frontend/agent` 的 A2UI 适配与挂载代码
+> - 官方调研文档：`agentscope-java-v2.0.5-A2UI-官方示例.md`（以下简称“调研文档”，官方侧以该文档及其引用的 GitHub 链接为准，未另行拉取 GitHub 源码）
+> - 当前实现：`../../backend/agent/webagent` 的 A2UI 相关代码与资源、`frontend/agent` 的 A2UI 适配与挂载代码
 >
 > 核查日期：2026-12-28
 > 说明：本报告只记录差异与改进方案，不修改任何业务代码、配置或其他文档。行号为当前工作区快照，后续可能漂移。
@@ -85,14 +85,14 @@
 
 #### B2. 缺少独立 A2UI 生成器抽象与多模型回退
 - **结论与影响**：当前没有 `A2uiModelClient` / `A2uiComposer` 对应结构；A2UI 画面由主对话模型在工具调用参数中直接生成，模型不可用、输出非法或组件不合法时只能依赖主 Agent 的工具重试，无法切换到备选模型，也没有“每次请求新建独立模型客户端、不继承上一轮记忆”的隔离策略。官方示例把生成放到独立 composer/model client 链路中，按序尝试多个客户端后兜底。  
-- **当前实现位置**：`backend/agent/webagent/src/main/java/com/dzc/webagent/config/AgentConfig.java:121-153`（只注册 `AskUserTool`/`RenderA2uiTool` 到主 Agent）；`RenderA2uiTool.java:25-43,52-77`；未发现 `A2uiModelClient`/`A2uiComposer` 类（检索范围：`backend/agent/webagent/src/main`、`frontend/agent/src`，关键词 `A2uiComposer`、`A2uiModelClient`、`A2uiFallback`、`DashScope`）。
+- **当前实现位置**：`backend/agent/webagent/src/main/java/com/dzc/webagent/config/AgentConfig.java:121-153`（只注册 `AskUserTool`/`RenderA2uiTool` 到主 Agent）；`RenderA2uiTool.java:25-43,52-77`；未发现 `A2uiModelClient`/`A2uiComposer` 类（检索范围：`../../backend/agent/webagent/src/main`、`frontend/agent/src`，关键词 `A2uiComposer`、`A2uiModelClient`、`A2uiFallback`、`DashScope`）。
 - **官方文档/示例位置**：调研文档 §2（L33-L42）、§3.2（L68-L76）、§3.3（L78-L84）、§7.4（L208）。
 - **差距等级**：P1。
 - **可选改进方向**：若继续“主 Agent 直接生成”，应明确这是有意取舍并在工具层补足重试/兜底与超时；若需要高可靠生成，可引入 `A2uiComposer` 抽象、独立 A2UI 模型客户端（可配置模型、单轮隔离）与 composer 级 fallback，且仍把最终消息交给同一 `A2uiValidator`。
 
 #### B3. 缺少 `a2ui-inline-catalog` 能力握手
 - **结论与影响**：当前前端没有向 AG-UI 请求上报可渲染组件清单的代码，后端也没有读取 AG-UI `RunAgentInput.context` 来裁剪组件目录的代码；`RenderA2uiTool` 的描述固定宣传后端 `catalog.json` 的全部 18 个基础组件。由于当前前后端静态使用同一套官方基础目录，短期不会产生“后端生成前端画不出”的错配；但一旦前端裁剪组件、引入自定义目录或版本不同步，缺少运行时握手会导致生成不受支持的组件。  
-- **当前实现位置**：`backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui/A2uiCatalog.java:111-138`（工具描述遍历全部 `components`）；`RenderA2uiTool.java:25-43`；`ChatService.java:95-100`（只从 `forwardedProps` 取动作，未读取 `input.getContext()`）；`A2uiActionInput.java:45-72`。前端检索 `inline-catalog`、`clientComponents`、`useAgentContext` 未发现对应实现（检索范围：`frontend/agent/src`、`backend/agent/webagent/src/main`）。
+- **当前实现位置**：`backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui/A2uiCatalog.java:111-138`（工具描述遍历全部 `components`）；`RenderA2uiTool.java:25-43`；`ChatService.java:95-100`（只从 `forwardedProps` 取动作，未读取 `input.getContext()`）；`A2uiActionInput.java:45-72`。前端检索 `inline-catalog`、`clientComponents`、`useAgentContext` 未发现对应实现（检索范围：`../../frontend/agent/src`、`backend/agent/webagent/src/main`）。
 - **官方文档/示例位置**：调研文档 §3.9（L134-L138）、§4.3（L159-L163）、§7.3（L207）；`WorkbenchEventMiddleware.java#L70-L80,L150-L165`、`useDemoState.ts#L58-L66`。
 - **差距等级**：P1。
 - **可选改进方向**：前端通过 AG-UI `context` 上报 `{ description: "a2ui-inline-catalog", value: { catalogId, components } }`；后端在 run 级读取该 context，写入运行上下文，并让 `A2uiCatalog` 的提示词生成与 `A2uiValidator` 的允许组件集合都按该清单裁剪；未上报时保持当前“默认全部基础目录组件”的兼容行为。
@@ -185,7 +185,7 @@
 
 #### C10. 前端兼容非标准平铺 `action` 形状，与后端 schema 接受范围不一致
 - **结论与影响**：前端 `actionBindingsOf` 同时识别 `action: { event: { name, context } }`（A2UI 1.0 schema 标准形状）和 `action: { name, context }`（平铺形状）；后端 `A2uiValidator` 使用 1.0 `common_types.json#/$defs/Action`，只允许 `event` 或 `functionCall`，平铺形状会被 schema 拒绝。因此当前仅前端对历史数据/非标准输出宽容，模型新输出的平铺 action 无法通过后端校验；两者容错策略不完全一致。  
-- **当前实现位置**：`frontend/agent/src/adapters/a2ui/a2ui-mapping.ts:172-201`（双形状兼容）；`backend/agent/webagent/src/main/resources/a2ui/common_types.json`（Action 定义，`oneOf: event | functionCall`）；`backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui/A2uiValidator.java:52-76`。
+- **当前实现位置**：`frontend/agent/src/adapters/a2ui/a2ui-mapping.ts:172-201`（双形状兼容）；`../../backend/agent/webagent/src/main/resources/a2ui/common_types.json`（Action 定义，`oneOf: event | functionCall`）；`backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui/A2uiValidator.java:52-76`。
 - **官方文档/示例位置**：调研文档 §3.5（L96-L107，官方构造 `action` 的示例形态见 `A2uiOperations.java#L58-L68`）；current 官方 schema `common_types.json`。
 - **差距等级**：P2。
 - **可选改进方向**：明确标准形状只使用 `action.event`/`action.functionCall`，前端兼容仅用于历史回放并在注释中标注；如果确实需要兼容旧模型输出，可在后端归一化而不是放宽 schema，避免校验器与渲染器接受范围分叉。
@@ -252,7 +252,7 @@
 
 #### E1. 官方示例是示例级实现，不是框架级 A2UI 协议扩展
 - **结论与影响**：调研文档明确 v2.0.5 没有独立 `agentscope-extensions-a2ui` 模块，也没有 A2UI 协议文档；A2UI 仅存在于 `agentscope-copilotkit` 示例及架构博客概念讨论中。因此“官方示例”不是稳定框架契约，参考其代码或复制其包属于应用层实现。当前实现自行建立 A2UI 1.0 模块，无法依赖官方 starter/协议兼容层。  
-- **当前实现位置**：`backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui/`（自建包）；`backend/agent/webagent/src/main/resources/a2ui/_来源与说明.md:1-15`。
+- **当前实现位置**：`../../backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui`（自建包）；`backend/agent/webagent/src/main/resources/a2ui/_来源与说明.md:1-15`。
 - **官方文档/示例位置**：调研文档 §0（L10-L15）、§7.1（L205）。
 - **差距等级**：P2（信息性/架构背景）。
 - **可选改进方向**：把当前 A2UI 包视为本项目自有模块，明确版本演进负责人和兼容性策略；若上游未来提供标准 A2UI 扩展，再评估迁移。
@@ -266,7 +266,7 @@
 
 #### E3. `a2ui-inline-catalog` 能力握手是示例自定义约定
 - **结论与影响**：官方示例用 AG-UI `context` 的 `description: "a2ui-inline-catalog"` 传递 `{ catalogId, components }`，后端 `WorkbenchEventMiddleware` 读取并写入 `WorkbenchState.clientComponents`。该 description/value 形状并非 A2UI 规范本身，也不是所有 AG-UI 客户端都会实现；官方文档同时说明“如果前端不上报，后端默认宣传全部服务端 catalog 组件”。当前未实现握手，不能直接假设第三方客户端具备该约定。  
-- **当前实现位置**：检索范围 `frontend/agent/src`、`backend/agent/webagent/src/main`，未发现 `a2ui-inline-catalog`/`clientComponents`/`useAgentContext` 相关实现。
+- **当前实现位置**：检索范围 `../../frontend/agent/src`、`backend/agent/webagent/src/main`，未发现 `a2ui-inline-catalog`/`clientComponents`/`useAgentContext` 相关实现。
 - **官方文档/示例位置**：调研文档 §3.9（L134-L138）、§4.3（L159-L163）、§7.3（L207）。
 - **差距等级**：P2（官方示例自身约定）。
 - **可选改进方向**：若采用该握手，需把它作为本项目 AG-UI 传输约定明确文档化，并保留“缺省宣传全部组件”的向后兼容分支；同时为 context 字段做大小/结构校验。
@@ -354,24 +354,24 @@
 
 ### 5.1 已核查范围
 
-- 调研文档：`docs/agentscope-java-v2.0.5-A2UI-官方示例.md`（全文 209 行）。
+- 调研文档：`agentscope-java-v2.0.5-A2UI-官方示例.md`（全文 209 行）。
 - 后端：
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui/` 全部文件：`A2uiCatalog.java`、`A2uiValidator.java`、`A2uiSurfaces.java`、`A2uiRunEvents.java`、`RenderA2uiTool.java`、`AskUserTool.java`、`A2uiActionInput.java`。
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/chat/ChatService.java`、`ChatController.java`、`SessionService.java`。
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/config/AgentConfig.java`。
-  - `backend/agent/webagent/src/main/resources/application.yml`、`prompts/AGENTS.md`、`schema.sql`。
-  - `backend/agent/webagent/src/main/resources/a2ui/` 下 `agent_to_renderer.json`、`catalog.json`、`common_types.json`、`_来源与说明.md`。
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui` 全部文件：`A2uiCatalog.java`、`A2uiValidator.java`、`A2uiSurfaces.java`、`A2uiRunEvents.java`、`RenderA2uiTool.java`、`AskUserTool.java`、`A2uiActionInput.java`。
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/chat/ChatService.java`、`ChatController.java`、`SessionService.java`。
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/config/AgentConfig.java`。
+  - `../../backend/agent/webagent/src/main/resources/application.yml`、`prompts/AGENTS.md`、`schema.sql`。
+  - `../../backend/agent/webagent/src/main/resources/a2ui` 下 `agent_to_renderer.json`、`catalog.json`、`common_types.json`、`_来源与说明.md`。
   - 相关测试：`A2uiCatalogTest.java`、`A2uiValidatorTest.java`、`A2uiRunEventsTest.java`、`ChatServiceA2uiTest.java`。
 - 前端：
-  - `frontend/agent/package.json`。
-  - `frontend/agent/src/adapters/a2ui/` 全部文件：`a2ui-mapping.ts`、`session-a2ui.ts`、`session-a2ui-context.ts`、`action-send.ts`、`index.ts`、相关测试与 `schema-parity.test.ts`。
-  - `frontend/agent/src/features/thread/parts/A2uiSurfacePart.tsx`、`frontend/agent/src/features/thread/SessionThread.tsx`、`frontend/agent/src/shared/constants/a2ui.ts`。
-  - `frontend/agent/src/adapters/runtime/use-session-runtime.ts`、`frontend/agent/src/adapters/agui/history-to-agui.ts`、`tool-catalog.ts`、`turn-only-agent.ts`、`frontend/agent/src/app/theme/a2ui.css`、`frontend/agent/src/components/assistant-ui/LOCAL_CHANGES.md`。
+  - `../../frontend/agent/package.json`。
+  - `../../frontend/agent/src/adapters/a2ui` 全部文件：`a2ui-mapping.ts`、`session-a2ui.ts`、`session-a2ui-context.ts`、`action-send.ts`、`index.ts`、相关测试与 `schema-parity.test.ts`。
+  - `../../frontend/agent/src/features/thread/parts/A2uiSurfacePart.tsx`、`frontend/agent/src/features/thread/SessionThread.tsx`、`frontend/agent/src/shared/constants/a2ui.ts`。
+  - `../../frontend/agent/src/adapters/runtime/use-session-runtime.ts`、`frontend/agent/src/adapters/agui/history-to-agui.ts`、`tool-catalog.ts`、`turn-only-agent.ts`、`frontend/agent/src/app/theme/a2ui.css`、`frontend/agent/src/components/assistant-ui/LOCAL_CHANGES.md`。
 
 ### 5.2 未覆盖 / 需人工确认
 
-- 未读取 `backend/agent/**/target/` 与 `frontend/agent/node_modules/`、`dist/` 内部实现；未运行 Maven/Vitest 测试，未进行浏览器实机渲染或模型真实调用。
+- 未读取 `backend/agent/**/target/` 与 `../../frontend/agent/node_modules`、`dist/` 内部实现；未运行 Maven/Vitest 测试，未进行浏览器实机渲染或模型真实调用。
 - 官方侧完全依据调研文档及其引用的 GitHub 链接章节，未另行拉取 `agentscope-java` v2.0.5 源码；因此官方示例中 `A2uiOperations` 各消息的精确字段名、action 回传细节、`WorkbenchState` 是否支持同轮多 surface 等，文档未展开处均标注为“未发现/需人工确认”。
 - 未核查 A2A、MeetRoom、其他前端模块与 A2UI 的交互；未核查部署环境是否有外部代理/网关对 `ACTIVITY_SNAPSHOT` 的额外处理。
 - 安全边界仅做代码级静态核查：未发现执行模型生成任意代码的路径；但模型可控 URL、Markdown、`functionCall`/`openUrl`、`@a2ui/react` 与 `@a2ui/web_core` 内部渲染细节未做完整安全审计，建议人工确认。
-- 未核查 `frontend/agent` 锁文件与 `@a2ui/web_core` 内部 `MessageProcessor`/basicCatalog 的具体实现行为（仅确认版本与 schema 文件逐字节一致）。
+- 未核查 `../../frontend/agent` 锁文件与 `@a2ui/web_core` 内部 `MessageProcessor`/basicCatalog 的具体实现行为（仅确认版本与 schema 文件逐字节一致）。

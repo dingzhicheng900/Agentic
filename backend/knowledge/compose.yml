@@ -1,0 +1,34 @@
+services:
+  business:
+    build:
+      context: .
+      dockerfile: Dockerfile.db
+    environment:
+      POSTGRES_DB: knowledge
+      POSTGRES_PASSWORD: ${KNOWLEDGE_DB_PASSWORD:?set KNOWLEDGE_DB_PASSWORD}
+    ports: ["127.0.0.1:15432:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "knowledge"]
+      interval: 2s
+      retries: 30
+    volumes:
+      - business-data:/var/lib/postgresql
+      - ./src/main/resources/sql:/sql:ro
+  vector:
+    build:
+      context: .
+      dockerfile: Dockerfile.db
+    environment:
+      POSTGRES_DB: vectors
+      POSTGRES_PASSWORD: ${VECTOR_DB_PASSWORD:?set VECTOR_DB_PASSWORD}
+    volumes:
+      - vector-data:/var/lib/postgresql
+    ports: ["127.0.0.1:15433:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "vectors"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  business-data:
+  vector-data:

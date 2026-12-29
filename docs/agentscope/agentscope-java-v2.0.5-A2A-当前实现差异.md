@@ -24,8 +24,8 @@
 > O1：无动作——调研文档 §6 已记录 5 处漂移。
 > O2 过期链接与注释：待确认（建议本期修正 expressagent README 两处失效链接与 `A2aAgentRegistryTest` 类注释）。
 
-> 对比基线：调研文档 [agentscope-java-v2.0.5-A2A-官方示例.md](./agentscope-java-v2.0.5-A2A-官方示例.md)（AgentScope Java `v2.0.5`，commit `5df96ea`）。
-> 当前实现范围：`backend/agent/a2a-sdk`、`backend/agent/expressagent`、`backend/agent/webagent`、`backend/agent/meetingroom`、`backend/mastercontrol`、`backend/a2a-agents`。
+> 对比基线：调研文档 [agentscope-java-v2.0.5-A2A-官方示例.md](agentscope-java-v2.0.5-A2A-官方示例.md)（AgentScope Java `v2.0.5`，commit `5df96ea`）。
+> 当前实现范围：`../../backend/agent/a2a-sdk`、`backend/agent/expressagent`、`backend/agent/webagent`、`backend/agent/meetingroom`、`backend/mastercontrol`、`backend/a2a-agents`。
 > 本文只做静态复核，未修改任何业务代码、配置或文档，未执行构建/测试；忽略所有 `target/` 目录。
 
 ## 0. 等级定义
@@ -58,7 +58,7 @@
 | N3 | 额外能力/主动收敛 | Nacos 发现目录 | 自研 TTL 5 分钟懒刷新、分页、1.0.x + JSONRPC 过筛、出站 URL 白名单、旧快照降级；映射时丢弃 `provider`/`security` 等字段 | P2 |
 | X1 | 行为差异/额外能力 | mastercontrol | 直接使用官方 A2A Java SDK 并支持 0.2.5/0.3/1.0 三版本；要求 Nacos 启动可用；通过去掉 `/a2a` 后缀推导 well-known base URL | P2 |
 | X2 | 额外能力 | a2a-agents 参考工程 | 内置 0.2.5/0.3/1.0 三协议基座，1.0 基座使用根路径 `/.well-known/agent-card.json` 与 `/a2a`，与 `a2a-sdk-server` 的 `/agents/{id}` 路由不同 | P2 |
-| X3 | 缺失/范围确认 | meetingroom 暴露 A2A | `backend/agent/meetingroom` 未暴露任何 A2A；其 A2A 服务端形态只存在于独立的 `backend/a2a-agents/meeting-room-agent` | P2 |
+| X3 | 缺失/范围确认 | meetingroom 暴露 A2A | `../../backend/agent/meetingroom` 未暴露任何 A2A；其 A2A 服务端形态只存在于独立的 `backend/a2a-agents/meeting-room-agent` | P2 |
 | T1 | 测试覆盖 | 测试 | 协议主路径与错误码覆盖较好；缺少服务端取消/鉴权/断连传播、Nacos 目录单测、AgentScope 客户端互操作与真实 Nacos CI | P2 |
 | O1 | 文档自身不一致 | 官方调研文档 §6 | 官方 v2 文档代码片段与 v2.0.5 源码存在 5 处 API 漂移 | P2 |
 | O2 | 文档自身不一致 | 当前仓库文档 | 存在过期链接与与实现不符的注释/说明（如 expressagent README 链接的 `webagent/docs/specs` 不存在） | P2 |
@@ -69,7 +69,7 @@
 | --- | --- | --- | --- |
 | A1 | A2A 1.0 + JSON-RPC 2.0：`jsonrpc=2.0`、`id` 回显、`A2A-Version: 1.0` 校验、标准错误码 `-32700/-32600/-32601/-32602`；阻塞/流式均通过官方 A2A Java SDK 1.5.1.Final 客户端回环验证 | `backend/agent/a2a-sdk/a2a-sdk-server/src/main/java/com/dzc/a2a/server/a2a/A2aJsonRpcSupport.java:37-114`；`backend/agent/a2a-sdk/a2a-sdk-server/src/main/java/com/dzc/a2a/server/a2a/A2aController.java:67-107`；`backend/agent/expressagent/src/test/java/com/dzc/expressagent/A2aEndpointTest.java:132-213,309-417` | 调研文档 §4.2 L125-159、§3.5 L109-117；`docs/v2/zh/integration/protocol/a2a.md` |
 | A2 | AgentCard 1.0 核心字段（`name/description/version/capabilities/defaultInputModes/defaultOutputModes/skills/supportedInterfaces/preferredTransport`）通过官方 SDK `AgentCardValidator`、golden 快照，并与 Nacos 模型核心字段语义一致 | `backend/agent/expressagent/src/main/java/com/dzc/expressagent/config/ExpressAgentConfig.java:51-73`；`backend/agent/expressagent/src/test/java/com/dzc/expressagent/AgentCardContractTest.java:36-75`；`backend/agent/expressagent/src/test/resources/contracts/express-agent-card.json:1-40` | 调研文档 §3.2 L51-70、§4.4 L178-179 |
-| A3 | JSONRPC 传输通过 `META-INF/services/org.a2aproject.sdk.server.TransportMetadata` 声明，满足官方 SDK `AgentCardValidator` 的 ServiceLoader 发现要求 | `backend/agent/a2a-sdk/a2a-sdk-server/src/main/java/com/dzc/a2a/server/a2a/JsonRpcTransportMetadata.java:7-17`；`backend/agent/a2a-sdk/a2a-sdk-server/src/main/resources/META-INF/services/org.a2aproject.sdk.server.TransportMetadata` | 当前仓库已记录的官方 SDK 接入坑：`backend/agent/expressagent/README.md:80-82` |
+| A3 | JSONRPC 传输通过 `META-INF/services/org.a2aproject.sdk.server.TransportMetadata` 声明，满足官方 SDK `AgentCardValidator` 的 ServiceLoader 发现要求 | `backend/agent/a2a-sdk/a2a-sdk-server/src/main/java/com/dzc/a2a/server/a2a/JsonRpcTransportMetadata.java:7-17`；`../../backend/agent/a2a-sdk/a2a-sdk-server/src/main/resources/META-INF/services/org.a2aproject.sdk.server.TransportMetadata` | 当前仓库已记录的官方 SDK 接入坑：`backend/agent/expressagent/README.md:80-82` |
 | A4 | 流式使用 `Flow.Publisher` + `ResponseBodyEmitter` + 官方 `SseFormatter`，artifact 首块 `append=false`、后续 `append=true`、`lastChunk` 透传；客户端按 `artifactId` 聚合 | `backend/agent/a2a-sdk/a2a-sdk-server/src/main/java/com/dzc/a2a/server/a2a/A2aController.java:117-186`；`backend/agent/a2a-sdk/a2a-sdk-server/src/main/java/com/dzc/a2a/server/a2a/A2aExecutor.java:83-115`；`backend/agent/expressagent/src/test/java/com/dzc/expressagent/A2aEndpointTest.java:215-275` | 调研文档 §3.5 L113；官方 A2A SDK `SseFormatter`（本地 `a2a-java-sdk-server-common` 1.5.1.Final 源码核实） |
 | A5 | Nacos 3 AI Registry 注册 `SERVICE` 卡片与端点、停机注销、发现端按 Nacos 3 `AiService.agent()` 读取卡片 | `backend/agent/a2a-sdk/a2a-sdk-nacos/src/main/java/com/dzc/a2a/nacos/registry/NacosAgentRegistrar.java:51-92`；`backend/agent/a2a-sdk/a2a-sdk-nacos/src/main/java/com/dzc/a2a/nacos/discovery/NacosAgentCatalog.java:101-150` | 调研文档 §5.1 L201-206、§5.2 L207-230 |
 | A6 | 超时配置项语义（Agent 完成等待、流式消费等待）与官方属性名一致，只是前缀为 `a2a` 而非 `agentscope.a2a.server` | `backend/agent/a2a-sdk/a2a-sdk-server/src/main/java/com/dzc/a2a/server/config/A2aServerProperties.java:9-27` | 调研文档 §4.4 L178 |
@@ -109,7 +109,7 @@
 #### S5 [P1] 服务端未使用 AgentScope `AgentScopeA2aServer` / Spring Boot Starter
 
 - **结论与影响**：当前服务端是自研 `com.dzc.a2a.server`，依赖官方 A2A Java SDK（`org.a2aproject.sdk:a2a-java-sdk-server-common`、`a2a-java-sdk-transport-jsonrpc`），不是 AgentScope 的 `agentscope-extensions-a2a-server` 与 `agentscope-a2a-spring-boot-starter`。差异包括：通过 `@EnableA2aServer` 显式导入配置（无自动配置、无 `META-INF/spring/...AutoConfiguration.imports`）；启动要求至少一个 `A2aAgent` Bean，否则抛 `IllegalStateException`；没有 `agentscope.a2a.server.enabled` 开关、`ReActAgent`/`ReActAgent.Builder` 来源自动选择、`AgentCardController`/`A2aJsonRpcController` 自动注册、`ServerReadyListener.postEndpointReady()`；配置前缀为 `a2a` 而非 `agentscope.a2a.server`。对现有 Spring AI/Spring MVC 业务可用，但无法按官方 Starter 方式零配置接入 AgentScope 生态。
-- **当前实现**：`backend/agent/a2a-sdk/a2a-sdk-server/src/main/java/com/dzc/a2a/server/EnableA2aServer.java:16-20`；`backend/agent/a2a-sdk/a2a-sdk-server/src/main/java/com/dzc/a2a/server/config/A2aServerConfiguration.java:17-48`；`backend/agent/a2a-sdk/a2a-sdk-server/src/main/java/com/dzc/a2a/server/config/A2aServerProperties.java:9-16`；`backend/agent/a2a-sdk/a2a-sdk-server/pom.xml:34-43`；`backend/agent/expressagent/src/main/java/com/dzc/expressagent/config/ExpressAgentConfig.java:21-24,39-48`；仓库内检索不到任何 `AutoConfiguration`/`AutoConfiguration.imports`/`ConditionalOn` 装配（检索范围 `backend/agent/a2a-sdk` 全部非 `target` 文件）。
+- **当前实现**：`backend/agent/a2a-sdk/a2a-sdk-server/src/main/java/com/dzc/a2a/server/EnableA2aServer.java:16-20`；`backend/agent/a2a-sdk/a2a-sdk-server/src/main/java/com/dzc/a2a/server/config/A2aServerConfiguration.java:17-48`；`backend/agent/a2a-sdk/a2a-sdk-server/src/main/java/com/dzc/a2a/server/config/A2aServerProperties.java:9-16`；`backend/agent/a2a-sdk/a2a-sdk-server/pom.xml:34-43`；`backend/agent/expressagent/src/main/java/com/dzc/expressagent/config/ExpressAgentConfig.java:21-24,39-48`；仓库内检索不到任何 `AutoConfiguration`/`AutoConfiguration.imports`/`ConditionalOn` 装配（检索范围 `../../backend/agent/a2a-sdk` 全部非 `target` 文件）。
 - **官方文档/代码**：调研文档 §2 L34-35；§4.1 L120-123（Starter artifactId 为 `agentscope-a2a-spring-boot-starter`）；§4.2 L125-159；§4.3 L160-173（自动配置条件、Runner 来源、Controller、ServerReadyListener）；§4.4 L174-197；§7 L243-244。
 - **可选改进方向**：若目标是 AgentScope 官方接入体验，提供 `a2a-sdk` 的 Spring Boot 自动配置模块（`AutoConfiguration.imports`、`@ConditionalOnWebApplication`、`enabled` 开关、`postEndpointReady` 生命周期事件），或提供到 `AgentScopeA2aServer` 的适配器；若坚持独立实现，则在迁移文档中明确属性/端点/启动语义差异并规划兼容层。
 
@@ -218,21 +218,21 @@
 
 #### X1 [P2] mastercontrol：直接官方 SDK + 多协议支持 + 强制 Nacos + well-known base URL 推导
 
-- **结论与影响**：`backend/mastercontrol` 使用 Spring AI Agent，不是 AgentScope；A2A 客户端直接依赖官方 A2A Java SDK：`0.2.5`（`io.github.a2asdk:a2a-java-sdk-client`）、`0.3`（`a2a-java-sdk-compat-0.3-client`）、`1.0`（`a2a-java-sdk-client` + `a2a-java-sdk-client-transport-jsonrpc`）。它要求 `NACOS_SERVER_ADDR` 必填且启动发现为空即启动失败；`NacosCardMapper` 把接口 URL 末尾的 `/a2a` 去掉得到 base URL，再由 `A2A.getAgentCard(baseUrl)` 走 well-known 读取卡片。对当前 `expressagent` 的 `/agents/express-agent/a2a`，去掉 `/a2a` 后得到 `/agents/express-agent`，恰好能命中嵌套 well-known；但若端点路径不是以 `/a2a` 结尾，`baseUrl` 会被剥离整个 path 变成根路径，可能找不到卡片。该实现与调研文档官方客户端方式（AgentScope `A2aAgent` + resolver）不同，但属于另一套演示/参考工程。
+- **结论与影响**：`../../backend/mastercontrol` 使用 Spring AI Agent，不是 AgentScope；A2A 客户端直接依赖官方 A2A Java SDK：`0.2.5`（`io.github.a2asdk:a2a-java-sdk-client`）、`0.3`（`a2a-java-sdk-compat-0.3-client`）、`1.0`（`a2a-java-sdk-client` + `a2a-java-sdk-client-transport-jsonrpc`）。它要求 `NACOS_SERVER_ADDR` 必填且启动发现为空即启动失败；`NacosCardMapper` 把接口 URL 末尾的 `/a2a` 去掉得到 base URL，再由 `A2A.getAgentCard(baseUrl)` 走 well-known 读取卡片。对当前 `expressagent` 的 `/agents/express-agent/a2a`，去掉 `/a2a` 后得到 `/agents/express-agent`，恰好能命中嵌套 well-known；但若端点路径不是以 `/a2a` 结尾，`baseUrl` 会被剥离整个 path 变成根路径，可能找不到卡片。该实现与调研文档官方客户端方式（AgentScope `A2aAgent` + resolver）不同，但属于另一套演示/参考工程。
 - **当前实现**：`backend/mastercontrol/README.md:9-17,44-53,104-127`；`backend/mastercontrol/pom.xml:22-24,54-76`；`backend/mastercontrol/src/main/java/com/dzc/mastercontrol/a2a/RemoteAgentRegistry.java:25-39`；`backend/mastercontrol/src/main/java/com/dzc/mastercontrol/a2a/RemoteAgentClient100.java:41-42,50-106`；`backend/mastercontrol/src/main/java/com/dzc/mastercontrol/a2a/NacosAgentCatalog.java:40-59,90-111`；`backend/mastercontrol/src/main/java/com/dzc/mastercontrol/a2a/NacosCardMapper.java:87-128`。
 - **官方文档/代码**：调研文档 §3.2-3.4 L51-107（官方客户端三种发现方式）；§1 L24（v1 文档完整示例）。mastercontrol 自身无 AgentScope 依赖，属于仓库内独立实现，**不在 AgentScope 实现对齐的直接范围内**。
 - **可选改进方向**：若保留 mastercontrol，建议直接使用 Nacos 卡片中的接口 URL 构造客户端（或像 WebAgent 一样不依赖 well-known 二次发现），避免端点路径不是 `/a2a` 时推导失败；同时明确其 0.2.5/0.3/1.0 支持是当前仓库额外能力，与 AgentScope 2.0.5 仅关注 1.0 的路径不同。
 
 #### X2 [P2] a2a-agents：三协议基座与根路径 1.0 端点
 
-- **结论与影响**：`backend/a2a-agents` 是另一组参考实现：三个独立 Agent（`order-agent`/`express-agent`/`meeting-room-agent`）支持 `a2a.protocol` 切换 `0.2.5`/`0.3`/`1.0`；1.0 基座提供根路径 `GET /.well-known/agent-card.json` 和 `POST /a2a`，与 `a2a-sdk-server` 的 `/agents/{agentId}/...` 路由不同，也佐证了 S1 中根路径发现的差异。其 1.0 控制器同样只放行 `SendMessage`/`SendStreamingMessage`（方法白名单模式与 `a2a-sdk-server` 相同）。
+- **结论与影响**：`../../backend/a2a-agents` 是另一组参考实现：三个独立 Agent（`order-agent`/`express-agent`/`meeting-room-agent`）支持 `a2a.protocol` 切换 `0.2.5`/`0.3`/`1.0`；1.0 基座提供根路径 `GET /.well-known/agent-card.json` 和 `POST /a2a`，与 `a2a-sdk-server` 的 `/agents/{agentId}/...` 路由不同，也佐证了 S1 中根路径发现的差异。其 1.0 控制器同样只放行 `SendMessage`/`SendStreamingMessage`（方法白名单模式与 `a2a-sdk-server` 相同）。
 - **当前实现**：`backend/a2a-agents/README.md:3,18-20,47,104-110`；`backend/a2a-agents/a2a-protocol-100/src/main/java/com/dzc/a2aagents/protocol100/A2a100Controller.java:55-60`；协议基座注册 `backend/a2a-agents/a2a-agent-registry/src/main/java/com/dzc/a2aagents/registry/NacosAgentRegistrar.java:64-65,83`。
 - **官方文档/代码**：调研文档 §2 L34-35（服务端由 Web 框架暴露 endpoint，`AgentScopeA2aServer` 自身不监听端口）；§4.3 L170-171（官方 Starter 根路径端点）。
 - **可选改进方向**：与 `a2a-sdk-server` 统一端点和能力矩阵，或在 README 中明确两套实现各自的定位/差异；若后续统一，可把 `a2a-agents` 的根路径 1.0 控制器作为 S1 修复参考。
 
 #### X3 [P2] meetingroom 未暴露 A2A，仅作为 WebAgent 进程内子 Agent
 
-- **结论与影响**：`backend/agent/meetingroom` 只包含会议室 DTO/模型/仓库/服务与四个 AgentScope `ToolBase` 工具，没有 Spring 依赖、没有 `AgentCard`/`A2aAgent`/Nacos/HTTP Controller（在模块 `src` 与 `pom.xml` 检索 `a2a|AgentCard|Nacos` 无结果）。它通过 `MeetingRoomAssistant` 以 AgentScope 子 Agent 形态运行在 WebAgent 进程内，并由 `MeetingRoomDelegationTool` 装饰 `agent_spawn`/`agent_send` 实现跨会话续接；独立的 A2A 会议室服务只在 `backend/a2a-agents/meeting-room-agent`（1.0 协议示例）中存在。因此会议室外参会者无法通过 A2A 直接调用 `backend/agent/meetingroom`。
+- **结论与影响**：`../../backend/agent/meetingroom` 只包含会议室 DTO/模型/仓库/服务与四个 AgentScope `ToolBase` 工具，没有 Spring 依赖、没有 `AgentCard`/`A2aAgent`/Nacos/HTTP Controller（在模块 `src` 与 `pom.xml` 检索 `a2a|AgentCard|Nacos` 无结果）。它通过 `MeetingRoomAssistant` 以 AgentScope 子 Agent 形态运行在 WebAgent 进程内，并由 `MeetingRoomDelegationTool` 装饰 `agent_spawn`/`agent_send` 实现跨会话续接；独立的 A2A 会议室服务只在 `backend/a2a-agents/meeting-room-agent`（1.0 协议示例）中存在。因此会议室外参会者无法通过 A2A 直接调用 `backend/agent/meetingroom`。
 - **当前实现**：`backend/agent/meetingroom/pom.xml:16-58`；`backend/agent/webagent/src/main/java/com/dzc/webagent/config/AgentConfig.java:105-112,151`；`backend/agent/webagent/src/main/java/com/dzc/webagent/config/MeetingRoomAssistant.java:44-88`；`backend/agent/webagent/src/main/java/com/dzc/webagent/config/MeetingRoomDelegationTool.java:31-38`；对照 A2A 示例 `backend/a2a-agents/README.md:9`。
 - **官方文档/代码**：调研文档 §4.2 L125-159（把本地 ReActAgent/业务 Agent 暴露为 A2A Server 的官方路径）；§4.3（Starter 自动装配）。
 - **可选改进方向**：如业务需要，新增一个会议室 A2A 模块：实现 `AgentStreamHandler`（封装 `MeetingRoomService` 或复用现有工具）并声明 `AgentCard`/`A2aAgent` Bean，复用 `a2a-sdk-server`；否则在文档中明确“仅进程内子 Agent、非 A2A 服务端”。
@@ -240,7 +240,7 @@
 #### X4 [P2] WebAgent 自身未暴露 A2A 服务端
 
 - **结论与影响**：WebAgent 只有 A2A 发现与客户端调用能力（依赖 `a2a-sdk-core`、`a2a-sdk-nacos`、`a2a-java-sdk-client-transport-jsonrpc`），未引入 `a2a-sdk-server`，也无 `@EnableA2aServer`、`AgentCard` 或 card 端点，因此 WebAgent 不能作为其它 A2A Agent 的被委派目标。调研文档展示的是把 AgentScope ReActAgent 通过 Starter/手动 Server 暴露为 A2A 服务端；若期望 AgentScope 总控/子 Agent 对外可被委派，需要补服务端装配。
-- **当前实现**：`backend/agent/webagent/pom.xml:153-168`；`backend/agent/webagent/src/main/java/com/dzc/webagent/config/AgentConfig.java:135-158`；`backend/agent/webagent/src/main/resources/application.yml` 无 A2A 服务端配置（仅 100-112 的 Nacos 发现配置）。
+- **当前实现**：`backend/agent/webagent/pom.xml:153-168`；`backend/agent/webagent/src/main/java/com/dzc/webagent/config/AgentConfig.java:135-158`；`../../backend/agent/webagent/src/main/resources/application.yml` 无 A2A 服务端配置（仅 100-112 的 Nacos 发现配置）。
 - **官方文档/代码**：调研文档 §4.2 L125-159；§4.3 L160-173；§7 L243-244。
 - **可选改进方向**：若需要对外委派 WebAgent，引入 `a2a-sdk-server`（或 AgentScope Starter），为 `HarnessAgent`/`ReActAgent` 编写 `AgentStreamHandler` 适配与 `AgentCard`，并注意与现有 Sa-Token/AG-UI 端点的路径、鉴权隔离。
 
@@ -277,10 +277,10 @@
 
 #### O2 [P2] 当前仓库文档/注释与实现的小偏差
 
-- **过期链接**：`backend/agent/expressagent/README.md:5` 引用 `../webagent/docs/specs/2026-12-22-a2a-1.0-design.md`，`backend/agent/expressagent/README.md:76` 引用 `backend/agent/webagent/docs/specs/2026-12-22-a2a-delegate-tool-design.md`；实测 `backend/agent/webagent/docs` 目录不存在（检索 `backend/agent/webagent` 非 `target` 目录）。
+- **过期链接**：`backend/agent/expressagent/README.md:5` 引用 `../webagent/docs/specs/2026-12-22-a2a-1.0-design.md`，`backend/agent/expressagent/README.md:76` 引用 `backend/agent/webagent/docs/specs/2026-12-22-a2a-delegate-tool-design.md`；实测 `backend/agent/webagent/docs` 目录不存在（检索 `../../backend/agent/webagent` 非 `target` 目录）。
 - **测试注释与实现不符**：`backend/agent/a2a-sdk/a2a-sdk-server/src/test/java/com/dzc/a2a/server/a2a/A2aAgentRegistryTest.java:22` 类注释写“单卡片走根路径，多卡片按卡片名解析”，但实现和测试只有多卡片模式，没有单卡片根路径模式（与 S1 相关）。
 - **实现文档中的命名**：`backend/agent/a2a-sdk/a2a-sdk-server/src/main/java/com/dzc/a2a/server/a2a/A2aAgent.java:12` 的 `com.dzc.a2a.server.a2a.A2aAgent` 是本地 record，不是 AgentScope `A2aAgent`，阅读文档时需注意同名不同物；README/ARCHITECTURE 已说明其职责，但可直接标注与官方同名类的关系。
-- **检索不到的官方接入**：`backend/agent/a2a-sdk` 全部非 `target` 文件中没有 `io.agentscope` 依赖或引用；`backend/agent/webagent` 仅 AgentScope core/harness/AG-UI 等依赖，A2A 客户端走官方 A2A Java SDK。这是当前架构事实，不是文档错误，但应在总报告中明确“当前 A2A 实现不是 AgentScope 官方 A2A 扩展路线”。
+- **检索不到的官方接入**：`../../backend/agent/a2a-sdk` 全部非 `target` 文件中没有 `io.agentscope` 依赖或引用；`backend/agent/webagent` 仅 AgentScope core/harness/AG-UI 等依赖，A2A 客户端走官方 A2A Java SDK。这是当前架构事实，不是文档错误，但应在总报告中明确“当前 A2A 实现不是 AgentScope 官方 A2A 扩展路线”。
 
 ## 4. 按优先级排序的改进清单
 
@@ -306,13 +306,13 @@
 
 ### 5.1 已阅读/核查范围
 
-- 调研文档：`docs/agentscope-java-v2.0.5-A2A-官方示例.md` 全文（L1-L247）。
-- `backend/agent/a2a-sdk`：`README.md`、`EXAMPLE.md`、根 `pom.xml`、`a2a-sdk-core`（pom、ARCHITECTURE、全部 Java）、`a2a-sdk-server`（pom、ARCHITECTURE、全部 main Java、测试、`META-INF/services`）、`a2a-sdk-nacos`（pom、ARCHITECTURE、全部 main Java、`NacosAgentRegistrarTest`）。
-- `backend/agent/expressagent`：`README.md`、`pom.xml`、`application.yml`、`ExpressAgentApplication.java`、`ExpressAgentConfig.java`、`A2aEndpointTest.java`、`AgentCardContractTest.java`、`contracts/express-agent-card.json`（并抽查 `ExpressAgentHandler`/`ExpressTools` 相关测试覆盖描述）。
-- `backend/agent/webagent`：`a2a` 包全部 3 个类、`NacosConfig.java`、`AgentConfig.java`、`MeetingRoomAssistant.java`、`MeetingRoomDelegationTool.java`、`pom.xml`、`application.yml`、`A2aDelegateToolTest.java`（其余业务代码未逐行审阅）。
-- `backend/agent/meetingroom`：`pom.xml` 及对 `src` 全量检索 `a2a|A2A|AgentCard|Nacos`（无结果）；未逐行业务工具。
-- `backend/mastercontrol`：`README.md`、`pom.xml`、`application.yml`、`a2a` 包全部类、`config/MasterControlNacosProperties.java`、`agent/A2aDelegateTool.java`；抽查 0.2.5/0.3 客户端与测试文件清单，未逐行审阅所有 mastercontrol 测试/图编排代码。
-- `backend/a2a-agents`：`README.md`、1.0 控制器、Nacos 注册器/卡片工厂关键片段；未逐行审阅 0.2.5/0.3 基座全部代码。
+- 调研文档：`agentscope-java-v2.0.5-A2A-官方示例.md` 全文（L1-L247）。
+- `../../backend/agent/a2a-sdk`：`README.md`、`EXAMPLE.md`、根 `pom.xml`、`a2a-sdk-core`（pom、ARCHITECTURE、全部 Java）、`a2a-sdk-server`（pom、ARCHITECTURE、全部 main Java、测试、`META-INF/services`）、`a2a-sdk-nacos`（pom、ARCHITECTURE、全部 main Java、`NacosAgentRegistrarTest`）。
+- `../../backend/agent/expressagent`：`README.md`、`pom.xml`、`application.yml`、`ExpressAgentApplication.java`、`ExpressAgentConfig.java`、`A2aEndpointTest.java`、`AgentCardContractTest.java`、`contracts/express-agent-card.json`（并抽查 `ExpressAgentHandler`/`ExpressTools` 相关测试覆盖描述）。
+- `../../backend/agent/webagent`：`a2a` 包全部 3 个类、`NacosConfig.java`、`AgentConfig.java`、`MeetingRoomAssistant.java`、`MeetingRoomDelegationTool.java`、`pom.xml`、`application.yml`、`A2aDelegateToolTest.java`（其余业务代码未逐行审阅）。
+- `../../backend/agent/meetingroom`：`pom.xml` 及对 `src` 全量检索 `a2a|A2A|AgentCard|Nacos`（无结果）；未逐行业务工具。
+- `../../backend/mastercontrol`：`README.md`、`pom.xml`、`application.yml`、`a2a` 包全部类、`config/MasterControlNacosProperties.java`、`agent/A2aDelegateTool.java`；抽查 0.2.5/0.3 客户端与测试文件清单，未逐行审阅所有 mastercontrol 测试/图编排代码。
+- `../../backend/a2a-agents`：`README.md`、1.0 控制器、Nacos 注册器/卡片工厂关键片段；未逐行审阅 0.2.5/0.3 基座全部代码。
 - 官方 A2A Java SDK 1.5.1.Final 本机 `~/.m2` 源码：`JSONRPCHandler`、`A2AMethods`、`AgentCard`、`ServerCallContext`、`A2A.getAgentCard`，用于确认方法集、well-known 默认路径与字段。
 - 忽略所有 `target/` 与 `logs/`；未修改任何业务代码/配置/其他文档；未执行 `mvn`/`npm` 构建或测试。
 
@@ -323,5 +323,5 @@
 3. **AgentScope 客户端对 SSE `event:` 名、`A2A-Version` 请求头、`metadata.channel` 的具体处理**：报告依据调研文档 §3.5 与当前 SDK 客户端测试推断；未实际运行 AgentScope `A2aAgent` 对当前 ExpressAgent 的端到端测试。
 4. **真实 Nacos 闭环**：`expressagent` 的 `nacosStoredCardDrivesOfficialSdkClient` 默认跳过（需 `-Dexpressagent.nacos.it=true` 与本机 Nacos 3.3.1/独立命名空间）；当前报告未验证真实 Nacos 注册/发现时序与字段归一化。
 5. **mastercontrol 0.2.5/0.3 客户端与 `a2a-agents` 全部模块**：仅抽查协议分发、卡片映射与 1.0 控制器片段，未逐行审阅全部协议适配与测试；其真实跨版本互操作需运行时验证。
-6. **前端 AG-UI A2A 进度适配**：仓库存在 `frontend/agent/src/adapters/agui/a2a-progress.ts` 等前端文件，但任务范围聚焦后端 A2A 实现与官方文档差异，未纳入本报告逐项核查。
+6. **前端 AG-UI A2A 进度适配**：仓库存在 `../../frontend/agent/src/adapters/agui/a2a-progress.ts` 等前端文件，但任务范围聚焦后端 A2A 实现与官方文档差异，未纳入本报告逐项核查。
 7. **性能/并发/长连接资源**：未做压测、SSE 断连资源回收验证、虚拟线程池/事件总线背压分析；相关风险仅在 S3/S8 中基于代码路径标注。

@@ -13,7 +13,7 @@
 > D7 断线重连 / connect 回放：暂不处理——“断连即中断 + 已生成部分经 REST 回放”是有意设计。
 > D8 决策标记：即本块。以下正文为决策前快照，行号与结论可能已漂移。
 
-> 复核基准：调研文档 `docs/agentscope-java-v2.0.5-AGUI-官方示例.md`（对应 agentscope-java tag `v2.0.5`、commit `5df96ea7262e9d2e50953cdb1ac01061ff6e6002`）。
+> 复核基准：调研文档 `agentscope-java-v2.0.5-AGUI-官方示例.md`（对应 agentscope-java tag `v2.0.5`、commit `5df96ea7262e9d2e50953cdb1ac01061ff6e6002`）。
 > 复核对象：当前仓库 `backend/agent/webagent` 与 `frontend/agent` 的 AG-UI 实现；同时核对了本地 Maven 缓存中的 `agentscope-extensions-agui:2.0.5` 与 `agentscope-harness/core:2.0.5` 源码、前端 `node_modules` 中的 `@ag-ui/client@1.0.5`、`@assistant-ui/react-ag-ui@0.1.14` 源码。
 > 方法：静态阅读与逐项对照，未修改业务代码、配置或其他文档，未执行 `git commit`，未运行集成测试或端到端联调；`target/` 目录已忽略。
 
@@ -63,7 +63,7 @@
   - `backend/agent/webagent/pom.xml:123-129`：有意不引 starter。
   - `backend/agent/webagent/src/main/java/com/dzc/webagent/config/AgentConfig.java:183-219`：手工声明 `AguiAdapterConfig`、`AguiRequestProcessor`、`AgentResolver` 与 `runtimeContextResolver`。
   - `backend/agent/webagent/src/main/java/com/dzc/webagent/chat/ChatController.java:44-57`：手工暴露 `POST /api/agui`，使用 `new AguiRequestBodyParser()`。
-  - `backend/agent/webagent/src/main/resources/application.yml`：全文件未发现 `agentscope.agui.*` 配置块（检索范围：该 yml 全部 129 行）。
+  - `../../backend/agent/webagent/src/main/resources/application.yml`：全文件未发现 `agentscope.agui.*` 配置块（检索范围：该 yml 全部 129 行）。
 - **官方文档/标准引用位置**：调研文档 §3.2（`38-50` 行，`AguiAgentRegistryCustomizer` 与 Bean 自动注册）、§3.3（`52-61` 行，Bean 收集与 `@Order`）、§3.4（`63-81` 行，`AguiProperties` 全量配置）、§3.5（`83-90` 行，自动端点）。
 - **差距等级**：P2（有意行为差异）。
 - **可选改进方向**：继续自建端点时，可在 `AgentConfig` 中按需补齐官方扩展点（见 2.6）；若未来引入 starter，可保留当前 Controller 作为前置校验层，或把 404/409 语义移到控制器与异常处理层统一实现。
@@ -73,7 +73,7 @@
 - **结论与影响**：当前只以代码设置了 `enableReasoning(true)`；官方示例配置文件中的 `path-prefix`、`cors-enabled`、`run-timeout`、`emit-state-events`、`emit-tool-call-args`、`emit-token-usage`、`default-agent-id`、`agent-id-header`、`enable-path-routing`、`server-side-memory`、`max-thread-sessions`、`session-timeout-minutes`、`enable-reasoning` 均未以 Spring 属性暴露。部署环境无法通过 yml 调整 AG-UI 行为；修改需改 Java 代码并重启。
 - **当前实现引用位置**：
   - `backend/agent/webagent/src/main/java/com/dzc/webagent/config/AgentConfig.java:183-192`：仅 `.enableReasoning(true)`，其余沿用 `AguiAdapterConfig.Builder` 默认值。
-  - `backend/agent/webagent/src/main/resources/application.yml`：未发现 `agentscope.agui` 或 `webagent.agui` 配置；CORS 在 `webagent.cors.allowed-origins`（`94-98` 行），Sa-Token 在 `114-128` 行。
+  - `../../backend/agent/webagent/src/main/resources/application.yml`：未发现 `agentscope.agui` 或 `webagent.agui` 配置；CORS 在 `webagent.cors.allowed-origins`（`94-98` 行），Sa-Token 在 `114-128` 行。
 - **官方文档/标准引用位置**：调研文档 §3.4（`63-81` 行）及 `AguiProperties.java#L39-L140` 链接。
 - **差距等级**：P2。
 - **可选改进方向**：新增 `webagent.agui.*` 或 `agentscope.agui.*` 配置前缀，绑定到 `AguiAdapterConfig`（`emitTokenUsage`、`emitToolCallArgs`、`emitStateEvents`、`runTimeout` 等）和自定义控制器配置（路径/超时/开关），便于部署期调整。
@@ -172,7 +172,7 @@
 - **当前实现引用位置**：
   - `backend/agent/webagent/src/main/java/com/dzc/webagent/config/AgentConfig.java:183-192`：只设置 `enableReasoning`，未开启 token usage。
   - `backend/agent/webagent/src/main/java/com/dzc/webagent/chat/ChatService.java:145-180`：未识别 `CUSTOM token_usage`（即使开启也不会持久化/展示）。
-  - 前端：`frontend/agent/src/adapters/agui/*`、`frontend/agent/src/adapters/runtime/use-session-runtime.ts` 未发现 token_usage 处理。
+  - 前端：`frontend/agent/src/adapters/agui/*`、`../../frontend/agent/src/adapters/runtime/use-session-runtime.ts` 未发现 token_usage 处理。
 - **官方文档/标准引用位置**：调研文档 §3.4（`72` 行 `emit-token-usage: true`）、§6（`158` 行 `token usage → CUSTOM(name=token_usage)`）。
 - **差距等级**：P2。
 - **可选改进方向**：开启 `emitTokenUsage(true)`，在前端增加 `CUSTOM token_usage` 解析（可显示本轮/累计用量），并加后端单元测试断言事件字段；如不希望暴露 token 用量，在文档中标记为有意关闭。
@@ -209,7 +209,7 @@
 - **结论与影响**：
   - 协议层：`RunAgentInput` 官方模型含 `resume`；`ChatService` 允许“无用户文本但 `hasResume()`”的请求通过校验，原样传给官方 `AguiRequestProcessor`（内部 `AguiResumeCoordinator` 校验 interrupt 覆盖、track 未决中断、把 resume 中断写入 `RuntimeContext`）；`withInjectedAction` 也保留 `resume`。因此标准 `resume[]` 请求在协议解析与处理器调用链上已接入。
   - 业务层：当前 `ChatService` 的 `deriveStatus` 只把 `toolCallId` 对应 `ask_user` 的中断视为“等待用户回答”（COMPLETED），其余中断一律视为 `STOPPED`；如果启用权限确认/其他挂起工具，等待用户确认期间落库状态会被标成 `stopped`。
-  - 应用层：`AskUserTool` 不是挂起工具（正常 `callAsync` 返回文本，卡片由 `A2uiRunEvents` 下发，答案作为下一条用户消息/动作回来），不使用 `resume[]`；当前所有工具权限状态见 2.4.2；仓库中没有 `resume[]` 的自动化测试（检索 `backend/agent/webagent/src/test` 未发现 resume 用例）；前端没有使用 `useAgUiInterrupts`/`useAgUiSubmitInterruptResponses` 或 `useAgUiSteerAway`，自定义 `ToolCallRow` 没有审批/拒绝入口。综合：官方 HITL resume 能力“后端协议半接入、前端/业务/测试未闭环”。
+  - 应用层：`AskUserTool` 不是挂起工具（正常 `callAsync` 返回文本，卡片由 `A2uiRunEvents` 下发，答案作为下一条用户消息/动作回来），不使用 `resume[]`；当前所有工具权限状态见 2.4.2；仓库中没有 `resume[]` 的自动化测试（检索 `../../backend/agent/webagent/src/test` 未发现 resume 用例）；前端没有使用 `useAgUiInterrupts`/`useAgUiSubmitInterruptResponses` 或 `useAgUiSteerAway`，自定义 `ToolCallRow` 没有审批/拒绝入口。综合：官方 HITL resume 能力“后端协议半接入、前端/业务/测试未闭环”。
 - **当前实现引用位置**：
   - `backend/agent/webagent/src/main/java/com/dzc/webagent/chat/ChatService.java:95-103`：空消息判定放行 `turn.hasResume()`。
   - `backend/agent/webagent/src/main/java/com/dzc/webagent/chat/ChatService.java:141-142`, `255-259`：`withInjectedAction` 保留 `resume` 并传入 processor。
@@ -267,7 +267,7 @@
   - `backend/agent/webagent/src/main/java/com/dzc/webagent/chat/ChatService.java:48-49`, `89-92`：服务端记忆说明与 threadId 绑定会话。
   - `backend/agent/webagent/src/main/java/com/dzc/webagent/WebAgentApplication.java:38-40`：`agentscope.state.home` 设置。
   - `backend/agent/webagent/src/main/java/com/dzc/webagent/chat/SessionService.java:91-106`：删除会话清理 AgentScope 状态。
-  - `backend/agent/webagent/src/main/resources/application.yml`：无会话 TTL/上限配置。
+  - `../../backend/agent/webagent/src/main/resources/application.yml`：无会话 TTL/上限配置。
 - **官方文档/标准引用位置**：调研文档 §3.4（`63-81` 行 `server-side-memory: true`、`max-thread-sessions: 1000`、`session-timeout-minutes: 30`）、§8 注意事项 3（`184` 行，默认 `server-side-memory=false`）。
 - **差距等级**：P2（核心语义已对齐，治理能力缺失）。
 - **可选改进方向**：如需对齐 starter 治理，增加后台清理任务（按会话最后活跃时间清理 AgentScope state）或接入 starter 的会话管理器；至少提供状态目录容量监控与清理策略。
@@ -341,7 +341,7 @@
   - `frontend/agent/src/adapters/agui/turn-only-agent.ts:6-23`。
   - `frontend/agent/src/adapters/runtime/use-session-runtime.ts:15-18`, `49-89`：历史加载、画面回放、`append: async () => undefined`、`useAgUiRuntime({ agent, adapters: { history }, suggestions })`、卸载 `agent.abortRun()`。
   - `frontend/agent/src/adapters/agui/replay-messages.ts:1-60`、`blocks-to-messages.ts:1-170`、`history-to-agui.ts:1-72`、`replay-decoration.ts:1-120`。
-  - `frontend/agent/src/components/assistant-ui/LOCAL_CHANGES.md` 第六节：禁用重新生成/编辑的本地改动说明。
+  - `../../frontend/agent/src/components/assistant-ui/LOCAL_CHANGES.md` 第六节：禁用重新生成/编辑的本地改动说明。
   - `frontend/agent/src/shared/api/http.ts:53-87`：错误信封转 `ApiError`。
 - **官方文档/标准引用位置**：调研文档 §4.1（`99-109` 行，客户端发送 `RunAgentInput`）、§4.2（`111-123` 行，最小 SSE 客户端）、§4.3（`125-128` 行，HITL 重新发起 run）。
 - **差距等级**：P2（行为差异，配合服务端记忆的设计）。
@@ -406,60 +406,60 @@
 ### 4.1 已核查文件（仓库相对路径）
 
 - 后端主链：
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/chat/ChatController.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/chat/ChatService.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/chat/SessionController.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/chat/SessionService.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/chat/ToolCallRecorder.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/chat/TurnBlockRecorder.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/config/AgentConfig.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/config/MeetingRoomAssistant.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/config/CorsConfig.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/config/SaTokenConfig.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/config/OpenApiConfig.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui/A2uiRunEvents.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui/A2uiActionInput.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui/AskUserTool.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui/RenderA2uiTool.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/a2a/A2aDelegateTool.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/exception/GlobalExceptionHandler.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/exception/ErrorCode.java`
-  - `backend/agent/webagent/src/main/java/com/dzc/webagent/WebAgentApplication.java`
-  - `backend/agent/webagent/src/main/resources/application.yml`
-  - `backend/agent/webagent/src/main/resources/schema.sql`
-  - `backend/agent/webagent/pom.xml`、`backend/agent/pom.xml`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/chat/ChatController.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/chat/ChatService.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/chat/SessionController.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/chat/SessionService.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/chat/ToolCallRecorder.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/chat/TurnBlockRecorder.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/config/AgentConfig.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/config/MeetingRoomAssistant.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/config/CorsConfig.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/config/SaTokenConfig.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/config/OpenApiConfig.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui/A2uiRunEvents.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui/A2uiActionInput.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui/AskUserTool.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/a2ui/RenderA2uiTool.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/a2a/A2aDelegateTool.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/exception/GlobalExceptionHandler.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/exception/ErrorCode.java`
+  - `../../backend/agent/webagent/src/main/java/com/dzc/webagent/WebAgentApplication.java`
+  - `../../backend/agent/webagent/src/main/resources/application.yml`
+  - `../../backend/agent/webagent/src/main/resources/schema.sql`
+  - `../../backend/agent/webagent/pom.xml`、`backend/agent/pom.xml`
 - 后端测试：
-  - `backend/agent/webagent/src/test/java/com/dzc/webagent/AguiChatEndpointTest.java`
-  - `backend/agent/webagent/src/test/java/com/dzc/webagent/ChatServiceTest.java`
-  - `backend/agent/webagent/src/test/java/com/dzc/webagent/ChatServiceA2uiTest.java`
-  - `backend/agent/webagent/src/test/java/com/dzc/webagent/chat/ChatServiceStatusTest.java`
-  - `backend/agent/webagent/src/test/java/com/dzc/webagent/config/AgentConfigTest.java`
-  - `backend/agent/webagent/src/test/java/com/dzc/webagent/RequestValidationTest.java`
-  - `backend/agent/webagent/src/test/java/com/dzc/webagent/SessionHistoryEndpointTest.java`
-  - `backend/agent/webagent/src/test/java/com/dzc/webagent/CorsTest.java`
-  - `backend/agent/webagent/src/test/java/com/dzc/webagent/OpenApiSchemaTest.java`
+  - `../../backend/agent/webagent/src/test/java/com/dzc/webagent/AguiChatEndpointTest.java`
+  - `../../backend/agent/webagent/src/test/java/com/dzc/webagent/ChatServiceTest.java`
+  - `../../backend/agent/webagent/src/test/java/com/dzc/webagent/ChatServiceA2uiTest.java`
+  - `../../backend/agent/webagent/src/test/java/com/dzc/webagent/chat/ChatServiceStatusTest.java`
+  - `../../backend/agent/webagent/src/test/java/com/dzc/webagent/config/AgentConfigTest.java`
+  - `../../backend/agent/webagent/src/test/java/com/dzc/webagent/RequestValidationTest.java`
+  - `../../backend/agent/webagent/src/test/java/com/dzc/webagent/SessionHistoryEndpointTest.java`
+  - `../../backend/agent/webagent/src/test/java/com/dzc/webagent/CorsTest.java`
+  - `../../backend/agent/webagent/src/test/java/com/dzc/webagent/OpenApiSchemaTest.java`
 - 前端：
-  - `frontend/agent/package.json`
-  - `frontend/agent/src/shared/api/endpoints.ts`、`http.ts`
-  - `frontend/agent/src/adapters/runtime/use-session-runtime.ts`
-  - `frontend/agent/src/adapters/agui/index.ts`、`turn-only-agent.ts`、`subagent-events.ts`、`a2a-progress.ts`、`tool-catalog.ts`、`replay-messages.ts`、`blocks-to-messages.ts`、`history-to-agui.ts`、`replay-decoration.ts`
-  - `frontend/agent/src/adapters/a2ui/a2ui-mapping.ts`、`session-a2ui.ts`、`action-send.ts`
-  - `frontend/agent/src/features/thread/SessionThread.tsx`、`parts/thread-components.ts`、`parts/ToolCallRow.tsx`、`parts/ProcessBlock.tsx`
-  - `frontend/agent/src/entities/message/types.ts`、`api.ts`；`frontend/agent/src/entities/session/api.ts`、`use-start-session.ts`
-  - `frontend/agent/src/components/assistant-ui/elements/tool-fallback.aui.tsx`、`LOCAL_CHANGES.md`
-  - `frontend/agent/src/features/home/HomePage.tsx`、`app/router.tsx`
+  - `../../frontend/agent/package.json`
+  - `../../frontend/agent/src/shared/api/endpoints.ts`、`http.ts`
+  - `../../frontend/agent/src/adapters/runtime/use-session-runtime.ts`
+  - `../../frontend/agent/src/adapters/agui/index.ts`、`turn-only-agent.ts`、`subagent-events.ts`、`a2a-progress.ts`、`tool-catalog.ts`、`replay-messages.ts`、`blocks-to-messages.ts`、`history-to-agui.ts`、`replay-decoration.ts`
+  - `../../frontend/agent/src/adapters/a2ui/a2ui-mapping.ts`、`session-a2ui.ts`、`action-send.ts`
+  - `../../frontend/agent/src/features/thread/SessionThread.tsx`、`parts/thread-components.ts`、`parts/ToolCallRow.tsx`、`parts/ProcessBlock.tsx`
+  - `../../frontend/agent/src/entities/message/types.ts`、`api.ts`；`frontend/agent/src/entities/session/api.ts`、`use-start-session.ts`
+  - `../../frontend/agent/src/components/assistant-ui/elements/tool-fallback.aui.tsx`、`LOCAL_CHANGES.md`
+  - `../../frontend/agent/src/features/home/HomePage.tsx`、`app/router.tsx`
 - 依赖源码（本地缓存）：
   - `~/.m2/repository/io/agentscope/agentscope-extensions-agui/2.0.5/agentscope-extensions-agui-2.0.5-sources.jar`（`AguiRequestProcessor`、`AguiResumeCoordinator`、`AguiAgentAdapter`、`AguiAdapterConfig`、`AguiStreamContext`、所有 converter、`RunAgentInput`/`AguiResume`/`AguiMessage`/`AguiEvent` 等）
   - `~/.m2/repository/io/agentscope/agentscope-core/2.0.5/agentscope-core-2.0.5-sources.jar`（`PermissionEngine`、`PermissionContextState`、`ReActAgent` 权限路径）
   - `~/.m2/repository/io/agentscope/agentscope-harness/2.0.5/agentscope-harness-2.0.5-sources.jar`（`HarnessAgent` 默认工具/权限/状态）
-  - `frontend/agent/node_modules/@assistant-ui/react-ag-ui`（`useAgUiRuntime`、`AgUiThreadController`、`subscriber`、`run-activity`、`tool-approval`、`conversion-tools`）
-  - `frontend/agent/node_modules/@ag-ui/client`（`HttpAgent` 请求字段/协议版本）
+  - `../../frontend/agent/node_modules/@assistant-ui/react-ag-ui`（`useAgUiRuntime`、`AgUiThreadController`、`subscriber`、`run-activity`、`tool-approval`、`conversion-tools`）
+  - `../../frontend/agent/node_modules/@ag-ui/client`（`HttpAgent` 请求字段/协议版本）
 
 ### 4.2 未覆盖项与需人工确认
 
 1. **未运行构建与测试**：本次只做静态源码核查与测试用例阅读，未执行 `mvn test`、`npm test`；测试是否在当前环境通过需另行验证（集成测试需要 PostgreSQL 与 `WEBAGENT_TEST_DATABASE_PASSWORD`）。
 2. **未做端到端联调**：未启动 WebAgent/前端，未用真实模型、真实权限模式或真实 Nacos/A2A 服务验证事件流与 HITL；`RequireUserConfirmEvent` 在当前配置下是否会被真实触发（当前 `PermissionContextState` 为默认 trivial，仅走 `ToolBase.checkPermissions`；当前仓库自定义工具均显式 allow/readOnly，内置工具多数未覆盖 `checkPermissions`，但 `PlanModeTools` 等上游工具有覆盖，是否启用需确认）。
 3. **starter 2.0.5 未在本地缓存**：本地 `~/.m2` 只有 `agentscope-agui-spring-boot-starter` 的 `2.0.3`、`2.0.4`、`2.1.0-BETA1`，没有 `2.0.5` 源码/jar；因此关于 `emit-state-events`、`run-timeout`、starter 会话管理（`max-thread-sessions`/`session-timeout-minutes`）在 2.0.5 的最终行为，只能确认 `agentscope-extensions-agui:2.0.5` 层未发现调用点，需人工核对 starter 或升级版本。
-4. **调研文档所引 GitHub 行号未逐一在线抓取**：本报告以调研文档 `docs/agentscope-java-v2.0.5-AGUI-官方示例.md` 的转述及本地 2.0.5 依赖源码为依据，未重新访问 GitHub 拉取 `docs/v2/zh/integration/protocol/agui.md#L270-L346` 等原文；若需逐字对齐官方文档，需补充在线核对。
+4. **调研文档所引 GitHub 行号未逐一在线抓取**：本报告以调研文档 `agentscope-java-v2.0.5-AGUI-官方示例.md` 的转述及本地 2.0.5 依赖源码为依据，未重新访问 GitHub 拉取 `docs/v2/zh/integration/protocol/agui.md#L270-L346` 等原文；若需逐字对齐官方文档，需补充在线核对。
 5. **当前实现中前端错误展示路径**：`useAgUiRuntime` 未传 `onError`；4xx/`RUN_ERROR` 在 UI 上的具体呈现依赖 assistant-ui 内部错误状态，未做浏览器级验证（需人工确认或联调）。
 6. **非 AG-UI 业务代码未逐行审计**：会议室服务、A2A/Nacos 发现、A2UI 渲染器内部、管理后台、认证实现等只在与 AG-UI 事件/工具/会话相关处阅读，未做全面安全/性能审计。
