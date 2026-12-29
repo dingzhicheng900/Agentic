@@ -1,5 +1,18 @@
 # AgentScope Java v2.0.5 — AG-UI 当前实现差异报告
 
+> **状态（2026-12-29）：改进清单已逐项决策，除本标记外全部维持现状不做。**
+> D1 HITL interrupt/`resume[]`：暂不处理——当前 ask_user 两轮制（答案作为新用户消息回下一轮）覆盖现有需求，
+> 挂起链路未被任何工具触发；将来启用官方式“批准后自动执行”审批时再补闭环。
+> D2 `role:"tool"` 消息续跑放行：暂不处理，随 D1 绑定。
+> D3 多 Agent 路由：不做——单 Agent 产品，`agentId` 显式忽略；仅 `POST /api/agui` 一个端点，
+> 外部标准 AG-UI 客户端不能照搬官方 `/agui/run` 地址与 Cookie 鉴权接入。
+> D4 Token Usage / STATE：都不做——前端无用量展示需求，不开启 `emitTokenUsage`；
+> STATE 事件为 agentscope-extensions-agui 2.0.5 上游未实现（`emit-state-events` 开关无调用点），非本仓库缺陷。
+> D5 AG-UI 参数配置化：暂不处理，等出现真实部署期调参需求再做。
+> D6 官方扩展点（`AgentEventConverter`/`AguiEventEnricher`/`AguiRequestBodyParser` Bean）：暂不处理，按需再加。
+> D7 断线重连 / connect 回放：暂不处理——“断连即中断 + 已生成部分经 REST 回放”是有意设计。
+> D8 决策标记：即本块。以下正文为决策前快照，行号与结论可能已漂移。
+
 > 复核基准：调研文档 `docs/agentscope-java-v2.0.5-AGUI-官方示例.md`（对应 agentscope-java tag `v2.0.5`、commit `5df96ea7262e9d2e50953cdb1ac01061ff6e6002`）。
 > 复核对象：当前仓库 `backend/agent/webagent` 与 `frontend/agent` 的 AG-UI 实现；同时核对了本地 Maven 缓存中的 `agentscope-extensions-agui:2.0.5` 与 `agentscope-harness/core:2.0.5` 源码、前端 `node_modules` 中的 `@ag-ui/client@1.0.5`、`@assistant-ui/react-ag-ui@0.1.14` 源码。
 > 方法：静态阅读与逐项对照，未修改业务代码、配置或其他文档，未执行 `git commit`，未运行集成测试或端到端联调；`target/` 目录已忽略。
