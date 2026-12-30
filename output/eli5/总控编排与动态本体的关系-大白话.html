@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大白话：总控编排 × 动态本体</title>
+<style>
+  :root {
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --paper: #fdfaf4;
+    --card: #ffffff;
+    --line: #e7e0d3;
+    --blue: #3b82f6;
+    --blue-soft: #eaf2ff;
+    --green: #16a34a;
+    --green-soft: #e9f9ee;
+    --amber: #d97706;
+    --amber-soft: #fff4de;
+    --red: #dc2626;
+    --red-soft: #fdecec;
+    --purple: #7c3aed;
+    --purple-soft: #f3edff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    line-height: 1.7;
+    font-size: 17px;
+  }
+  .page { max-width: 960px; margin: 0 auto; padding: 40px 22px 80px; }
+
+  /* ---------- 封面 ---------- */
+  .hero { text-align: center; padding: 24px 0 36px; }
+  .hero h1 { font-size: 40px; line-height: 1.25; margin: 0 0 10px; letter-spacing: 1px; }
+  .hero p { color: var(--muted); margin: 0; font-size: 18px; }
+  .hero .big-idea {
+    display: inline-block; margin-top: 22px; padding: 14px 26px;
+    background: var(--card); border: 2px solid var(--line); border-radius: 999px;
+    font-size: 19px; font-weight: 700;
+  }
+
+  /* ---------- 角色卡 ---------- */
+  .cast { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 10px 0 46px; }
+  .cast .who {
+    background: var(--card); border: 2px solid var(--line); border-radius: 20px;
+    padding: 20px 18px; text-align: center;
+  }
+  .cast .emoji { font-size: 44px; line-height: 1; }
+  .cast .name { font-weight: 800; font-size: 19px; margin-top: 8px; }
+  .cast .role { color: var(--muted); font-size: 15px; margin-top: 4px; }
+  .cast .who.master { border-color: #bfd4ff; background: var(--blue-soft); }
+  .cast .who.onto { border-color: #d9c9ff; background: var(--purple-soft); }
+
+  /* ---------- 章节 ---------- */
+  section { margin: 0 0 64px; }
+  .q {
+    display: flex; align-items: center; gap: 14px; margin: 0 0 20px;
+  }
+  .q .num {
+    flex: none; width: 44px; height: 44px; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 800; font-size: 20px;
+    background: var(--ink); color: #fff;
+  }
+  .q h2 { font-size: 27px; margin: 0; line-height: 1.3; }
+  .answer {
+    font-size: 21px; font-weight: 800; margin: 0 0 18px;
+    padding: 14px 20px; border-radius: 16px;
+    background: var(--blue-soft); border: 2px solid #c9dcff;
+  }
+  .answer.green { background: var(--green-soft); border-color: #b9e7c9; }
+  .answer.red { background: var(--red-soft); border-color: #f5c2c2; }
+
+  /* ---------- 通用卡片 ---------- */
+  .cards { display: grid; gap: 14px; }
+  .cards.two { grid-template-columns: repeat(2, 1fr); }
+  .cards.four { grid-template-columns: repeat(2, 1fr); }
+  .card {
+    background: var(--card); border: 2px solid var(--line); border-radius: 18px;
+    padding: 18px 20px;
+  }
+  .card .tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-weight: 800; font-size: 17px; margin-bottom: 6px;
+  }
+  .card .tag .dot {
+    width: 28px; height: 28px; border-radius: 50%; display: inline-grid;
+    place-items: center; font-size: 15px; color: #fff; background: var(--ink);
+  }
+  .card p { margin: 4px 0 0; font-size: 16px; }
+  .card .tiny { color: var(--muted); font-size: 14px; }
+  .card .verdict { font-weight: 800; margin-top: 8px; }
+  .verdict.no { color: var(--green); }
+  .verdict.yes { color: var(--red); }
+
+  /* ---------- 提示条 ---------- */
+  .note {
+    margin-top: 16px; padding: 14px 18px; border-radius: 14px; font-size: 16px;
+    border-left: 6px solid var(--amber); background: var(--amber-soft);
+  }
+  .note.blue { border-color: var(--blue); background: var(--blue-soft); }
+  .note.purple { border-color: var(--purple); background: var(--purple-soft); }
+  .note.green { border-color: var(--green); background: var(--green-soft); }
+  .note.red { border-color: var(--red); background: var(--red-soft); }
+  .note b { font-weight: 800; }
+
+  /* ---------- 流程图 ---------- */
+  .flow { display: flex; flex-direction: column; gap: 0; margin: 8px 0; }
+  .step {
+    display: flex; align-items: center; gap: 16px;
+    background: var(--card); border: 2px solid var(--line); border-radius: 18px;
+    padding: 16px 20px;
+  }
+  .step .ico { font-size: 32px; flex: none; }
+  .step .txt { flex: 1; }
+  .step .txt b { display: block; font-size: 17px; }
+  .step .txt span { color: var(--muted); font-size: 15px; }
+  .arrow { text-align: center; font-size: 24px; color: var(--muted); line-height: 1.2; padding: 4px 0; }
+
+  /* ---------- 连线示意 ---------- */
+  .wiring {
+    background: var(--card); border: 2px solid var(--line); border-radius: 20px;
+    padding: 24px; margin-bottom: 18px;
+  }
+  .wire { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .node {
+    padding: 14px 22px; border-radius: 16px; font-weight: 800; font-size: 18px;
+    border: 2px solid var(--line); background: #fff;
+  }
+  .node.a { background: var(--blue-soft); border-color: #b9d1ff; }
+  .node.b { background: var(--green-soft); border-color: #b3e3c4; }
+  .line { position: relative; width: 120px; height: 4px; background: var(--muted); border-radius: 2px; }
+  .line::before, .line::after {
+    content: ""; position: absolute; top: -6px; width: 16px; height: 16px;
+    border-radius: 50%; background: var(--muted);
+  }
+  .line::before { left: -4px; }
+  .line::after { right: -4px; }
+  .line .cross {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 34px; height: 34px; border-radius: 50%; background: var(--red); color: #fff;
+    display: grid; place-items: center; font-size: 20px; font-weight: 800;
+  }
+  .wire-caption { text-align: center; margin-top: 14px; font-size: 16px; color: var(--muted); }
+  .wire-caption b { color: var(--red); }
+
+  /* ---------- 对照小表 ---------- */
+  .mini-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; font-size: 15px; }
+  .mini-table th {
+    text-align: left; font-size: 14px; color: var(--muted); font-weight: 700;
+    padding: 0 14px;
+  }
+  .mini-table td {
+    background: var(--card); padding: 12px 14px; border-top: 2px solid var(--line);
+    border-bottom: 2px solid var(--line); vertical-align: middle;
+  }
+  .mini-table td:first-child { border-left: 2px solid var(--line); border-radius: 12px 0 0 12px; font-weight: 700; }
+  .mini-table td:last-child { border-right: 2px solid var(--line); border-radius: 0 12px 12px 0; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 800; font-size: 13px; }
+  .pill.must { background: var(--red-soft); color: var(--red); }
+  .pill.free { background: var(--green-soft); color: var(--green); }
+
+  /* ---------- 底部总结 ---------- */
+  .final {
+    background: var(--ink); color: #fff; border-radius: 24px; padding: 30px 28px;
+    text-align: center;
+  }
+  .final h3 { margin: 0 0 10px; font-size: 24px; }
+  .final p { margin: 0; color: #d9dbe0; font-size: 17px; }
+  .final .rule { margin-top: 16px; font-size: 19px; font-weight: 800; color: #ffe08a; }
+
+  .divider { height: 2px; background: var(--line); border: 0; margin: 46px 0; border-radius: 2px; }
+
+  @media (max-width: 680px) {
+    .hero h1 { font-size: 31px; }
+    .cast { grid-template-columns: 1fr; }
+    .cards.two, .cards.four { grid-template-columns: 1fr; }
+    .q h2 { font-size: 22px; }
+    .line { width: 70px; }
+    .mini-table { font-size: 14px; }
+    .mini-table td { padding: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ================= 封面 ================= -->
+  <header class="hero">
+    <h1>总控编排 × 动态本体</h1>
+    <p>把那份文档翻译成大白话 · 四张图看懂</p>
+    <div class="big-idea">总控 = 调度员　动态本体 = 机器能读的业务字典 + 规章</div>
+  </header>
+
+  <div class="cast">
+    <div class="who master">
+      <div class="emoji">🧑‍💼</div>
+      <div class="name">总控</div>
+      <div class="role">决定「下一步找谁、做什么」</div>
+    </div>
+    <div class="who">
+      <div class="emoji">🔍</div>
+      <div class="name">A</div>
+      <div class="role">提取目标的人<br>（整理指标、数字、期限）</div>
+    </div>
+    <div class="who">
+      <div class="emoji">📊</div>
+      <div class="name">B</div>
+      <div class="role">分析目标的人<br>（算差距、看能不能达标）</div>
+    </div>
+  </div>
+
+  <!-- ================= 01 ================= -->
+  <section>
+    <div class="q"><div class="num">1</div><h2>调完 A，为什么还要调 B？</h2></div>
+    <div class="answer green">四种理由都能成立，而且可以同时成立 —— 动态本体不是第五种理由。</div>
+
+    <div class="cards four">
+      <div class="card">
+        <div class="tag"><span class="dot">1</span> 👤 用户说的</div>
+        <p>“先 A 提取，再 B 分析。”</p>
+        <p class="tiny">点名了 B，就不能省、不能换。</p>
+      </div>
+      <div class="card">
+        <div class="tag"><span class="dot">2</span> 🧠 总控自己判断</div>
+        <p>看完 A 的结果，发现还缺分析。</p>
+        <p class="tiny">如果用户只要提取，A 就够了。</p>
+      </div>
+      <div class="card">
+        <div class="tag"><span class="dot">3</span> 📜 规章写着</div>
+        <p>条件一满足，就必须请 B 出意见。</p>
+        <p class="tiny">条件可能要等 A 返回才能确认。</p>
+      </div>
+      <div class="card">
+        <div class="tag"><span class="dot">4</span> 🤝 A 推荐的</div>
+        <p>A 回来说“建议下一步找 B”。</p>
+        <p class="tiny">只是建议，默认可以拒绝；除非规章授权 A 决定。</p>
+      </div>
+    </div>
+
+    <div class="note purple">
+      <b>动态本体在这里干什么？</b> 它不是“第五种来源”，而是旁边那本核对表：拿到的东西够不够、A 的建议对不对题、该找谁、谁能替代。
+    </div>
+
+    <div class="note">
+      <b>关键分清两句话：</b>「需要一份分析」≠「必须由 B 来分析」。<br>
+      别人（C）也能给出同样合格的意见 → 总控找的是「会分析的人」；只有 B 行 → 把“必须 B”写进指令或规章。<br>
+      就算必须调 B，缺参数 / 没权限 / B 不在线 → <b>记成待办，说清卡在哪，不擅自换人。</b>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ================= 02 ================= -->
+  <section>
+    <div class="q"><div class="num">2</div><h2>只改一个条件，B 还要不要调？</h2></div>
+    <div class="answer">看两件事：<b>用户想要什么</b> + <b>这次请求进了哪个流程</b>。</div>
+
+    <p style="margin:0 0 12px;color:var(--muted)">例子：客服平均首次响应时间，想从 <b>10 分钟</b> 缩到 <b>6 分钟</b>。</p>
+
+    <div class="flow">
+      <div class="step">
+        <div class="ico">🔍</div>
+        <div class="txt"><b>第 1 步 · A 交事实</b><span>当前 10 分钟，目标 6 分钟，下季度完成</span></div>
+      </div>
+      <div class="arrow">⬇</div>
+      <div class="step">
+        <div class="ico">📏</div>
+        <div class="txt"><b>第 2 步 · 本体自己算分类</b><span>(10 − 6) ÷ 10 = 40%，达到 v1 的 30% 门槛 → 属于「重点目标」</span></div>
+      </div>
+      <div class="arrow">⬇</div>
+      <div class="step">
+        <div class="ico">📜</div>
+        <div class="txt"><b>第 3 步 · 总控对规章</b><span>正在正式评审 + 重点目标 → <b style="color:var(--red)">必须拿到 B 的意见</b></span></div>
+      </div>
+    </div>
+
+    <div class="note red">
+      <b>为什么门槛要由本体自己算？</b> 因为如果连 40% 都要 B 来算，就成了“要先调 B，才知道要不要调 B” —— 死循环。基础计算要独立出来，或者用 A 已经能给出的条件。
+    </div>
+
+    <p style="margin:22px 0 10px;font-weight:800;font-size:18px">每次只改一样东西，结果就会翻：</p>
+    <div class="cards four">
+      <div class="card">
+        <div class="tag">基准情况</div>
+        <p class="tiny">v1 门槛 30% · 10→6（40%）· 正式评审</p>
+        <div class="verdict yes">重点目标 → 必须调 B</div>
+      </div>
+      <div class="card">
+        <div class="tag">只改目标值</div>
+        <p class="tiny">v1 门槛 30% · 10→8（20%）· 正式评审</p>
+        <div class="verdict no">普通目标 → 这条规则不要求 B</div>
+      </div>
+      <div class="card">
+        <div class="tag">只改定义版本</div>
+        <p class="tiny">v2 门槛 50% · 10→6（40%）· 正式评审</p>
+        <div class="verdict no">普通目标 → 这条规则不要求 B</div>
+      </div>
+      <div class="card">
+        <div class="tag">只改成普通对话</div>
+        <p class="tiny">v1 门槛 30% · 10→6（40%）· 非评审</p>
+        <div class="verdict no">A 之后就可以结束</div>
+      </div>
+    </div>
+
+    <div class="note green">
+      <b>总控的判断步骤一直没变</b>，变的只是「事实」和「生效的定义」，决定就跟着变 —— 这就是动态本体的价值。
+    </div>
+
+    <div class="note">
+      <b>如果 A 没拿到当前值？</b> 降幅算不出来 → 结论是「不知道」，总控要去查或追问。<b>不能把“不知道”当成“普通目标”。</b> 另外，某条规则没要求 B，也不能就宣布整个评审完成。
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ================= 03 ================= -->
+  <section>
+    <div class="q"><div class="num">3</div><h2>在动态本体里连一条线，就会调 B 吗？</h2></div>
+    <div class="answer red">不会。连线只说明「A 和 B 能接上」，不说明「系统会去调」。</div>
+
+    <div class="wiring">
+      <div class="wire">
+        <div class="node a">A 产出目标</div>
+        <div class="line"><span class="cross">✕</span></div>
+        <div class="node b">B 分析目标</div>
+      </div>
+      <div class="wire-caption">连线 = 可以衔接。还缺 <b>触发条件 + 业务要求 + 调用入口</b>，才会真的跑起来。</div>
+    </div>
+
+    <p style="margin:0 0 10px;font-weight:800;font-size:18px">要真正执行，需要表达清楚这四样：</p>
+    <div class="cards two">
+      <div class="card">
+        <div class="tag">🧩 对象和关系</div>
+        <p>目标有指标、当前值、目标值、期限；分析对应<b>某一版</b>目标。</p>
+        <p class="tiny">→ 判断 B 的意见是不是针对这次的 6 分钟，旧结果能不能沿用。</p>
+      </div>
+      <div class="card">
+        <div class="tag">🔌 能力和输入输出</div>
+        <p>A 输出结构化目标，B 收目标出意见。</p>
+        <p class="tiny">→ 哪些智能体能补齐缺的结果，调之前还缺什么。能力要另外维护和智能体的对应关系。</p>
+      </div>
+      <div class="card">
+        <div class="tag">📏 分类和业务约束</div>
+        <p>本体定义什么叫「重点目标」；规章规定哪些必须拿 B 的意见。</p>
+        <p class="tiny">→ 哪条规定适用、谁可以替代 B。</p>
+      </div>
+      <div class="card">
+        <div class="tag">✅ 调用和验收</div>
+        <p>把目标交给 B，核对返回的指标、期限、目标值、结论。</p>
+        <p class="tiny">→ 对方回“已受理”只说明接单了，不等于给了有效意见。</p>
+      </div>
+    </div>
+
+    <div class="note blue">
+      <b>不用预先把 A 连到 B，倒着也能找到：</b> 用户要「分析意见」，A 只产出「目标」 → 在能力目录里搜「接收目标、产出意见」的智能体 → 找到 B。
+    </div>
+
+    <div class="note purple">
+      <b>关于《动态本体 6.10.1》这个产品：</b><br>
+      · 对象、关系、公理：能存目标和约束，但<b>存了不会自动判断</b>，还得另外执行；<br>
+      · 逻辑 / 流程编排：能算分类、判条件、调外部接口，但手册<b>没说</b> A2A 委派结束后会自动触发 B；<br>
+      · <b>建议分工：总控统一调 B。</b> 本体只回「重点目标、降幅 40%、定义 v1」，总控结合评审状态决定下一步。如果本体流程直接调 B，要先把接口打通、总控只收结果，避免重复调用。
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ================= 04 ================= -->
+  <section>
+    <div class="q"><div class="num">4</div><h2>现在代码做到哪了？怎么验收？</h2></div>
+    <div class="answer">总控已经会「按提示词选智能体、调工具」；本体分类、强制评审规则、结构化推荐 <b>还没接</b>。</div>
+
+    <div class="cards two">
+      <div class="card">
+        <div class="tag">✅ 已经能做</div>
+        <p>启动时从 Nacos 读智能体卡片 → 系统提示里给出「查订单 → 查物流」例子 → 模型选智能体 → 调委派工具。</p>
+        <p class="tiny">订单 1024 的例子：还没查订单就知道“之后要查物流”，查完订单才拿到运单号。<b>何时知道要做什么，和何时拿到参数，是两个时间点。</b></p>
+      </div>
+      <div class="card">
+        <div class="tag">⏳ 还没做</div>
+        <p>没接本体的分类计算、没有强制评审规则、A 也没有结构化的「下一步推荐」。</p>
+        <p class="tiny">也就是说，目前全靠提示词和模型的自由判断。</p>
+      </div>
+    </div>
+
+    <p style="margin:22px 0 10px;font-weight:800;font-size:18px">如果 B 是必经步骤，落地时检查三个环节：</p>
+    <div class="flow">
+      <div class="step">
+        <div class="ico">①</div>
+        <div class="txt"><b>分轮看结果</b><span>需要看完 A 再决策时，把 A 的 finalTask 设为 false；分别记录 A 给的「业务事实」和「下一步建议」。建议不能自己扩大调用权限。</span></div>
+      </div>
+      <div class="arrow">⬇</div>
+      <div class="step">
+        <div class="ico">②</div>
+        <div class="txt"><b>调用前核对依据</b><span>用户要求 / 适用规章 / 候选能力 / 数据权限 / 必填参数。多个依据指向同一目标、同一交付 → 只调一次。</span></div>
+      </div>
+      <div class="arrow">⬇</div>
+      <div class="step">
+        <div class="ico">③</div>
+        <div class="txt"><b>结束前核对交付</b><span>模型直接回答、或 finalTask=true 直接返回原文，两条路径都要检查必经结果；缺了只报告进展或卡在哪。</span></div>
+      </div>
+    </div>
+
+    <p style="margin:22px 0 10px;font-weight:800;font-size:18px">和力华一起验收时，对照四种情形：</p>
+    <table class="mini-table">
+      <thead>
+        <tr><th>验收情形</th><th>应该看到什么</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>只要提取目标，A 却推荐 B</td>
+          <td>普通对话<span class="pill free">不调 B</span>；若仍要求调用，得说清强制依据和适用范围</td>
+        </tr>
+        <tr>
+          <td>用户点名 B，或正式评审命中规则</td>
+          <td><span class="pill must">B 成功时只调一次</span> 核对 B 收到的目标和返回的意见；B 不可用就说明缺项，不擅自替换</td>
+        </tr>
+        <tr>
+          <td>模型已算出 40%，或 B 只回“已受理”</td>
+          <td>要正式意见就继续等，或报告“未完成”——不能当成做完了</td>
+        </tr>
+        <tr>
+          <td>相同数据重放 v1 和 v2</td>
+          <td>按 runId 核对：定义版本、适用规则、选择理由、调用次数，和前面那张对照表一致</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note green">
+      <b>落地建议：</b> 先让力华给一条「可以停在 A」的样例，再问「如果 C 能交付同样结果，能不能替换 B？」。<br>
+      固定顺序 → 用流程就够了；多个场景要复用同一套业务定义、或定义经常换版 → 再把这部分判断接进动态本体。
+    </div>
+  </section>
+
+  <div class="final">
+    <h3>一句话记住</h3>
+    <p>动态本体不是「自动帮你调 B 的黑盒」，它是给总控看的一张<b>业务定义表</b>：什么算重点、哪条规章适用、还差什么。真正决定调谁、调不调的，始终是总控。</p>
+    <div class="rule">先流程，后本体；要复用了，再上本体。</div>
+  </div>
+
+</div>
+</body>
+</html>
