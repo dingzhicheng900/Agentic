@@ -12,11 +12,4 @@
 
     <artifactId>a2a-agent-spi</artifactId>
     <description>协议基座与 Agent 业务层之间的公共契约</description>
-
-    <dependencies>
-        <dependency>
-            <groupId>io.github.cdimascio</groupId>
-            <artifactId>dotenv-java</artifactId>
-        </dependency>
-    </dependencies>
 </project>

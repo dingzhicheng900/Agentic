@@ -13,7 +13,7 @@
 ```text
 backend/a2a-agents/
 ├── pom.xml                  # 聚合 POM，统一构建；各 Agent 可用 -f 单独启动
-├── a2a-agent-spi/           # 公共契约：AgentChunk、AgentStreamHandler、AgentCardInfo、AppEnv
+├── a2a-agent-spi/           # 公共契约：AgentChunk、AgentStreamHandler、AgentCardInfo
 ├── a2a-agent-registry/      # 公共 Nacos 3 注册：按当前协议生成 AgentCard 并注册端点
 ├── a2a-protocol-025/        # 0.2.5 基座：手动装配 SDK 处理器，卡片 /.well-known/agent.json
 ├── a2a-protocol-030/        # 0.3 基座：compat-0.3 转换层，卡片 /.well-known/agent-card.json
@@ -27,7 +27,7 @@ backend/a2a-agents/
 
 ## 环境变量
 
-三个 Agent 复用 `backend/agent/.env` 的 `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL` 与 `NACOS_*`，沿用 `expressagent` 的 `AppEnv` 加载方式；也支持宿主环境变量或启动参数覆盖。
+三个 Agent 通过 `application.yml` 的 `spring.config.import` 复用 `backend/agent/.env` 的 `OPENAI_API_KEY`、`OPENAI_BASE_URL`、`OPENAI_MODEL` 与 `NACOS_*`（在 `backend/a2a-agents` 目录启动，或设置宿主环境变量 / 启动参数覆盖，二者优先）。`OPENAI_BASE_URL` 不要带末尾斜杠。
 
 | 变量 | 说明 | 示例 |
 | --- | --- | --- |

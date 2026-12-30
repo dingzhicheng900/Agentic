@@ -7,6 +7,12 @@ server:
 spring:
   application:
     name: meeting-room-agent
+  config:
+    # 复用 backend/agent/.env；宿主环境变量与启动参数优先
+    import:
+      - "optional:file:./.env[.properties]"
+      - "optional:file:../agent/.env[.properties]"
+      - "optional:file:backend/agent/.env[.properties]"
   ai:
     openai:
       # 模型服务密钥（必填），示例 OPENAI_API_KEY=your-api-key
