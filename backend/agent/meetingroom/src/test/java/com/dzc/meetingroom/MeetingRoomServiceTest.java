@@ -1,14 +1,21 @@
 package com.dzc.meetingroom;
 
-import com.dzc.meetingroom.dto.MeetingRoomToolResult;
+import com.dzc.meetingroom.dto.BookingResult;
+import com.dzc.meetingroom.dto.BookingResult.Outcome;
+import com.dzc.meetingroom.dto.QueryAttempt;
 import com.dzc.meetingroom.dto.RoomView;
+import com.dzc.meetingroom.dto.TimeSlot;
+import com.dzc.meetingroom.dto.request.BookRoomRequest;
+import com.dzc.meetingroom.dto.request.CancelBookingRequest;
+import com.dzc.meetingroom.dto.request.QueryRoomRequest;
+import com.dzc.meetingroom.dto.request.RescheduleBookingRequest;
+import com.dzc.meetingroom.entity.Booking;
+import com.dzc.meetingroom.entity.MeetingRoom;
 import com.dzc.meetingroom.enums.BookingStatus;
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
 import com.dzc.meetingroom.exception.MeetingRoomException;
-import com.dzc.meetingroom.entity.Booking;
-import com.dzc.meetingroom.entity.MeetingRoom;
-import com.dzc.meetingroom.dto.TimeSlot;
 import com.dzc.meetingroom.service.MeetingRoomService;
+import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -20,6 +27,10 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 /** 会议室确定性业务规则：顺序、短路、容量、冲突、权限与幂等。 */
 class MeetingRoomServiceTest {
@@ -36,11 +47,11 @@ class MeetingRoomServiceTest {
                 new MeetingRoom("room-302", "302", 8, true),
                 new MeetingRoom("room-201", "201", 6, true)), List.of()).service(CLOCK);
 
-        MeetingRoomToolResult result = service.query(List.of(slot(TWO, THREE), slot(THREE, FOUR)), 6);
+        List<QueryAttempt> result = service.query(new QueryRoomRequest(List.of(slot(TWO, THREE), slot(THREE, FOUR)), 6));
 
-        assertThat(result.status()).isEqualTo(MeetingRoomStatus.FOUND);
-        assertThat(result.attempts()).hasSize(1);
-        assertThat(result.attempts().getFirst().rooms()).extracting(RoomView::roomNumber)
+        assertThat(result.getLast().status()).isEqualTo(MeetingRoomStatus.FOUND);
+        assertThat(result).hasSize(1);
+        assertThat(result.getFirst().rooms()).extracting(RoomView::roomNumber)
                 .containsExactly("201", "302");
     }
 
@@ -48,22 +59,22 @@ class MeetingRoomServiceTest {
     void emptyPreferredQueriesExplicitFallback() {
         MeetingRoomService service = dataWithBooking(TWO, THREE).service(CLOCK);
 
-        MeetingRoomToolResult result = service.query(List.of(slot(TWO, THREE), slot(THREE, FOUR)), 6);
+        List<QueryAttempt> result = service.query(new QueryRoomRequest(List.of(slot(TWO, THREE), slot(THREE, FOUR)), 6));
 
-        assertThat(result.status()).isEqualTo(MeetingRoomStatus.FOUND);
-        assertThat(result.attempts()).hasSize(2);
-        assertThat(result.attempts().getFirst().status()).isEqualTo(MeetingRoomStatus.EMPTY);
-        assertThat(result.attempts().getLast().rooms()).extracting(RoomView::roomNumber).containsExactly("302");
+        assertThat(result.getLast().status()).isEqualTo(MeetingRoomStatus.FOUND);
+        assertThat(result).hasSize(2);
+        assertThat(result.getFirst().status()).isEqualTo(MeetingRoomStatus.EMPTY);
+        assertThat(result.getLast().rooms()).extracting(RoomView::roomNumber).containsExactly("302");
     }
 
     @Test
     void noExplicitFallbackDoesNotInventAnotherSlot() {
         MeetingRoomService service = dataWithBooking(TWO, THREE).service(CLOCK);
 
-        MeetingRoomToolResult result = service.query(List.of(slot(TWO, THREE)), 6);
+        List<QueryAttempt> result = service.query(new QueryRoomRequest(List.of(slot(TWO, THREE)), 6));
 
-        assertThat(result.status()).isEqualTo(MeetingRoomStatus.EMPTY);
-        assertThat(result.attempts()).hasSize(1);
+        assertThat(result.getLast().status()).isEqualTo(MeetingRoomStatus.EMPTY);
+        assertThat(result).hasSize(1);
     }
 
     @Test
@@ -74,9 +85,9 @@ class MeetingRoomServiceTest {
                 new MeetingRoom("room-202", "202", 8, true),
                 new MeetingRoom("room-201", "201", 6, true)), List.of()).service(CLOCK);
 
-        MeetingRoomToolResult result = service.query(List.of(slot(TWO, THREE)), 8);
+        List<QueryAttempt> result = service.query(new QueryRoomRequest(List.of(slot(TWO, THREE)), 8));
 
-        assertThat(result.attempts().getFirst().rooms()).extracting(RoomView::roomNumber)
+        assertThat(result.getFirst().rooms()).extracting(RoomView::roomNumber)
                 .containsExactly("202", "302");
     }
 
@@ -84,9 +95,9 @@ class MeetingRoomServiceTest {
     void adjacentTimeSlotsDoNotConflict() {
         MeetingRoomService service = dataWithBooking(TWO, THREE).service(CLOCK);
 
-        MeetingRoomToolResult result = service.query(List.of(slot(THREE, FOUR)), 6);
+        List<QueryAttempt> result = service.query(new QueryRoomRequest(List.of(slot(THREE, FOUR)), 6));
 
-        assertThat(result.status()).isEqualTo(MeetingRoomStatus.FOUND);
+        assertThat(result.getLast().status()).isEqualTo(MeetingRoomStatus.FOUND);
     }
 
     @Test
@@ -94,10 +105,10 @@ class MeetingRoomServiceTest {
         MeetingRoomFixture fixture = new MeetingRoomFixture();
         MeetingRoomService service = fixture.service(CLOCK);
 
-        MeetingRoomToolResult first = service.book("u1", "room-302", slot(TWO, THREE), 6, "call-1");
-        MeetingRoomToolResult second = service.book("u1", "room-302", slot(TWO, THREE), 6, "call-2");
+        BookingResult first = service.book(new BookRoomRequest("u1", "room-302", slot(TWO, THREE), 6, "call-1"));
+        BookingResult second = service.book(new BookRoomRequest("u1", "room-302", slot(TWO, THREE), 6, "call-2"));
 
-        assertThat(first.status()).isEqualTo(MeetingRoomStatus.BOOKED);
+        assertThat(first.outcome()).isEqualTo(Outcome.CREATED);
         assertThat(second.booking().bookingId()).isEqualTo(first.booking().bookingId());
         assertThat(fixture.bookings).hasSize(1);
     }
@@ -106,12 +117,13 @@ class MeetingRoomServiceTest {
     void canceledBookingCanBeBookedAgainAsNewActiveBooking() {
         MeetingRoomFixture fixture = new MeetingRoomFixture();
         MeetingRoomService service = fixture.service(CLOCK);
-        String bookingId = service.book("u1", "room-302", slot(TWO, THREE), 6, "call-1").booking().bookingId();
-        service.cancel("u1", bookingId);
+        BookRoomRequest request = new BookRoomRequest("u1", "room-302", slot(TWO, THREE), 6, "call-1");
+        String bookingId = service.book(request).booking().bookingId();
+        service.cancel(new CancelBookingRequest("u1", bookingId));
 
-        MeetingRoomToolResult retry = service.book("u1", "room-302", slot(TWO, THREE), 6, "call-2");
+        BookingResult retry = service.book(new BookRoomRequest("u1", "room-302", slot(TWO, THREE), 6, "call-2"));
 
-        assertThat(retry.status()).isEqualTo(MeetingRoomStatus.BOOKED);
+        assertThat(retry.outcome()).isEqualTo(Outcome.CREATED);
         assertThat(retry.booking().bookingId()).isNotEqualTo(bookingId);
         assertThat(retry.booking().status()).isEqualTo(BookingStatus.ACTIVE);
     }
@@ -122,7 +134,7 @@ class MeetingRoomServiceTest {
                 List.of(new MeetingRoom("room-302", "302", 8, false)), List.of());
         MeetingRoomService service = fixture.service(CLOCK);
 
-        assertThatThrownBy(() -> service.book("u1", "room-302", slot(TWO, THREE), 6, "call-1"))
+        assertThatThrownBy(() -> service.book(new BookRoomRequest("u1", "room-302", slot(TWO, THREE), 6, "call-1")))
                 .isInstanceOfSatisfying(MeetingRoomException.class,
                         error -> assertThat(error.getStatus()).isEqualTo(MeetingRoomStatus.CONFLICT));
     }
@@ -134,7 +146,7 @@ class MeetingRoomServiceTest {
         MeetingRoomService service = new MeetingRoomFixture(
                 List.of(new MeetingRoom("room-302", "302", 8, false)), List.of(booking)).service(CLOCK);
 
-        assertThatThrownBy(() -> service.reschedule("u1", "booking-1", slot(THREE, FOUR)))
+        assertThatThrownBy(() -> service.reschedule(new RescheduleBookingRequest("u1", "booking-1", slot(THREE, FOUR))))
                 .isInstanceOfSatisfying(MeetingRoomException.class,
                         error -> assertThat(error.getStatus()).isEqualTo(MeetingRoomStatus.CONFLICT));
     }
@@ -144,7 +156,7 @@ class MeetingRoomServiceTest {
         MeetingRoomFixture fixture = dataWithBooking(TWO, THREE);
         MeetingRoomService service = fixture.service(CLOCK);
 
-        assertThatThrownBy(() -> service.book("u2", "room-302", slot(TWO, THREE), 6, "call-2"))
+        assertThatThrownBy(() -> service.book(new BookRoomRequest("u2", "room-302", slot(TWO, THREE), 6, "call-2")))
                 .isInstanceOfSatisfying(MeetingRoomException.class,
                         error -> assertThat(error.getStatus()).isEqualTo(MeetingRoomStatus.CONFLICT));
         assertThat(fixture.bookings).hasSize(1);
@@ -154,7 +166,7 @@ class MeetingRoomServiceTest {
     void bookingRejectsInsufficientCapacity() {
         MeetingRoomService service = new MeetingRoomFixture().service(CLOCK);
 
-        assertThatThrownBy(() -> service.book("u1", "room-201", slot(TWO, THREE), 8, "call-1"))
+        assertThatThrownBy(() -> service.book(new BookRoomRequest("u1", "room-201", slot(TWO, THREE), 8, "call-1")))
                 .isInstanceOfSatisfying(MeetingRoomException.class,
                         error -> assertThat(error.getStatus()).isEqualTo(MeetingRoomStatus.INVALID_ARGUMENT));
     }
@@ -163,13 +175,14 @@ class MeetingRoomServiceTest {
     void cancelIsIdempotentAndChecksOwnership() {
         MeetingRoomFixture fixture = new MeetingRoomFixture();
         MeetingRoomService service = fixture.service(CLOCK);
-        String bookingId = service.book("u1", "room-302", slot(TWO, THREE), 6, "call-1").booking().bookingId();
+        BookRoomRequest request = new BookRoomRequest("u1", "room-302", slot(TWO, THREE), 6, "call-1");
+        String bookingId = service.book(request).booking().bookingId();
 
-        assertThatThrownBy(() -> service.cancel("u2", bookingId))
+        assertThatThrownBy(() -> service.cancel(new CancelBookingRequest("u2", bookingId)))
                 .isInstanceOfSatisfying(MeetingRoomException.class,
                         error -> assertThat(error.getStatus()).isEqualTo(MeetingRoomStatus.FORBIDDEN));
-        assertThat(service.cancel("u1", bookingId).status()).isEqualTo(MeetingRoomStatus.CANCELED);
-        assertThat(service.cancel("u1", bookingId).status()).isEqualTo(MeetingRoomStatus.CANCELED);
+        assertThat(service.cancel(new CancelBookingRequest("u1", bookingId)).outcome()).isEqualTo(Outcome.CANCELED);
+        assertThat(service.cancel(new CancelBookingRequest("u1", bookingId)).outcome()).isEqualTo(Outcome.CANCELED);
         assertThat(fixture.bookings).hasSize(1);
     }
 
@@ -177,10 +190,11 @@ class MeetingRoomServiceTest {
     void rescheduleConflictKeepsOriginalBooking() {
         MeetingRoomFixture fixture = new MeetingRoomFixture();
         MeetingRoomService service = fixture.service(CLOCK);
-        String first = service.book("u1", "room-302", slot(TWO, THREE), 6, "call-1").booking().bookingId();
-        service.book("u2", "room-302", slot(THREE, FOUR), 6, "call-2");
+        BookRoomRequest request = new BookRoomRequest("u1", "room-302", slot(TWO, THREE), 6, "call-1");
+        String first = service.book(request).booking().bookingId();
+        service.book(new BookRoomRequest("u2", "room-302", slot(THREE, FOUR), 6, "call-2"));
 
-        assertThatThrownBy(() -> service.reschedule("u1", first, slot(THREE, FOUR)))
+        assertThatThrownBy(() -> service.reschedule(new RescheduleBookingRequest("u1", first, slot(THREE, FOUR))))
                 .isInstanceOfSatisfying(MeetingRoomException.class,
                         error -> assertThat(error.getStatus()).isEqualTo(MeetingRoomStatus.CONFLICT));
         Booking original = fixture.bookings.stream()
@@ -193,23 +207,59 @@ class MeetingRoomServiceTest {
     void rescheduleSuccessUpdatesOnlyTime() {
         MeetingRoomFixture fixture = new MeetingRoomFixture();
         MeetingRoomService service = fixture.service(CLOCK);
-        String bookingId = service.book("u1", "room-302", slot(TWO, THREE), 6, "call-1").booking().bookingId();
+        BookRoomRequest request = new BookRoomRequest("u1", "room-302", slot(TWO, THREE), 6, "call-1");
+        String bookingId = service.book(request).booking().bookingId();
 
-        MeetingRoomToolResult result = service.reschedule("u1", bookingId, slot(THREE, FOUR));
+        BookingResult result = service.reschedule(new RescheduleBookingRequest("u1", bookingId, slot(THREE, FOUR)));
 
-        assertThat(result.status()).isEqualTo(MeetingRoomStatus.RESCHEDULED);
+        assertThat(result.outcome()).isEqualTo(Outcome.RESCHEDULED);
         assertThat(result.booking().roomId()).isEqualTo("room-302");
         assertThat(result.booking().startTime()).isEqualTo(THREE);
         assertThat(result.booking().endTime()).isEqualTo(FOUR);
     }
 
     @Test
-    void invalidTimeRangeIsRejectedBeforeQuery() {
-        MeetingRoomService service = new MeetingRoomFixture().service(CLOCK);
+    void existingBookingSurvivesRoomDeactivationAndNoOpRetriesDoNotWrite() {
+        MeetingRoom room = new MeetingRoom("room-302", "302", 8, true);
+        MeetingRoomFixture fixture = new MeetingRoomFixture(List.of(room), List.of());
+        MeetingRoomService service = fixture.service(CLOCK);
+        BookRoomRequest request = new BookRoomRequest("u1", room.getId(), slot(TWO, THREE), 6, null);
+        BookingResult first = service.book(request);
+        room.setActive(false);
 
-        assertThatThrownBy(() -> service.query(List.of(slot(THREE, TWO)), 6))
-                .isInstanceOfSatisfying(MeetingRoomException.class,
-                        error -> assertThat(error.getStatus()).isEqualTo(MeetingRoomStatus.INVALID_ARGUMENT));
+        BookingResult retry = service.book(request);
+        assertThat(retry.outcome()).isEqualTo(Outcome.ALREADY_BOOKED);
+        assertThat(retry.booking()).isEqualTo(first.booking());
+        RescheduleBookingRequest same = new RescheduleBookingRequest("u1", first.booking().bookingId(), request.slot());
+        assertThat(service.reschedule(same).outcome()).isEqualTo(Outcome.TIME_UNCHANGED);
+        assertThat(fixture.bookings).hasSize(1);
+        verify(fixture.bookingMapper, never()).update(any(Booking.class));
+    }
+
+    @Test
+    void invalidTimeRangeIsRejectedBeforeQuery() {
+        MeetingRoomFixture fixture = new MeetingRoomFixture();
+        MeetingRoomService service = fixture.service(CLOCK);
+        QueryRoomRequest request = new QueryRoomRequest(List.of(slot(TWO, THREE), slot(THREE, TWO)), 6);
+
+        assertThatThrownBy(() -> service.query(request)).isInstanceOf(ConstraintViolationException.class);
+        verifyNoInteractions(fixture.roomMapper, fixture.bookingMapper);
+    }
+
+    @Test
+    void invalidRequestsNeverReachMappers() {
+        MeetingRoomFixture fixture = new MeetingRoomFixture();
+        MeetingRoomService service = fixture.service(CLOCK);
+
+        assertThatThrownBy(() -> service.query(new QueryRoomRequest(List.of(), 6)))
+                .isInstanceOf(ConstraintViolationException.class);
+        assertThatThrownBy(() -> service.book(new BookRoomRequest("u1", "room-302", slot(TWO, THREE), 0, null)))
+                .isInstanceOf(ConstraintViolationException.class);
+        assertThatThrownBy(() -> service.cancel(new CancelBookingRequest("u1", " ")))
+                .isInstanceOf(ConstraintViolationException.class);
+        assertThatThrownBy(() -> service.reschedule(new RescheduleBookingRequest("u1", "b1", null)))
+                .isInstanceOf(ConstraintViolationException.class);
+        verifyNoInteractions(fixture.roomMapper, fixture.bookingMapper);
     }
 
     private TimeSlot slot(LocalTime start, LocalTime end) {

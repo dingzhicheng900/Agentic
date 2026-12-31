@@ -30,16 +30,25 @@ public record MeetingRoomToolResult(
         attempts = attempts == null ? List.of() : List.copyOf(attempts);
     }
 
-    /** 例：MeetingRoomToolResult.found(attempts) 表示首选或备选已命中。 */
-    public static MeetingRoomToolResult found(List<QueryAttempt> attempts) {
-        return new MeetingRoomToolResult(MeetingRoomStatus.FOUND, "查询到符合要求的空闲会议室", attempts, null);
-    }
-
-    public static MeetingRoomToolResult empty(List<QueryAttempt> attempts) {
+    public static MeetingRoomToolResult from(List<QueryAttempt> attempts) {
+        if (attempts.getLast().status() == MeetingRoomStatus.FOUND) {
+            return new MeetingRoomToolResult(MeetingRoomStatus.FOUND, "查询到符合要求的空闲会议室", attempts, null);
+        }
         return new MeetingRoomToolResult(MeetingRoomStatus.EMPTY, "所有已查询时间段都没有符合要求的空房", attempts, null);
     }
 
-    public static MeetingRoomToolResult booking(MeetingRoomStatus status, String message, BookingView booking) {
+    public static MeetingRoomToolResult from(BookingResult result) {
+        BookingView view = result.booking();
+        return switch (result.outcome()) {
+            case CREATED -> booking(MeetingRoomStatus.BOOKED, "预订成功", view);
+            case ALREADY_BOOKED -> booking(MeetingRoomStatus.BOOKED, "该预订已存在", view);
+            case CANCELED -> booking(MeetingRoomStatus.CANCELED, "预订已取消", view);
+            case RESCHEDULED -> booking(MeetingRoomStatus.RESCHEDULED, "改期成功", view);
+            case TIME_UNCHANGED -> booking(MeetingRoomStatus.RESCHEDULED, "预订时间未变化", view);
+        };
+    }
+
+    private static MeetingRoomToolResult booking(MeetingRoomStatus status, String message, BookingView booking) {
         return new MeetingRoomToolResult(status, message, List.of(), booking);
     }
 

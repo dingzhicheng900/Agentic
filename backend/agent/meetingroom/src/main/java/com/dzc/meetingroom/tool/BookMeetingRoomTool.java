@@ -1,8 +1,7 @@
 package com.dzc.meetingroom.tool;
 
-import com.dzc.meetingroom.enums.MeetingRoomStatus;
-import com.dzc.meetingroom.exception.MeetingRoomException;
-import com.dzc.meetingroom.dto.TimeSlot;
+import com.dzc.meetingroom.dto.MeetingRoomToolResult;
+import com.dzc.meetingroom.dto.request.BookRoomRequest;
 import com.dzc.meetingroom.service.MeetingRoomService;
 import com.dzc.meetingroom.support.MeetingRoomToolSupport;
 import io.agentscope.core.message.ToolResultBlock;
@@ -48,31 +47,15 @@ public class BookMeetingRoomTool extends ToolBase {
 
     @Override
     public Mono<ToolResultBlock> callAsync(ToolCallParam param) {
-        try {
-            String userId = MeetingRoomToolSupport.userId(param);
-            if (userId == null || userId.isBlank()) {
-                throw new MeetingRoomException(MeetingRoomStatus.FORBIDDEN, "缺少登录用户，无法预订");
-            }
+        return MeetingRoomToolSupport.execute(param, () -> {
             Map<String, Object> input = param.getInput();
-            String roomId = MeetingRoomToolSupport.text(input, "roomId");
-            Integer attendees = MeetingRoomToolSupport.integer(input, "attendees");
-            if (roomId == null || attendees == null) {
-                throw MeetingRoomToolSupport.invalid("roomId 和 attendees 必填");
-            }
-            TimeSlot slot = slot(input);
-            return Mono.just(MeetingRoomToolSupport.result(param,
-                    service.book(userId, roomId, slot, attendees, UUID.randomUUID().toString())));
-        } catch (MeetingRoomException e) {
-            return Mono.just(MeetingRoomToolSupport.failure(param, e));
-        }
-    }
-
-    private TimeSlot slot(Map<String, Object> input) {
-        TimeSlot slot = TimeSlot.of(MeetingRoomToolSupport.date(input, "date"),
-                MeetingRoomToolSupport.time(input, "startTime"), MeetingRoomToolSupport.time(input, "endTime"));
-        if (!slot.isValid()) {
-            throw MeetingRoomToolSupport.invalid("日期、开始时间和结束时间必须完整且结束晚于开始");
-        }
-        return slot;
+            BookRoomRequest request = new BookRoomRequest(
+                    MeetingRoomToolSupport.requiredUser(param, "缺少登录用户，无法预订"),
+                    MeetingRoomToolSupport.text(input, "roomId"),
+                    MeetingRoomToolSupport.slot(input),
+                    MeetingRoomToolSupport.integer(input, "attendees"),
+                    UUID.randomUUID().toString());
+            return MeetingRoomToolResult.from(service.book(request));
+        });
     }
 }

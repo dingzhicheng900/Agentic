@@ -7,6 +7,8 @@ import com.dzc.meetingroom.enums.BookingStatus;
 import com.dzc.meetingroom.mapper.BookingMapper;
 import com.dzc.meetingroom.mapper.MeetingRoomMapper;
 import com.dzc.meetingroom.service.MeetingRoomService;
+import org.springframework.aop.framework.ProxyFactory;
+import org.springframework.validation.beanvalidation.MethodValidationInterceptor;
 
 import java.time.Clock;
 import java.util.ArrayList;
@@ -21,6 +23,8 @@ import static org.mockito.Mockito.when;
 
 /** 工具与评测集共用的测试数据。真实 SQL 和事务由 WebAgent 的 PostgreSQL 集成测试覆盖。 */
 class MeetingRoomFixture {
+
+    private static final MethodValidationInterceptor VALIDATION = new MethodValidationInterceptor();
 
     final MeetingRoomMapper roomMapper = mock(MeetingRoomMapper.class);
     final BookingMapper bookingMapper = mock(BookingMapper.class);
@@ -51,7 +55,10 @@ class MeetingRoomFixture {
     }
 
     MeetingRoomService service(Clock clock) {
-        return new MeetingRoomService(roomMapper, bookingMapper, clock);
+        // 单元测试不启动 Spring Boot，显式启用和生产环境一致的方法校验。
+        ProxyFactory factory = new ProxyFactory(new MeetingRoomService(roomMapper, bookingMapper, clock));
+        factory.addAdvice(VALIDATION);
+        return (MeetingRoomService) factory.getProxy();
     }
 
     static List<MeetingRoom> defaultRooms() {

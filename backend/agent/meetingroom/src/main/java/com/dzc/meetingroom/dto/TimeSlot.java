@@ -1,6 +1,7 @@
 package com.dzc.meetingroom.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -23,6 +24,7 @@ public record TimeSlot(
         return new TimeSlot(date, startTime, endTime);
     }
 
+    @AssertTrue(message = "时间段必须包含日期、开始时间和结束时间，且结束时间必须晚于开始时间")
     public boolean isValid() {
         return date != null && startTime != null && endTime != null && endTime.isAfter(startTime);
     }

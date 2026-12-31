@@ -6,7 +6,7 @@
 
 ## P0 语义矛盾，先修（会误导后来者）
 
-- [ ] **3. 删掉 `operationId`（待拍板）** — `entity/Booking.java`、`service/MeetingRoomService.java`、`tool/BookMeetingRoomTool.java:64`
+- [ ] **3. 删掉 `operationId`（待拍板）** — `entity/Booking.java`、`dto/request/BookRoomRequest.java`、`tool/BookMeetingRoomTool.java`
   推荐整字段删除。决定性理由：它每次是随机 UUID、任何判断都不读它，`Booking` 注释自己说「不参与幂等判断」，
   唯一约束却按幂等键 `(userId, operationId)` 判重——现在是无信息量的死数据 + 一条数据库唯一约束。
   代价：改动面波及 `src/test/resources/meetingroom/eval-cases.json` 与 3 个测试类。
@@ -19,31 +19,27 @@
 
 ## P2 健壮性
 
-- [ ] **6. 工具层未知异常兜底** — `support/MeetingRoomToolSupport.java:29`
-  四个 `callAsync` 目前只 catch `MeetingRoomException`，加一层把未知 `RuntimeException` 映射成 `SOURCE_FAILURE`
-  （提示词要求失败不能说成「无房」或「成功」）。
-  验收：新增测试——Mapper 抛非业务异常时，工具结果状态为 `SOURCE_FAILURE`。
+- [ ] **6. 确定其他运行时异常的处理方式** — `support/MeetingRoomToolSupport.java`
+  工具已统一处理参数校验、业务异常、Spring 数据访问和事务异常。后两类返回 `SOURCE_FAILURE`，其余运行时异常仍由框架处理。
 
 - [ ] **7. `MeetingRoomException` 支持 cause** — `exception/MeetingRoomException.java`
   增加 `(status, message, cause)` 构造器，转换存储异常时保留原始原因。
 
-- [ ] **8. `integer()` 不再静默截断小数** — `support/MeetingRoomToolSupport.java:58`
-  浮点带小数时返回 null（走「必须是整数」错误），`6.0` 仍接受。
-  验收：新增测试 `minAttendees: 6.7` → `INVALID_ARGUMENT`。
+- [x] **8. 人数解析保留整数语义** — `support/MeetingRoomToolSupport.java`
+  `6.0` 仍可用，`6.7` 和超出 int 范围的数值返回 `INVALID_ARGUMENT`。
 
 ## P3 去重与结构（可延后）
 
-- [ ] **9. 提取 `requiredUser(param)` 与 `slot(input)` 到 support**
-  消除三处逐字重复的登录用户校验（`tool/BookMeetingRoomTool.java:52`、`tool/CancelMeetingRoomBookingTool.java:46`、`tool/RescheduleMeetingRoomBookingTool.java:50`）和两处时间段解析。
-  验收：三个工具内不再出现 `getRuntimeContext()` 与 `TimeSlot.of(...)`。
+- [x] **9. 登录用户与时段解析移到 MeetingRoomToolSupport**
+  三个写工具共用 `requiredUser`，所有时段都经 `slot` 解析，起止时间关系由 `TimeSlot` 的校验约束检查。
 
 - [ ] **10. 补 `meetingroom/README.md`**
   写三件事：Service 直接调用 Mapper，预订和改期在事务内按房间加锁、`MeetingRoomStatus` 的两个维度（结果态 vs 错误类）、评测集怎么加条目。
   依据：根 `AGENTS.md` 约定细节放各目录自己的文档，目前本目录只有 pom 与源码。
 
-## 明确不做
+## 已确定的职责划分
 
-- **幂等重复与首次成功的可判定性**（重复预订仍返回 `BOOKED`、重复取消仍返回 `CANCELED`、改期时间未变仍返回 `RESCHEDULED`）：
-  不做。当前只有提示词驱动的模型一个消费者，读 message 足够；加 `alreadyExisted` 字段是给未来需求预留，等出现第二个消费者再说。
-- **service 返回工具 DTO**（`MeetingRoomService` 直接返回 `MeetingRoomToolResult`）、**包结构重整**（`support` 挪到 `tool/support`）、
-  **状态枚举拆成结果态与错误类两个**：等模块长大或出现第二个消费者再动，现在改动是纯成本。
+- `MeetingRoomService` 接收请求对象，返回 `List<QueryAttempt>` 或 `BookingResult`。通过 Spring 注入的服务调用，保证方法校验和写事务生效。
+- `BookingValidator` 基于传入的房间、预订和重叠记录判断业务规则，数据查询和行锁由 Service 调用 Mapper 完成。
+- 工具层使用 `MeetingRoomToolResult.from` 映射结果。重复预订仍返回 `BOOKED`，重复取消返回 `CANCELED`，改期时间未变返回 `RESCHEDULED`。
+- 保留现有 `support` 包和统一的 `MeetingRoomStatus` 枚举。

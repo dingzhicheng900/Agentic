@@ -1,8 +1,7 @@
 package com.dzc.meetingroom.tool;
 
-import com.dzc.meetingroom.enums.MeetingRoomStatus;
-import com.dzc.meetingroom.exception.MeetingRoomException;
-import com.dzc.meetingroom.dto.TimeSlot;
+import com.dzc.meetingroom.dto.MeetingRoomToolResult;
+import com.dzc.meetingroom.dto.request.RescheduleBookingRequest;
 import com.dzc.meetingroom.service.MeetingRoomService;
 import com.dzc.meetingroom.support.MeetingRoomToolSupport;
 import io.agentscope.core.message.ToolResultBlock;
@@ -46,24 +45,13 @@ public class RescheduleMeetingRoomBookingTool extends ToolBase {
 
     @Override
     public Mono<ToolResultBlock> callAsync(ToolCallParam param) {
-        try {
-            String userId = MeetingRoomToolSupport.userId(param);
-            if (userId == null || userId.isBlank()) {
-                throw new MeetingRoomException(MeetingRoomStatus.FORBIDDEN, "缺少登录用户，无法改期");
-            }
+        return MeetingRoomToolSupport.execute(param, () -> {
             Map<String, Object> input = param.getInput();
-            String bookingId = MeetingRoomToolSupport.text(input, "bookingId");
-            if (bookingId == null) {
-                throw MeetingRoomToolSupport.invalid("bookingId 必填");
-            }
-            TimeSlot slot = TimeSlot.of(MeetingRoomToolSupport.date(input, "date"),
-                    MeetingRoomToolSupport.time(input, "startTime"), MeetingRoomToolSupport.time(input, "endTime"));
-            if (!slot.isValid()) {
-                throw MeetingRoomToolSupport.invalid("日期、开始时间和结束时间必须完整且结束晚于开始");
-            }
-            return Mono.just(MeetingRoomToolSupport.result(param, service.reschedule(userId, bookingId, slot)));
-        } catch (MeetingRoomException e) {
-            return Mono.just(MeetingRoomToolSupport.failure(param, e));
-        }
+            RescheduleBookingRequest request = new RescheduleBookingRequest(
+                    MeetingRoomToolSupport.requiredUser(param, "缺少登录用户，无法改期"),
+                    MeetingRoomToolSupport.text(input, "bookingId"),
+                    MeetingRoomToolSupport.slot(input));
+            return MeetingRoomToolResult.from(service.reschedule(request));
+        });
     }
 }

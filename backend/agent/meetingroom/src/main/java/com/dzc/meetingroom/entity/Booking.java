@@ -1,5 +1,7 @@
 package com.dzc.meetingroom.entity;
 
+import com.dzc.meetingroom.dto.TimeSlot;
+import com.dzc.meetingroom.dto.request.BookRoomRequest;
 import com.dzc.meetingroom.enums.BookingStatus;
 import com.mybatisflex.annotation.Column;
 import com.mybatisflex.annotation.Id;
@@ -9,6 +11,7 @@ import lombok.Data;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.UUID;
 
 /**
  * 预订表实体（meeting_room_bookings）。id 是应用生成的 uuid；取消保留记录（status = CANCELED），
@@ -52,4 +55,36 @@ public class Booking {
 
     @Column(comment = "最后更新时间，毫秒时间戳（UTC）")
     private Long updatedAt;
+
+    public static Booking create(BookRoomRequest request, long now) {
+        TimeSlot slot = request.slot();
+        return new Booking(UUID.randomUUID().toString(), request.userId(), request.roomId(),
+                slot.date(), slot.startTime(), slot.endTime(), request.attendees(), BookingStatus.ACTIVE,
+                request.operationId(), now, now);
+    }
+
+    public boolean matches(BookRoomRequest request) {
+        return userId.equals(request.userId()) && roomId.equals(request.roomId())
+                && attendees.equals(request.attendees()) && sameSlot(request.slot());
+    }
+
+    public boolean sameSlot(TimeSlot slot) {
+        return bookingDate.equals(slot.date()) && startTime.equals(slot.startTime()) && endTime.equals(slot.endTime());
+    }
+
+    public boolean isActive() {
+        return status == BookingStatus.ACTIVE;
+    }
+
+    public void cancel(long now) {
+        status = BookingStatus.CANCELED;
+        updatedAt = now;
+    }
+
+    public void reschedule(TimeSlot slot, long now) {
+        bookingDate = slot.date();
+        startTime = slot.startTime();
+        endTime = slot.endTime();
+        updatedAt = now;
+    }
 }

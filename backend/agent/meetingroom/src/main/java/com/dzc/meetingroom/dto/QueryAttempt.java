@@ -23,4 +23,8 @@ public record QueryAttempt(
     public QueryAttempt {
         rooms = List.copyOf(rooms);
     }
+
+    public static QueryAttempt of(TimeSlot slot, List<RoomView> rooms) {
+        return new QueryAttempt(slot, rooms.isEmpty() ? MeetingRoomStatus.EMPTY : MeetingRoomStatus.FOUND, rooms);
+    }
 }

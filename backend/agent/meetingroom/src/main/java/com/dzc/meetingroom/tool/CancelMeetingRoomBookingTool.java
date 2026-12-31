@@ -1,7 +1,7 @@
 package com.dzc.meetingroom.tool;
 
-import com.dzc.meetingroom.enums.MeetingRoomStatus;
-import com.dzc.meetingroom.exception.MeetingRoomException;
+import com.dzc.meetingroom.dto.MeetingRoomToolResult;
+import com.dzc.meetingroom.dto.request.CancelBookingRequest;
 import com.dzc.meetingroom.service.MeetingRoomService;
 import com.dzc.meetingroom.support.MeetingRoomToolSupport;
 import io.agentscope.core.message.ToolResultBlock;
@@ -42,18 +42,11 @@ public class CancelMeetingRoomBookingTool extends ToolBase {
 
     @Override
     public Mono<ToolResultBlock> callAsync(ToolCallParam param) {
-        try {
-            String userId = MeetingRoomToolSupport.userId(param);
-            if (userId == null || userId.isBlank()) {
-                throw new MeetingRoomException(MeetingRoomStatus.FORBIDDEN, "缺少登录用户，无法取消预订");
-            }
-            String bookingId = MeetingRoomToolSupport.text(param.getInput(), "bookingId");
-            if (bookingId == null) {
-                throw MeetingRoomToolSupport.invalid("bookingId 必填");
-            }
-            return Mono.just(MeetingRoomToolSupport.result(param, service.cancel(userId, bookingId)));
-        } catch (MeetingRoomException e) {
-            return Mono.just(MeetingRoomToolSupport.failure(param, e));
-        }
+        return MeetingRoomToolSupport.execute(param, () -> {
+            CancelBookingRequest request = new CancelBookingRequest(
+                    MeetingRoomToolSupport.requiredUser(param, "缺少登录用户，无法取消预订"),
+                    MeetingRoomToolSupport.text(param.getInput(), "bookingId"));
+            return MeetingRoomToolResult.from(service.cancel(request));
+        });
     }
 }

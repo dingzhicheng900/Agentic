@@ -1,5 +1,7 @@
 package com.dzc.meetingroom.dto;
 
+import com.dzc.meetingroom.entity.Booking;
+import com.dzc.meetingroom.entity.MeetingRoom;
 import com.dzc.meetingroom.enums.BookingStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -40,4 +42,10 @@ public record BookingView(
         @Schema(description = "预订状态：ACTIVE 有效，CANCELED 已取消",
                 allowableValues = {"ACTIVE", "CANCELED"}, accessMode = Schema.AccessMode.READ_ONLY)
         BookingStatus status) {
+
+    public static BookingView from(MeetingRoom room, Booking booking) {
+        return new BookingView(booking.getId(), room.getId(), room.getRoomNumber(), room.getCapacity(),
+                booking.getBookingDate(), booking.getStartTime(), booking.getEndTime(),
+                booking.getAttendees(), booking.getStatus());
+    }
 }

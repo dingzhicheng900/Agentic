@@ -2,13 +2,22 @@ package com.dzc.meetingroom;
 
 import com.dzc.meetingroom.dto.MeetingRoomToolResult;
 import com.dzc.meetingroom.dto.RoomView;
-import com.dzc.meetingroom.enums.BookingStatus;
-import com.dzc.meetingroom.exception.MeetingRoomException;
 import com.dzc.meetingroom.entity.Booking;
 import com.dzc.meetingroom.entity.MeetingRoom;
-import com.dzc.meetingroom.dto.TimeSlot;
+import com.dzc.meetingroom.enums.BookingStatus;
 import com.dzc.meetingroom.service.MeetingRoomService;
+import com.dzc.meetingroom.tool.BookMeetingRoomTool;
+import com.dzc.meetingroom.tool.CancelMeetingRoomBookingTool;
+import com.dzc.meetingroom.tool.MeetingRoomQueryTool;
+import com.dzc.meetingroom.tool.RescheduleMeetingRoomBookingTool;
+import io.agentscope.core.agent.RuntimeContext;
+import io.agentscope.core.message.TextBlock;
+import io.agentscope.core.message.ToolResultBlock;
+import io.agentscope.core.message.ToolUseBlock;
+import io.agentscope.core.tool.ToolBase;
+import io.agentscope.core.tool.ToolCallParam;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -21,6 +30,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,13 +69,16 @@ class MeetingRoomEvaluationDatasetTest {
 
             MeetingRoomFixture fixture = fixture(testCase);
             MeetingRoomService service = fixture.service(Clock.systemUTC());
-            String actual = execute(service, testCase);
-            String expected = testCase.get("expectedStatus").asText();
-            assertThat(actual).as("评测 %s", id).isEqualTo(expected);
+            MeetingRoomToolResult result = execute(service, testCase);
+            String actual = result.status().name();
+            assertThat(actual).as("评测 %s", id).isEqualTo(testCase.get("expectedStatus").asText());
+            if (testCase.path("repeat").asBoolean(false)) {
+                MeetingRoomToolResult repeated = execute(service, testCase);
+                assertThat(repeated.status()).isEqualTo(result.status());
+                assertThat(repeated.booking()).isEqualTo(result.booking());
+            }
 
             if (testCase.has("expectedAttempts")) {
-                JsonNode input = testCase.get("input");
-                MeetingRoomToolResult result = service.query(slots(input), input.get("minAttendees").asInt());
                 assertThat(result.attempts()).as("评测 %s 的查询次数", id)
                         .hasSize(testCase.get("expectedAttempts").asInt());
                 if (testCase.has("expectedRoomNumbers")) {
@@ -92,39 +105,25 @@ class MeetingRoomEvaluationDatasetTest {
                 + String.join("\n", report) + "\n");
     }
 
-    private String execute(MeetingRoomService service, JsonNode testCase) {
-        String tool = testCase.get("tool").isNull() ? null : testCase.get("tool").asText();
-        if (tool == null) {
-            return "NEED_INFO";
-        }
-        JsonNode input = testCase.get("input");
-        try {
-            return switch (tool) {
-                case "query_meeting_rooms" -> service.query(slots(input), input.get("minAttendees").asInt()).status().name();
-                case "book_meeting_room" -> {
-                    MeetingRoomToolResult first = service.book(input.get("userId").asText(), input.get("roomId").asText(),
-                            slot(input), input.get("attendees").asInt(), input.get("operationId").asText());
-                    if (testCase.path("repeat").asBoolean(false)) {
-                        MeetingRoomToolResult second = service.book(input.get("userId").asText(), input.get("roomId").asText(),
-                                slot(input), input.get("attendees").asInt(), input.get("operationId").asText());
-                        assertThat(second.booking().bookingId()).isEqualTo(first.booking().bookingId());
-                    }
-                    yield first.status().name();
-                }
-                case "cancel_meeting_booking" -> {
-                    MeetingRoomToolResult first = service.cancel(input.get("userId").asText(), input.get("bookingId").asText());
-                    if (testCase.path("repeat").asBoolean(false)) {
-                        service.cancel(input.get("userId").asText(), input.get("bookingId").asText());
-                    }
-                    yield first.status().name();
-                }
-                case "reschedule_meeting_booking" -> service.reschedule(input.get("userId").asText(),
-                        input.get("bookingId").asText(), slot(input)).status().name();
-                default -> throw new IllegalArgumentException("未知评测工具：" + tool);
-            };
-        } catch (MeetingRoomException e) {
-            return e.getStatus().name();
-        }
+    private MeetingRoomToolResult execute(MeetingRoomService service, JsonNode testCase) throws Exception {
+        String name = testCase.get("tool").asText();
+        ToolBase tool = switch (name) {
+            case "query_meeting_rooms" -> new MeetingRoomQueryTool(service);
+            case "book_meeting_room" -> new BookMeetingRoomTool(service);
+            case "cancel_meeting_booking" -> new CancelMeetingRoomBookingTool(service);
+            case "reschedule_meeting_booking" -> new RescheduleMeetingRoomBookingTool(service);
+            default -> throw new IllegalArgumentException("未知评测工具：" + name);
+        };
+        Map<String, Object> input = JSON.convertValue(testCase.get("input"), new TypeReference<>() {});
+        String userId = (String) input.remove("userId");
+        input.remove("operationId");
+        ToolCallParam param = ToolCallParam.builder()
+                .toolUseBlock(new ToolUseBlock(testCase.get("id").asText(), name, input))
+                .input(input)
+                .runtimeContext(RuntimeContext.builder().userId(userId).sessionId("eval").build())
+                .build();
+        ToolResultBlock block = tool.callAsync(param).block();
+        return JSON.readValue(((TextBlock) block.getOutput().getFirst()).getText(), MeetingRoomToolResult.class);
     }
 
     private MeetingRoomFixture fixture(JsonNode testCase) {
@@ -147,20 +146,6 @@ class MeetingRoomEvaluationDatasetTest {
                     "eval-seed", 0L, 0L));
         }
         return new MeetingRoomFixture(rooms, bookings);
-    }
-
-    private List<TimeSlot> slots(JsonNode input) {
-        List<TimeSlot> slots = new ArrayList<>();
-        for (JsonNode slot : input.get("slots")) {
-            slots.add(TimeSlot.of(LocalDate.parse(slot.get("date").asText()),
-                    LocalTime.parse(slot.get("startTime").asText()), LocalTime.parse(slot.get("endTime").asText())));
-        }
-        return slots;
-    }
-
-    private TimeSlot slot(JsonNode input) {
-        return TimeSlot.of(LocalDate.parse(input.get("date").asText()),
-                LocalTime.parse(input.get("startTime").asText()), LocalTime.parse(input.get("endTime").asText()));
     }
 
     private List<String> strings(JsonNode array) {

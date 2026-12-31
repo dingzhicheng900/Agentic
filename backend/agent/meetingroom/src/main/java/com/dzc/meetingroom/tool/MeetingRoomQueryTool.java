@@ -1,8 +1,10 @@
 package com.dzc.meetingroom.tool;
 
-import com.dzc.meetingroom.exception.MeetingRoomException;
+import com.dzc.meetingroom.dto.MeetingRoomToolResult;
+import com.dzc.meetingroom.dto.request.QueryRoomRequest;
 import com.dzc.meetingroom.service.MeetingRoomService;
 import com.dzc.meetingroom.support.MeetingRoomToolSupport;
+import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.permission.PermissionContextState;
 import io.agentscope.core.permission.PermissionDecision;
 import io.agentscope.core.tool.ToolBase;
@@ -53,17 +55,13 @@ public class MeetingRoomQueryTool extends ToolBase {
     }
 
     @Override
-    public Mono<io.agentscope.core.message.ToolResultBlock> callAsync(ToolCallParam param) {
-        try {
+    public Mono<ToolResultBlock> callAsync(ToolCallParam param) {
+        return MeetingRoomToolSupport.execute(param, () -> {
             Map<String, Object> input = param.getInput();
-            Integer attendees = MeetingRoomToolSupport.integer(input, "minAttendees");
-            if (attendees == null) {
-                throw MeetingRoomToolSupport.invalid("minAttendees 必须是大于 0 的整数");
-            }
-            return Mono.just(MeetingRoomToolSupport.result(param,
-                    service.query(MeetingRoomToolSupport.slots(input.get("slots")), attendees)));
-        } catch (MeetingRoomException e) {
-            return Mono.just(MeetingRoomToolSupport.failure(param, e));
-        }
+            QueryRoomRequest request = new QueryRoomRequest(
+                    MeetingRoomToolSupport.slots(input.get("slots")),
+                    MeetingRoomToolSupport.integer(input, "minAttendees"));
+            return MeetingRoomToolResult.from(service.query(request));
+        });
     }
 }
