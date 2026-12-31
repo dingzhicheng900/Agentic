@@ -2,8 +2,10 @@ package com.dzc.webagent.config;
 
 import com.dzc.a2a.nacos.discovery.NacosAgentCatalog;
 import com.dzc.meetingroom.dto.MeetingRoomToolResult;
-import com.dzc.meetingroom.repository.MeetingRoomData;
-import com.dzc.meetingroom.repository.MeetingRoomRepository;
+import com.dzc.meetingroom.entity.Booking;
+import com.dzc.meetingroom.entity.MeetingRoom;
+import com.dzc.meetingroom.mapper.BookingMapper;
+import com.dzc.meetingroom.mapper.MeetingRoomMapper;
 import com.dzc.webagent.observability.AgentMetricsMiddleware;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.agui.event.AguiEvent;
@@ -44,10 +46,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** 走生产装配和真实 Harness，脚本模型只根据实际收到的历史选房，不在父任务里补传查询结果。 */
 @ResourceLock(Resources.SYSTEM_PROPERTIES)
@@ -64,7 +69,9 @@ class MeetingRoomDelegationTest {
     private final ScriptedModel model = new ScriptedModel();
     private final AgentMetricsMiddleware metrics = new AgentMetricsMiddleware(new SimpleMeterRegistry());
     private String previousHome;
-    private MeetingRoomRepository repository;
+    private final MeetingRoomMapper roomMapper = mock(MeetingRoomMapper.class);
+    private final BookingMapper bookingMapper = mock(BookingMapper.class);
+    private final List<Booking> bookings = new CopyOnWriteArrayList<>();
     private MeetingRoomAssistant assistant;
     private HarnessAgent parent;
     private AguiRequestProcessor processor;
@@ -72,13 +79,21 @@ class MeetingRoomDelegationTest {
     @BeforeEach
     void setup() {
         previousHome = System.setProperty("agentscope.state.home", dir.resolve("state").toString());
-        repository = new InMemoryMeetingRoomRepository(MeetingRoomData.initialData());
+        MeetingRoom second = new MeetingRoom("room-202", "202", 8, true);
+        when(roomMapper.findAvailable(any(), eq(6))).thenReturn(List.of(
+                new MeetingRoom("room-201", "201", 6, true), second,
+                new MeetingRoom("room-302", "302", 8, true), new MeetingRoom("room-501", "501", 12, true)));
+        when(roomMapper.lockById("room-202")).thenReturn(second);
+        when(bookingMapper.insert(any(Booking.class))).thenAnswer(call -> {
+            bookings.add(call.getArgument(0));
+            return 1;
+        });
         start();
     }
 
     private void start() {
         assistant = config.meetingRoomAssistant(model, dir.toString(), metrics,
-                config.meetingRoomService(repository));
+                config.meetingRoomService(roomMapper, bookingMapper));
         var catalog = config.a2uiCatalog();
         // 未配 NACOS_SERVER_ADDR：委派链路关闭，a2a_delegate 不注册（HTTP 客户端由调用方持有并关闭）
         try (HttpClient unused = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2))
@@ -104,7 +119,7 @@ class MeetingRoomDelegationTest {
     void parentCannotExecuteMeetingToolsAndOtherChildrenDoNotInheritThem() {
         turn("u1", "s1", "直接调用预订工具");
         assertThat(model.childTools).isEmpty();
-        assertThat(repository.read().bookings()).isEmpty();
+        assertThat(bookings).isEmpty();
         var context = RuntimeContext.builder().userId("u1").sessionId("s1").build();
         for (String id : List.of("general-purpose", "researcher")) {
             try (var sibling = (HarnessAgent) parent.getSubagentAgentManager().createAgent(id, context)) {
@@ -121,14 +136,14 @@ class MeetingRoomDelegationTest {
         assertThat(model.lastResult).contains("NEED_INFO");
         turn("u1", "s1", END);
         assertThat(model.lastResult).contains("201、202、302、501").doesNotContain("room-202");
-        assertThat(repository.read().bookings()).isEmpty();
+        assertThat(bookings).isEmpty();
         // 保留状态目录，重建父子实例。第三轮只能靠恢复的子会话拿到原始 roomId。
         parent.close();
         assistant.close();
         start();
         turn("u1", "s1", BOOK);
         assertThat(model.lastResult).contains("预订成功");
-        assertThat(repository.read().bookings()).singleElement().satisfies(booking -> {
+        assertThat(bookings).singleElement().satisfies(booking -> {
             assertThat(booking.getUserId()).isEqualTo("u1");
             assertThat(booking.getRoomId()).isEqualTo("room-202");
             assertThat(booking.getAttendees()).isEqualTo(6);
@@ -173,27 +188,6 @@ class MeetingRoomDelegationTest {
         var events = processor.process(request).events().collectList().block(Duration.ofSeconds(15));
         assertThat(events).noneMatch(AguiEvent.RunError.class::isInstance)
                 .anyMatch(AguiEvent.RunFinished.class::isInstance);
-    }
-
-    /** 本测试只验证委派链路与持久化后的业务数据，不依赖数据库，使用内存仓库。 */
-    private static final class InMemoryMeetingRoomRepository implements MeetingRoomRepository {
-        private MeetingRoomData data;
-
-        InMemoryMeetingRoomRepository(MeetingRoomData data) {
-            this.data = data;
-        }
-
-        @Override
-        public synchronized MeetingRoomData read() {
-            return data;
-        }
-
-        @Override
-        public synchronized <T> T update(Function<MeetingRoomData, Update<T>> updater) {
-            Update<T> update = updater.apply(data);
-            data = update.data();
-            return update.result();
-        }
     }
 
     private static final class ScriptedModel extends ChatModelBase {

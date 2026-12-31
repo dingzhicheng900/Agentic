@@ -6,7 +6,6 @@ import com.dzc.meetingroom.enums.BookingStatus;
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
 import com.dzc.meetingroom.entity.Booking;
 import com.dzc.meetingroom.entity.MeetingRoom;
-import com.dzc.meetingroom.repository.MeetingRoomData;
 import com.dzc.meetingroom.service.MeetingRoomService;
 import com.dzc.meetingroom.tool.BookMeetingRoomTool;
 import com.dzc.meetingroom.tool.CancelMeetingRoomBookingTool;
@@ -64,9 +63,9 @@ class MeetingRoomHarnessBehaviorTest {
     void harnessExecutesQueryToolAndRecordsOrderedAttempts() throws Exception {
         Booking booking = new Booking("booking-1", "u1", "room-302", DATE, LocalTime.of(14, 0),
                 LocalTime.of(15, 0), 6, BookingStatus.ACTIVE, "seed", 0L, 0L);
-        MeetingRoomData data = new MeetingRoomData(
+        MeetingRoomFixture fixture = new MeetingRoomFixture(
                 List.of(new MeetingRoom("room-302", "302", 8, true)), List.of(booking));
-        MeetingRoomService service = new MeetingRoomService(new InMemoryMeetingRoomRepository(data), Clock.systemUTC());
+        MeetingRoomService service = fixture.service(Clock.systemUTC());
         ScriptedQueryModel model = new ScriptedQueryModel();
         HarnessAgent agent = harness(model, service);
         try {
@@ -86,8 +85,7 @@ class MeetingRoomHarnessBehaviorTest {
 
     @Test
     void defaultInheritanceLeavesMeetingToolsOnParent() {
-        MeetingRoomService service = new MeetingRoomService(
-                new InMemoryMeetingRoomRepository(MeetingRoomData.initialData()), Clock.systemUTC());
+        MeetingRoomService service = new MeetingRoomFixture().service(Clock.systemUTC());
         HarnessAgent agent = harness(new ScriptedQueryModel(), service);
         try {
             // 反例：把业务工具放进父 Toolkit，子任务的 spec 白名单无法阻止父级直接调用。
@@ -103,8 +101,8 @@ class MeetingRoomHarnessBehaviorTest {
     void spawnedSubagentInheritsUserAndOnlySeesMeetingTools() throws Exception {
         Path workspace = tempDir.resolve("workspace");
         seedSpec(workspace);
-        InMemoryMeetingRoomRepository repository = new InMemoryMeetingRoomRepository(MeetingRoomData.initialData());
-        MeetingRoomService service = new MeetingRoomService(repository, Clock.systemUTC());
+        MeetingRoomFixture fixture = new MeetingRoomFixture();
+        MeetingRoomService service = fixture.service(Clock.systemUTC());
         String userId = "inherited-user-" + UUID.randomUUID();
         ScriptedSpawnModel model = new ScriptedSpawnModel();
         HarnessAgent agent = harness(model, service);
@@ -112,8 +110,8 @@ class MeetingRoomHarnessBehaviorTest {
             agent.call("帮我预订 302 会议室，明天下午 2 点到 3 点，6 人",
                     RuntimeContext.builder().userId(userId).sessionId("parent-session-" + UUID.randomUUID()).build()).block();
 
-            assertThat(repository.read().bookings()).hasSize(1);
-            assertThat(repository.read().bookings().getFirst().getUserId()).isEqualTo(userId);
+            assertThat(fixture.bookings).hasSize(1);
+            assertThat(fixture.bookings.getFirst().getUserId()).isEqualTo(userId);
             assertThat(model.childToolNames).contains(
                     "query_meeting_rooms", "book_meeting_room",
                     "cancel_meeting_booking", "reschedule_meeting_booking");

@@ -119,7 +119,7 @@ CREATE INDEX IF NOT EXISTS idx_tool_calls_message ON tool_calls(message_id, seq)
 -- 消息块查询：历史回放按消息取该轮的有序块序列
 CREATE INDEX IF NOT EXISTS idx_message_blocks_message ON message_blocks(message_id, seq);
 
--- ===== meetingroom 模块（会议室子 agent）表：由 meetingroom 的 MyBatisMeetingRoomRepository 读写 =====
+-- ===== meetingroom 模块（会议室子 agent）表：由 MeetingRoomMapper 和 BookingMapper 读写 =====
 CREATE TABLE IF NOT EXISTS meeting_rooms (
     id          TEXT PRIMARY KEY,                       -- 会议室 id，如 room-302
     room_number TEXT NOT NULL UNIQUE,                   -- 会议室编号，如 302
@@ -157,7 +157,7 @@ COMMENT ON COLUMN meeting_rooms.capacity IS '会议室可容纳人数';
 COMMENT ON COLUMN meeting_rooms.active IS '是否启用；false 不可查询和预订';
 
 COMMENT ON COLUMN meeting_room_bookings.id IS '预订 id，应用生成 uuid';
-COMMENT ON COLUMN meeting_room_bookings.user_id IS '预订所属用户 id（归属校验 ensureOwner 用；不建外键到 users）';
+COMMENT ON COLUMN meeting_room_bookings.user_id IS '预订所属用户 id（归属校验用；不建外键到 users）';
 COMMENT ON COLUMN meeting_room_bookings.room_id IS '会议室 id，指向 meeting_rooms.id';
 COMMENT ON COLUMN meeting_room_bookings.booking_date IS '预订日期';
 COMMENT ON COLUMN meeting_room_bookings.start_time IS '开始时间';

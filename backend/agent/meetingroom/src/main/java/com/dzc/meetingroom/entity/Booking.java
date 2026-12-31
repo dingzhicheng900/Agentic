@@ -23,7 +23,7 @@ public class Booking {
     @Column(comment = "预订 id，应用生成 uuid")
     private String id;
 
-    @Column(comment = "预订所属用户 id（归属校验 ensureOwner 用；不建外键到 users）")
+    @Column(comment = "预订所属用户 id（归属校验用；不建外键到 users）")
     private String userId;
 
     @Column(comment = "会议室 id，指向 meeting_rooms.id")

@@ -7,8 +7,6 @@ import com.dzc.meetingroom.exception.MeetingRoomException;
 import com.dzc.meetingroom.entity.Booking;
 import com.dzc.meetingroom.entity.MeetingRoom;
 import com.dzc.meetingroom.dto.TimeSlot;
-import com.dzc.meetingroom.repository.MeetingRoomData;
-import com.dzc.meetingroom.repository.MeetingRoomRepository;
 import com.dzc.meetingroom.service.MeetingRoomService;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -59,9 +57,9 @@ class MeetingRoomEvaluationDatasetTest {
                 continue;
             }
 
-            InMemoryMeetingRoomRepository repository = new InMemoryMeetingRoomRepository(data(testCase));
-            MeetingRoomService service = new MeetingRoomService(repository, Clock.systemUTC());
-            String actual = execute(service, repository, testCase);
+            MeetingRoomFixture fixture = fixture(testCase);
+            MeetingRoomService service = fixture.service(Clock.systemUTC());
+            String actual = execute(service, testCase);
             String expected = testCase.get("expectedStatus").asText();
             assertThat(actual).as("评测 %s", id).isEqualTo(expected);
 
@@ -78,7 +76,7 @@ class MeetingRoomEvaluationDatasetTest {
                 }
             }
             if (testCase.has("expectedBookingCount")) {
-                assertThat(repository.read().bookings()).as("评测 %s 不得自动预订", id)
+                assertThat(fixture.bookings).as("评测 %s 不得自动预订", id)
                         .hasSize(testCase.get("expectedBookingCount").asInt());
             }
             passed++;
@@ -94,7 +92,7 @@ class MeetingRoomEvaluationDatasetTest {
                 + String.join("\n", report) + "\n");
     }
 
-    private String execute(MeetingRoomService service, MeetingRoomRepository repository, JsonNode testCase) {
+    private String execute(MeetingRoomService service, JsonNode testCase) {
         String tool = testCase.get("tool").isNull() ? null : testCase.get("tool").asText();
         if (tool == null) {
             return "NEED_INFO";
@@ -129,11 +127,11 @@ class MeetingRoomEvaluationDatasetTest {
         }
     }
 
-    private MeetingRoomData data(JsonNode testCase) {
+    private MeetingRoomFixture fixture(JsonNode testCase) {
         List<MeetingRoom> rooms = new ArrayList<>();
         JsonNode roomsNode = testCase.get("rooms");
         if (roomsNode == null) {
-            rooms.addAll(MeetingRoomData.initialData().rooms());
+            rooms.addAll(MeetingRoomFixture.defaultRooms());
         } else {
             for (JsonNode room : roomsNode) {
                 rooms.add(new MeetingRoom(room.get("id").asText(), room.get("roomNumber").asText(),
@@ -148,7 +146,7 @@ class MeetingRoomEvaluationDatasetTest {
                     booking.get("attendees").asInt(), BookingStatus.valueOf(booking.get("status").asText()),
                     "eval-seed", 0L, 0L));
         }
-        return new MeetingRoomData(rooms, bookings);
+        return new MeetingRoomFixture(rooms, bookings);
     }
 
     private List<TimeSlot> slots(JsonNode input) {

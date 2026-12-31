@@ -20,7 +20,7 @@
             <artifactId>agentscope-core</artifactId>
             <version>${agentscope.version}</version>
         </dependency>
-        <!-- 持久层：实体 + BaseMapper + TransactionTemplate（版本与 webagent 保持一致） -->
+        <!-- 持久层：实体 + BaseMapper + @Transactional（版本与 webagent 保持一致） -->
         <dependency>
             <groupId>com.mybatis-flex</groupId>
             <artifactId>mybatis-flex-spring-boot4-starter</artifactId>

@@ -5,8 +5,6 @@ import com.dzc.meetingroom.enums.BookingStatus;
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
 import com.dzc.meetingroom.exception.MeetingRoomException;
 import com.dzc.meetingroom.dto.TimeSlot;
-import com.dzc.meetingroom.repository.MeetingRoomData;
-import com.dzc.meetingroom.repository.MeetingRoomRepository;
 import com.dzc.meetingroom.service.MeetingRoomService;
 import com.dzc.meetingroom.tool.BookMeetingRoomTool;
 import com.dzc.meetingroom.tool.CancelMeetingRoomBookingTool;
@@ -37,8 +35,7 @@ class MeetingRoomToolsTest {
 
     @Test
     void queryToolReturnsOrderedAttemptsAndStopsAtPreferredHit() throws Exception {
-        MeetingRoomService service = new MeetingRoomService(
-                new InMemoryMeetingRoomRepository(MeetingRoomData.initialData()), Clock.systemUTC());
+        MeetingRoomService service = new MeetingRoomFixture().service(Clock.systemUTC());
         MeetingRoomQueryTool tool = new MeetingRoomQueryTool(service);
         Map<String, Object> input = Map.of(
                 "minAttendees", 6,
@@ -55,8 +52,7 @@ class MeetingRoomToolsTest {
 
     @Test
     void queryToolRejectsMissingEndTime() throws Exception {
-        MeetingRoomQueryTool tool = new MeetingRoomQueryTool(new MeetingRoomService(
-                new InMemoryMeetingRoomRepository(MeetingRoomData.initialData()), Clock.systemUTC()));
+        MeetingRoomQueryTool tool = new MeetingRoomQueryTool(new MeetingRoomFixture().service(Clock.systemUTC()));
         Map<String, Object> input = Map.of(
                 "minAttendees", 6,
                 "slots", List.of(Map.of("date", "2026-12-17", "startTime", "14:00")));
@@ -68,8 +64,8 @@ class MeetingRoomToolsTest {
 
     @Test
     void bookingToolUsesRuntimeUserInsteadOfModelSuppliedUser() throws Exception {
-        InMemoryMeetingRoomRepository repository = new InMemoryMeetingRoomRepository(MeetingRoomData.initialData());
-        BookMeetingRoomTool tool = new BookMeetingRoomTool(new MeetingRoomService(repository, Clock.systemUTC()));
+        MeetingRoomFixture fixture = new MeetingRoomFixture();
+        BookMeetingRoomTool tool = new BookMeetingRoomTool(fixture.service(Clock.systemUTC()));
         Map<String, Object> input = Map.of(
                 "roomId", "room-302",
                 "date", "2026-12-17",
@@ -81,13 +77,13 @@ class MeetingRoomToolsTest {
         MeetingRoomToolResult result = read(tool.callAsync(param(tool.getName(), input, "real-user")).block());
 
         assertThat(result.status()).isEqualTo(MeetingRoomStatus.BOOKED);
-        assertThat(repository.read().bookings().getFirst().getUserId()).isEqualTo("real-user");
+        assertThat(fixture.bookings.getFirst().getUserId()).isEqualTo("real-user");
     }
 
     @Test
     void bookingIdempotencyKeyIsScopedBySession() throws Exception {
-        InMemoryMeetingRoomRepository repository = new InMemoryMeetingRoomRepository(MeetingRoomData.initialData());
-        BookMeetingRoomTool tool = new BookMeetingRoomTool(new MeetingRoomService(repository, Clock.systemUTC()));
+        MeetingRoomFixture fixture = new MeetingRoomFixture();
+        BookMeetingRoomTool tool = new BookMeetingRoomTool(fixture.service(Clock.systemUTC()));
         Map<String, Object> firstInput = Map.of(
                 "roomId", "room-302", "date", "2026-12-17", "startTime", "14:00", "endTime", "15:00",
                 "attendees", 6);
@@ -98,13 +94,13 @@ class MeetingRoomToolsTest {
         read(tool.callAsync(param(tool.getName(), firstInput, "u1", "session-1")).block());
         read(tool.callAsync(param(tool.getName(), secondInput, "u1", "session-2")).block());
 
-        assertThat(repository.read().bookings()).hasSize(2);
+        assertThat(fixture.bookings).hasSize(2);
     }
 
     @Test
     void cancelToolRejectsAnotherUsersBooking() throws Exception {
-        InMemoryMeetingRoomRepository repository = new InMemoryMeetingRoomRepository(MeetingRoomData.initialData());
-        MeetingRoomService service = new MeetingRoomService(repository, Clock.systemUTC());
+        MeetingRoomFixture fixture = new MeetingRoomFixture();
+        MeetingRoomService service = fixture.service(Clock.systemUTC());
         String bookingId = service.book("u1", "room-302",
                 TimeSlot.of(java.time.LocalDate.of(2026, 12, 17), java.time.LocalTime.of(14, 0),
                         java.time.LocalTime.of(15, 0)), 6, "seed").booking().bookingId();
@@ -114,14 +110,14 @@ class MeetingRoomToolsTest {
                 Map.of("bookingId", bookingId), "u2")).block());
 
         assertThat(result.status()).isEqualTo(MeetingRoomStatus.FORBIDDEN);
-        assertThat(repository.read().bookings().getFirst().getStatus()).isEqualTo(BookingStatus.ACTIVE);
+        assertThat(fixture.bookings.getFirst().getStatus()).isEqualTo(BookingStatus.ACTIVE);
     }
 
     @Test
     void sourceFailureIsNotReportedAsEmpty() throws Exception {
-        MeetingRoomRepository repository = mock(MeetingRoomRepository.class);
-        when(repository.read()).thenThrow(new MeetingRoomException(MeetingRoomStatus.SOURCE_FAILURE, "磁盘不可读"));
-        MeetingRoomQueryTool tool = new MeetingRoomQueryTool(new MeetingRoomService(repository, Clock.systemUTC()));
+        MeetingRoomService service = mock(MeetingRoomService.class);
+        when(service.query(any(), anyInt())).thenThrow(new MeetingRoomException(MeetingRoomStatus.SOURCE_FAILURE, "数据库不可用"));
+        MeetingRoomQueryTool tool = new MeetingRoomQueryTool(service);
         Map<String, Object> input = Map.of(
                 "minAttendees", 6,
                 "slots", List.of(Map.of("date", "2026-12-17", "startTime", "14:00", "endTime", "15:00")));
@@ -134,8 +130,7 @@ class MeetingRoomToolsTest {
 
     @Test
     void allToolSchemasExposeRequiredFields() {
-        MeetingRoomService service = new MeetingRoomService(
-                new InMemoryMeetingRoomRepository(MeetingRoomData.initialData()), Clock.systemUTC());
+        MeetingRoomService service = new MeetingRoomFixture().service(Clock.systemUTC());
         List<ToolBaseFixture> tools = List.of(
                 new ToolBaseFixture(new MeetingRoomQueryTool(service), List.of("minAttendees", "slots")),
                 new ToolBaseFixture(new BookMeetingRoomTool(service),
