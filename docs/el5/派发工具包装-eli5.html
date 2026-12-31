@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>派发工具被套了一层壳 · 会议室委派包装大白话</title>
+<style>
+  :root {
+    --ink: #232e2a;
+    --muted: #68736d;
+    --paper: #f6f3ea;
+    --card: #fffdf8;
+    --green: #2f6b54;
+    --green-deep: #1f4c3a;
+    --green-soft: #dfece2;
+    --green-line: #b9d3c3;
+    --orange: #c76636;
+    --orange-deep: #8e431e;
+    --orange-soft: #fae5d4;
+    --orange-line: #e8c3a4;
+    --blue: #3d6685;
+    --blue-deep: #2d526d;
+    --blue-soft: #dfebf3;
+    --blue-line: #bcd0de;
+    --plum: #6b4f7a;
+    --plum-deep: #513a5e;
+    --plum-soft: #ece1f0;
+    --plum-line: #d4c1dd;
+    --gray-soft: #efebe0;
+    --gray-line: #d5cfbf;
+    --gray-ink: #6f6e66;
+    --line: #ddd8ca;
+    --shadow: 0 14px 35px rgba(45, 54, 45, .08);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  code {
+    background: #ece8db;
+    border-radius: 6px;
+    padding: 1px 7px;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: .9em;
+    overflow-wrap: anywhere;
+  }
+  b { font-weight: 800; }
+  .wrap { width: min(1120px, calc(100% - 40px)); margin: auto; }
+
+  .hero { padding: 62px 0 30px; text-align: center; }
+  .eyebrow { font-size: 13px; letter-spacing: .18em; color: var(--green); font-weight: 800; }
+  h1 { font-size: clamp(32px, 5vw, 58px); line-height: 1.18; margin: 18px 0; letter-spacing: -.03em; }
+  .hero > p { font-size: clamp(16px, 2vw, 21px); color: var(--muted); margin: 0; }
+  .hero-art { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 32px 0 10px; flex-wrap: wrap; }
+  .hero-badge { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 15px 24px; box-shadow: var(--shadow); font-size: 18px; font-weight: 800; }
+  .hero-badge.win { background: var(--green); color: #fff; border-color: var(--green); }
+  .plus { font-size: 28px; color: var(--muted); font-weight: 900; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 28px 0 8px; text-align: left; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px; box-shadow: var(--shadow); }
+  .stat b { display: block; font-size: clamp(30px, 4vw, 42px); line-height: 1.1; color: var(--green); letter-spacing: -.02em; }
+  .stat span { display: block; font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+  .stat.s2 b { color: var(--blue); }
+  .stat.s3 b { color: var(--orange); }
+  .stat.s4 b { color: var(--plum); }
+
+  .nav { position: sticky; top: 12px; z-index: 5; display: flex; justify-content: center; gap: 8px; margin: 30px 0 36px; flex-wrap: wrap; }
+  .nav a { color: var(--ink); background: rgba(255, 253, 248, .93); border: 1px solid var(--line); padding: 8px 16px; border-radius: 99px; text-decoration: none; font-size: 14px; font-weight: 700; backdrop-filter: blur(8px); }
+  .nav a:hover, .nav a:focus-visible { border-color: var(--green); outline: none; }
+
+  section { scroll-margin-top: 85px; margin-bottom: 66px; }
+  .section-head { display: grid; grid-template-columns: 82px 1fr; gap: 22px; align-items: center; margin-bottom: 22px; }
+  .number { width: 72px; height: 72px; border-radius: 22px; display: grid; place-items: center; font-size: 32px; font-weight: 900; background: var(--green-soft); color: var(--green); }
+  h2 { font-size: clamp(25px, 4vw, 38px); line-height: 1.2; margin: 0 0 6px; letter-spacing: -.02em; }
+  .subtitle { color: var(--muted); font-size: 17px; margin: 0; }
+  .picture { background: var(--card); border: 1px solid var(--line); border-radius: 28px; padding: clamp(20px, 4vw, 40px); box-shadow: var(--shadow); overflow: hidden; }
+  .question { display: inline-block; font-weight: 800; font-size: 19px; padding: 8px 16px; border-radius: 12px; margin-bottom: 24px; background: var(--green-soft); color: var(--green-deep); }
+  .caption { text-align: center; color: var(--muted); font-size: 14px; margin: 18px 0 0; }
+  .callout { margin-top: 22px; padding: 18px 22px; border-left: 5px solid var(--green); background: var(--green-soft); border-radius: 4px 16px 16px 4px; font-size: 16px; }
+  .callout.orange { border-color: var(--orange); background: var(--orange-soft); }
+  .callout.blue { border-color: var(--blue); background: var(--blue-soft); }
+  .callout b { color: var(--green-deep); }
+  .callout.orange b { color: var(--orange-deep); }
+  .callout.blue b { color: var(--blue-deep); }
+
+  /* 1. 30 秒答案 */
+  .formula { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; align-items: stretch; }
+  .formula-card { border: 1px solid var(--line); border-radius: 22px; padding: 22px; background: #fbf8ef; }
+  .formula-card h3 { margin: 0 0 10px; font-size: 19px; }
+  .formula-card.before { background: #fbf8ef; }
+  .formula-card.after { background: var(--green-soft); border-color: var(--green-line); }
+  .formula-card.after h3 { color: var(--green-deep); }
+  .formula-card.result { background: var(--green); border-color: var(--green); color: #fff; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+  .formula-card.result .big { font-size: clamp(50px, 8vw, 84px); font-weight: 900; line-height: .95; letter-spacing: -.04em; }
+  .formula-card.result .word { font-size: 19px; font-weight: 800; margin-top: 4px; }
+  .formula-card.result .chips { margin-top: 14px; }
+  .formula-card.result .chip { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .35); color: #fff; }
+  .formula-op { display: grid; place-items: center; font-size: 42px; font-weight: 900; color: #9a9f94; }
+  .code-lines { list-style: none; margin: 0; padding: 0; }
+  .code-lines li { padding: 8px 0; border-top: 1px dashed rgba(0, 0, 0, .1); font-size: 14px; }
+  .code-lines li:first-child { border-top: 0; }
+  .code-lines code { background: rgba(255, 255, 255, .72); }
+  .code-lines small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .chips { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 4px 13px; font-size: 13px; font-weight: 700; }
+
+  /* 2. 工具箱 */
+  .toolboxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .tbox { border: 1.5px solid var(--green-line); border-radius: 22px; padding: 18px 16px 16px; background: var(--card); display: flex; flex-direction: column; gap: 12px; }
+  .tbox.before-box { border-color: var(--gray-line); background: #fbf9f2; }
+  .tbox.after-box { border-color: var(--orange-line); background: #fffaf4; }
+  .tbox-head { display: flex; align-items: center; gap: 12px; }
+  .tbox-emoji { width: 46px; height: 46px; flex: none; border-radius: 14px; background: var(--green-soft); display: grid; place-items: center; font-size: 25px; }
+  .tbox.before-box .tbox-emoji { background: var(--gray-soft); }
+  .tbox.after-box .tbox-emoji { background: var(--orange-soft); }
+  .tbox-head h3 { margin: 0; font-size: 18px; line-height: 1.3; }
+  .tbox-head small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  .tools { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .tools.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tool { background: #fbf9f2; border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .tool.wrapped { background: var(--orange-soft); border-color: var(--orange-line); }
+  .tool-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .tool code { font-size: 13px; padding: 1px 6px; background: #ece8db; }
+  .tool small { color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 800; border-radius: 99px; padding: 1px 8px; white-space: nowrap; line-height: 1.6; }
+  .badge.orig { background: var(--gray-soft); color: var(--gray-ink); }
+  .badge.wrap { background: var(--orange); color: #fff; }
+  .badge.ok { background: var(--green-soft); color: var(--green-deep); }
+
+  /* 3. 五步流程 */
+  .flow { display: flex; flex-direction: column; align-items: stretch; }
+  .step { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px; align-items: start; background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--green); border-radius: 18px; padding: 14px 16px; }
+  .step-no { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; font-size: 24px; background: var(--green-soft); }
+  .step-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .step-title b { font-size: 16.5px; }
+  .step-body p { margin: 3px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+  .step-body p code { font-size: 12.5px; }
+  .step.orange { border-left-color: var(--orange); background: #fffaf4; }
+  .step.orange .step-no { background: var(--orange-soft); }
+  .step.blue { border-left-color: var(--blue); }
+  .step.blue .step-no { background: var(--blue-soft); }
+  .step.gray { border-left-color: var(--gray-ink); }
+  .step.gray .step-no { background: var(--gray-soft); }
+  .down { text-align: center; color: #9a9f94; font-size: 24px; font-weight: 900; line-height: 1.35; }
+  .branch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+  .branch-card { border: 1.5px solid var(--line); border-radius: 20px; padding: 16px 18px; background: #fbf8ef; }
+  .branch-card.straight { border-color: var(--green-line); background: var(--green-soft); }
+  .branch-card.turn { border-color: var(--orange-line); background: var(--orange-soft); }
+  .branch-card h4 { margin: 0 0 6px; font-size: 17px; }
+  .branch-card.straight h4 { color: var(--green-deep); }
+  .branch-card.turn h4 { color: var(--orange-deep); }
+  .branch-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .branch-card code { font-size: 12.5px; }
+
+  /* 4. 对照表 */
+  .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .compare-col { border: 1.5px solid var(--line); border-radius: 20px; overflow: hidden; background: var(--card); }
+  .compare-col header { padding: 12px 16px; font-weight: 800; font-size: 15.5px; background: var(--gray-soft); color: var(--gray-ink); }
+  .compare-col.original header { background: var(--gray-soft); color: var(--gray-ink); }
+  .compare-col.wrapper header { background: var(--orange); color: #fff; }
+  .compare-col ul { margin: 0; padding: 12px 18px 12px 34px; font-size: 14px; }
+  .compare-col li { padding: 5px 0; }
+  .compare-col code { font-size: 12.5px; }
+  .who-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .who { background: #fbf8ef; border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+  .who h4 { margin: 0 0 6px; font-size: 15.5px; }
+  .who p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.55; }
+  .who code { font-size: 12px; }
+  .who.no { border-color: var(--orange-line); background: #fffaf4; }
+  .who.yes { border-color: var(--green-line); background: var(--green-soft); }
+
+  /* 5. 误会 */
+  .myths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .myth { background: #fbf8ef; border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; }
+  .myth .m-emoji { font-size: 30px; line-height: 1.2; }
+  .myth h3 { font-size: 17px; margin: 6px 0 10px; line-height: 1.4; }
+  .m-row { display: flex; gap: 10px; padding: 9px 0; border-top: 1px dashed rgba(0, 0, 0, .1); font-size: 14.5px; align-items: flex-start; }
+  .m-row .mark { flex: none; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 900; margin-top: 2px; }
+  .m-row.wrong .mark { background: var(--orange-soft); color: var(--orange-deep); }
+  .m-row.right .mark { background: var(--green-soft); color: var(--green-deep); }
+  .m-row span { flex: 1; min-width: 0; }
+  .m-row code { font-size: 12.5px; }
+
+  /* 6. 证明 */
+  .how { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .how-step { background: #fbf8ef; border: 1px solid var(--line); border-radius: 22px; padding: 20px; display: flex; flex-direction: column; }
+  .how-step .n { width: 38px; height: 38px; border-radius: 12px; background: var(--green); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 18px; margin-bottom: 12px; flex: none; }
+  .how-step b { display: block; font-size: 17px; margin-bottom: 6px; }
+  .how-step p { font-size: 13.5px; color: var(--muted); margin: 0; }
+  .pathbox { display: block; margin-top: 8px; background: #f1ede1; border-radius: 10px; padding: 8px 10px; font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; line-height: 1.55; word-break: break-all; }
+  .cmd { display: inline-block; margin-top: 10px; background: #24312e; color: #eaf3ee; border-radius: 10px; padding: 7px 14px; font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px; font-weight: 700; overflow-x: auto; max-width: 100%; }
+  .assert { list-style: none; margin: 0; padding: 0; }
+  .assert li { padding: 6px 0 6px 22px; position: relative; font-size: 13px; color: var(--muted); border-top: 1px dashed rgba(0, 0, 0, .08); line-height: 1.55; }
+  .assert li:first-child { border-top: 0; padding-top: 0; }
+  .assert li::before { content: "✅"; position: absolute; left: 0; top: 6px; font-size: 12px; }
+  .assert li:first-child::before { top: 0; }
+  .assert code { font-size: 12px; }
+
+  details.evidence { margin-top: 14px; background: #fbf8ef; border: 1px solid var(--line); border-radius: 18px; padding: 0 18px; }
+  details.evidence summary { cursor: pointer; font-weight: 800; font-size: 15.5px; padding: 15px 0; list-style: none; }
+  details.evidence summary::-webkit-details-marker { display: none; }
+  details.evidence summary::before { content: "▸ "; color: var(--green); }
+  details.evidence[open] summary::before { content: "▾ "; }
+  details.evidence[open] summary { padding-bottom: 8px; }
+  details.evidence .details-body { padding: 0 0 18px; }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+  table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 12.5px; line-height: 1.55; }
+  th, td { text-align: left; padding: 9px 11px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--green-soft); color: var(--green-deep); font-size: 12.5px; border-top: 0; white-space: nowrap; }
+  td code { font-size: 11.5px; background: #f1ede1; }
+
+  .big-idea { text-align: center; background: var(--green); color: #fff; border-radius: 30px; padding: 42px 24px; margin: 10px 0 34px; }
+  .big-idea .small { font-size: 13px; letter-spacing: .15em; opacity: .78; font-weight: 700; }
+  .big-idea h2 { margin: 12px 0; font-size: clamp(24px, 4vw, 36px); }
+  .big-idea p { margin: 0; font-size: 17px; opacity: .92; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 20px 0 45px; line-height: 1.9; }
+
+  @media (max-width: 900px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .toolboxes { grid-template-columns: 1fr; }
+    .how { grid-template-columns: 1fr; }
+    .formula { grid-template-columns: 1fr; }
+    .formula-op { transform: rotate(90deg); padding: 4px 0; }
+    .who-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .wrap { width: min(100% - 24px, 1120px); }
+    section { scroll-margin-top: 132px; }
+    .hero { padding-top: 40px; }
+    .hero-badge { padding: 12px 15px; font-size: 15px; }
+    .plus { font-size: 22px; }
+    .section-head { grid-template-columns: 54px 1fr; gap: 14px; }
+    .number { width: 52px; height: 52px; border-radius: 16px; font-size: 24px; }
+    .subtitle { font-size: 15px; }
+    .question { font-size: 16px; }
+    .stats { gap: 8px; }
+    .stat { padding: 12px 13px; }
+    .nav { gap: 6px; top: 8px; margin-bottom: 28px; }
+    .nav a { padding: 6px 11px; font-size: 12px; }
+    .tools.two { grid-template-columns: 1fr; }
+    .myths { grid-template-columns: 1fr; }
+    .compare { grid-template-columns: 1fr; }
+    .branch { grid-template-columns: 1fr; }
+    .step { grid-template-columns: 42px minmax(0, 1fr); gap: 10px; padding: 12px; }
+    .step-no { width: 40px; height: 40px; border-radius: 12px; font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">WEBAGENT · 会议室委派 · AGENTSCOPE 2.0.5 · 5 分钟 · 零基础 · 看图就懂</div>
+    <h1>主助手只认识两个派发工具，<br>其中一条路被套了一层「壳」</h1>
+    <p><code>AgentConfig.java:151</code> 的 <code>meetingRoomAssistant.installOn(agent)</code><br>把父工具箱里的 <code>agent_spawn</code>、<code>agent_send</code> 换成了包装版——名字、参数都没变。</p>
+    <div class="hero-art" aria-hidden="true">
+      <div class="hero-badge">🧰 原生 agent_spawn / agent_send</div><div class="plus">+</div>
+      <div class="hero-badge">🎁 MeetingRoomDelegationTool 套壳</div><div class="plus">=</div>
+      <div class="hero-badge win">🤖 模型完全无感</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>2</b><span>个被包装的工具：agent_spawn、agent_send</span></div>
+      <div class="stat s2"><b>1</b><span>个子代理专属：meeting-room-assistant</span></div>
+      <div class="stat s3"><b>0</b><span>个新工具名（模型看到的协议不变）</span></div>
+      <div class="stat s4"><b>1</b><span>行安装代码：installOn(agent)</span></div>
+    </div>
+  </header>
+
+  <nav class="nav" aria-label="页面导航">
+    <a href="#answer">① 30 秒答案</a>
+    <a href="#look">② 包装长什么样</a>
+    <a href="#inside">③ 走进壳里 5 步</a>
+    <a href="#who">④ 直通还是拐弯</a>
+    <a href="#myths">⑤ 容易误会</a>
+    <a href="#proof">⑥ 怎么证明</a>
+  </nav>
+
+  <!-- ① 30 秒答案 -->
+  <section id="answer">
+    <div class="section-head">
+      <div class="number">1</div>
+      <div>
+        <h2>30 秒答案：给原生的派发工具套一层「会议室专用外壳」</h2>
+        <p class="subtitle">父级工具箱里的 <code>agent_spawn</code> / <code>agent_send</code> 被取出、包一层、再放回去。</p>
+      </div>
+    </div>
+    <div class="picture">
+      <div class="question">为什么要在父级工具箱上动手脚？</div>
+      <div class="formula">
+        <div class="formula-card before">
+          <h3>📦 原生的两个工具</h3>
+          <ul class="code-lines">
+            <li><code>agent_spawn</code><small>按 agent_id 派子任务</small></li>
+            <li><code>agent_send</code><small>按 agent_key 给已有子任务追加消息</small></li>
+            <li><small>由框架建好，管所有子代理</small></li>
+          </ul>
+        </div>
+        <div class="formula-op" aria-hidden="true">→</div>
+        <div class="formula-card after">
+          <h3>🎁 installOn 之后</h3>
+          <ul class="code-lines">
+            <li><code>agent_spawn</code><small>名字不变，外面套了 MeetingRoomDelegationTool</small></li>
+            <li><code>agent_send</code><small>名字不变，同样套壳</small></li>
+            <li><small>只有找会议室时才拐进壳里，其他委派原样直通</small></li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout"><b>核心动作就三行代码：</b><code>MeetingRoomAssistant.installOn(parent)</code> 建一个只装会议室条目的 <code>DefaultAgentManager</code>，调用 <code>MeetingRoomDelegationTool.install(parent.getToolkit(), manager)</code>，把父工具箱里的两个派发工具取出 → 移除 → 注册包装版。</div>
+      <div class="callout blue"><b>为什么不直接在父级注册会议室工具？</b>默认子任务会从父工具集复制工具。父级一旦有预订工具，主助手和通用子任务也能直接预订——权限就漏了。所以四个会议室工具只装在觅室小助子代理里，父级只动派发入口。</div>
+      <div class="callout orange"><b>为什么不新建一个「会议室委派」工具？</b>那就绕开了原生 spawn/send 的事件转发、取消传播和状态持久化。套壳复用原工具执行，只改这次调用的小环境，模型和框架都感知不到。</div>
+    </div>
+  </section>
+
+  <!-- ② 包装长什么样 -->
+  <section id="look">
+    <div class="section-head">
+      <div class="number">2</div>
+      <div>
+        <h2>包装长什么样：外形一模一样，描述多一句</h2>
+        <p class="subtitle">构造包装时照抄原工具的名字、参数 schema、只读、并发、状态注入等属性。</p>
+      </div>
+    </div>
+    <div class="picture">
+      <div class="question">父级工具箱前后对比</div>
+      <div class="toolboxes">
+        <article class="tbox before-box">
+          <div class="tbox-head">
+            <span class="tbox-emoji" aria-hidden="true">🧰</span>
+            <div><h3>安装前</h3><small>HarnessAgent.build() 建好的父工具箱</small></div>
+          </div>
+          <ul class="tools">
+            <li class="tool"><div class="tool-row"><code>agent_spawn</code><span class="badge orig">原生</span></div><small>普通委派工具</small></li>
+            <li class="tool"><div class="tool-row"><code>agent_send</code><span class="badge orig">原生</span></div><small>普通续发工具</small></li>
+            <li class="tool"><div class="tool-row"><code>read_file / execute / …</code><span class="badge orig">其他</span></div><small>不受影响</small></li>
+          </ul>
+        </article>
+        <article class="tbox after-box">
+          <div class="tbox-head">
+            <span class="tbox-emoji" aria-hidden="true">🎁</span>
+            <div><h3>installOn 之后</h3><small>只替换两个派发工具</small></div>
+          </div>
+          <ul class="tools">
+            <li class="tool wrapped"><div class="tool-row"><code>agent_spawn</code><span class="badge wrap">包装版</span></div><small>描述追加：会议室追问用 agent_spawn，agent_id=meeting-room-assistant，无需 label</small></li>
+            <li class="tool wrapped"><div class="tool-row"><code>agent_send</code><span class="badge wrap">包装版</span></div><small>同上，保留原参数协议</small></li>
+            <li class="tool"><div class="tool-row"><code>read_file / execute / …</code><span class="badge orig">其他</span></div><small>原封不动</small></li>
+          </ul>
+        </article>
+      </div>
+      <div class="callout"><b>抄了什么：</b><code>name</code>、<code>inputSchema = delegate.getParameters()</code>、<code>stateInjected</code>、<code>concurrencySafe</code>、<code>readOnly</code>、<code>isTimeoutManaged()</code> 全部委托给原工具。</div>
+      <div class="callout orange"><b>只改了一处文案：</b>在原描述后面追加一句会议室使用提示，告诉主模型继续走 <code>agent_spawn</code>、<code>agent_id=meeting-room-assistant</code>、不用 label。</div>
+    </div>
+  </section>
+
+  <!-- ③ 走进壳里 -->
+  <section id="inside">
+    <div class="section-head">
+      <div class="number">3</div>
+      <div>
+        <h2>走进壳里：一次会议室委派的 5 步</h2>
+        <p class="subtitle"><code>MeetingRoomDelegationTool.callAsync()</code> 里发生的事。</p>
+      </div>
+    </div>
+    <div class="picture">
+      <div class="question">模型调用 agent_spawn / agent_send 时，壳里怎么走</div>
+      <div class="flow">
+        <div class="step">
+          <div class="step-no">1</div>
+          <div class="step-body">
+            <div class="step-title"><b>认路：这次是不是找觅室小助？</b></div>
+            <p><code>agent_spawn</code> 看 <code>agent_id == "meeting-room-assistant"</code>；<code>agent_send</code> 看 <code>agent_key</code> 是否以 <code>agent:meeting-room-assistant:</code> 开头。</p>
+            <p>不是 → 直接 <code>delegate.callAsync(param)</code>，原样交给原生工具，什么都不改。</p>
+          </div>
+        </div>
+        <div class="down" aria-hidden="true">↓ 是会议室：继续 ↓</div>
+        <div class="step blue">
+          <div class="step-no">2</div>
+          <div class="step-body">
+            <div class="step-title"><b>守门：必须带登录用户和会话</b></div>
+            <p>父上下文里没有 <code>userId</code> 或 <code>sessionId</code> → 直接报错「会议室委派需要登录用户和会话。」</p>
+            <p><code>agent_send</code> 还要确认当前对话登记过这个 <code>agent_key</code>，否则报错「此会议室子任务不属于当前会话，请使用 agent_spawn。」——同一用户可能开多个对话，不能串。</p>
+          </div>
+        </div>
+        <div class="down" aria-hidden="true">↓</div>
+        <div class="step">
+          <div class="step-no">3</div>
+          <div class="step-body">
+            <div class="step-title"><b>改任务文本：去 label + 补日期 + 贴原话</b></div>
+            <p>复制输入参数，删掉 <code>label</code>：label 会参与持久会话键计算，模型每轮乱起名字就接不上，去掉后按固定规则续接和清理。</p>
+            <p>给 <code>task</code>（spawn）或 <code>message</code>（send）前面补「当前日期 YYYY-MM-DD，时区 Asia/Shanghai。」；如果父会话有历史且与本轮任务文本不同，再附上最近一条用户原话「本轮用户原话（以此为准）：…」，防止主模型转述丢了「只查」「到三点」。</p>
+          </div>
+        </div>
+        <div class="down" aria-hidden="true">↓</div>
+        <div class="step orange">
+          <div class="step-no">4</div>
+          <div class="step-body">
+            <div class="step-title"><b>换本次调用的上下文副本：三样东西</b></div>
+            <p>① <code>CTX_AGENT_MANAGER = manager</code>：换上只装觅室小助条目的 <code>DefaultAgentManager</code>，其他子任务仍用默认管理器。</p>
+            <p>② <code>CTX_FORCE_SYNC = true</code>：超时后让框架尝试中断，避免预订自动转后台任务（已完成的写入不会回滚）。</p>
+            <p>③ <code>ToolRequestConfig.NONE</code>：不把本次 AG-UI 请求附带的前端工具带进会议室委派。</p>
+            <p>用 <code>RuntimeContext.builder(parent)</code> 建副本，只影响本次调用，不污染同轮其他委派。</p>
+          </div>
+        </div>
+        <div class="down" aria-hidden="true">↓</div>
+        <div class="step gray">
+          <div class="step-no">5</div>
+          <div class="step-body">
+            <div class="step-title"><b>交回原生工具执行</b></div>
+            <p>用改好的参数副本和 <code>scoped</code> 上下文调用 <code>delegate.callAsync(...)</code>。真正创建子任务、转发事件、传播取消、持久化状态的，还是原生 spawn/send。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 直通还是拐弯 -->
+  <section id="who">
+    <div class="section-head">
+      <div class="number">4</div>
+      <div>
+        <h2>直通还是拐弯：谁被影响，谁不受影响</h2>
+        <p class="subtitle">判断只发生在入口处；会议室工具只属于一个子代理。</p>
+      </div>
+    </div>
+    <div class="picture">
+      <div class="question">同一把工具，两种走法</div>
+      <div class="branch">
+        <div class="branch-card straight">
+          <h4>➡️ 直通（不碰）</h4>
+          <p><code>agent_id=researcher</code> 或 <code>general-purpose</code> 等非会议室调用 → 直接 <code>delegate.callAsync(param)</code>，上下文、管理器、参数全部原样。</p>
+        </div>
+        <div class="branch-card turn">
+          <h4>↪️ 拐弯（进壳）</h4>
+          <p>目标为 <code>meeting-room-assistant</code> → 守门 → 改文本 → 换上下文副本 → 交回原生工具。</p>
+        </div>
+      </div>
+      <div style="margin-top:20px" class="who-grid">
+        <div class="who no">
+          <h4>主助手 / 父级</h4>
+          <p>工具集里<b>没有</b> <code>query_meeting_rooms</code>、<code>book_meeting_room</code>、<code>cancel_meeting_booking</code>、<code>reschedule_meeting_booking</code>。</p>
+        </div>
+        <div class="who no">
+          <h4>其他子代理</h4>
+          <p><code>general-purpose</code>、<code>researcher</code> 等不会继承会议室工具；它们继续用父级默认的子任务管理器。</p>
+        </div>
+        <div class="who yes">
+          <h4>觅室小助</h4>
+          <p>独立 <code>HarnessAgent</code> + 严格白名单，<b>只</b>有 4 个会议室工具；会话按 <code>(userId, sub-deterministicHash(parentSessionId, ID))</code> 隔离。</p>
+        </div>
+      </div>
+      <div class="callout blue"><b>清理也认同一把钥匙：</b>删除网页会话时 <code>MeetingRoomAssistant.clearContext</code> 用 <code>"sub-" + SessionIdUtils.deterministicHash(parentSessionId, ID)</code> 算子会话 ID，和包装去掉 label 后的续接算法一致。升级框架时要同时核对委派和清理两条路径。</div>
+    </div>
+  </section>
+
+  <!-- ⑤ 容易误会 -->
+  <section id="myths">
+    <div class="section-head">
+      <div class="number">5</div>
+      <div>
+        <h2>容易误会：6 个常被想歪的点</h2>
+        <p class="subtitle">每一条都能在源码里对上。</p>
+      </div>
+    </div>
+    <div class="picture">
+      <div class="myths">
+        <article class="myth">
+          <div class="m-emoji">🧩</div>
+          <h3>「包装就是多了一个新工具」</h3>
+          <div class="m-row wrong"><span class="mark">✕</span><span>新注册了 <code>meeting_room_delegate</code> 之类的工具。</span></div>
+          <div class="m-row right"><span class="mark">✓</span><span>名字、schema 不变，仍是 <code>agent_spawn</code> / <code>agent_send</code>；只是移除原对象后注册了包装对象。</span></div>
+        </article>
+
+        <article class="myth">
+          <div class="m-emoji">🚦</div>
+          <h3>「所有委派都会经过改造逻辑」</h3>
+          <div class="m-row wrong"><span class="mark">✕</span><span>每次 spawn/send 都会改参数、换管理器。</span></div>
+          <div class="m-row right"><span class="mark">✓</span><span>第一步就判断目标：非会议室立即直通原工具；只有 <code>meeting-room-assistant</code> 会进壳。</span></div>
+        </article>
+
+        <article class="myth">
+          <div class="m-emoji">🧰</div>
+          <h3>「把会议室工具注册到父级更省事」</h3>
+          <div class="m-row wrong"><span class="mark">✕</span><span>父级注册后，所有子任务都能直接预订。</span></div>
+          <div class="m-row right"><span class="mark">✓</span><span>框架默认让子任务复制父工具集；会议室工具只在子代理自己的 <code>Toolkit</code> 里，父级永远不碰。</span></div>
+        </article>
+
+        <article class="myth">
+          <div class="m-emoji">🏷️</div>
+          <h3>「续接靠模型给的 label」</h3>
+          <div class="m-row wrong"><span class="mark">✕</span><span>每轮换个 label 就找不回上次会话。</span></div>
+          <div class="m-row right"><span class="mark">✓</span><span>壳会把 <code>label</code> 删掉；续接由无 label 的确定性哈希 <code>deterministicHash(parentSessionId, ID)</code> 决定。</span></div>
+        </article>
+
+        <article class="myth">
+          <div class="m-emoji">💥</div>
+          <h3>「改上下文会污染同轮其他委派」</h3>
+          <div class="m-row wrong"><span class="mark">✕</span><span>换 manager / FORCE_SYNC 会写回父上下文。</span></div>
+          <div class="m-row right"><span class="mark">✓</span><span><code>RuntimeContext.builder(parent)</code> 新建副本，只用于本次 <code>delegate.callAsync</code>。</span></div>
+        </article>
+
+        <article class="myth">
+          <div class="m-emoji">🔑</div>
+          <h3>「同一个用户看到的是同一份历史」</h3>
+          <div class="m-row wrong"><span class="mark">✕</span><span>只要 userId 相同，跨对话也能 <code>agent_send</code>。</span></div>
+          <div class="m-row right"><span class="mark">✓</span><span>会话键含子会话 ID；send 还会检查当前对话的 SpawnRegistry 是否登记过该 key。</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑥ 怎么证明 -->
+  <section id="proof">
+    <div class="section-head">
+      <div class="number">6</div>
+      <div>
+        <h2>怎么证明：一个集成测试全链路验证</h2>
+        <p class="subtitle"><code>MeetingRoomDelegationTest</code> 走真实生产装配和真实 Harness，脚本模型模拟两轮对话。</p>
+      </div>
+    </div>
+    <div class="picture">
+      <div class="how">
+        <div class="how-step">
+          <div class="n">1</div>
+          <b>测试类在哪</b>
+          <p>复用 <code>AgentConfig</code> 的生产装配：<code>meetingRoomAssistant</code> → <code>harnessAgent</code> → <code>aguiRequestProcessor</code>，模型用脚本化的 <code>ChatModelBase</code>。</p>
+          <span class="pathbox">backend/agent/webagent/src/test/java/com/dzc/webagent/config/MeetingRoomDelegationTest.java</span>
+        </div>
+        <div class="how-step">
+          <div class="n">2</div>
+          <b>怎么跑</b>
+          <p>在 <code>backend/agent/</code> 目录执行：</p>
+          <span class="cmd">mvn -B test -pl webagent -am -Dtest=MeetingRoomDelegationTest</span>
+          <p style="margin-top:8px">测试类里有 4 个用例，覆盖权限隔离、重启续接、跨会话隔离与 send 校验。</p>
+        </div>
+        <div class="how-step" style="grid-column: 1 / -1">
+          <div class="n">3</div>
+          <b>四个用例断言什么</b>
+          <ul class="assert">
+            <li><b>parentCannotExecuteMeetingToolsAndOtherChildrenDoNotInheritThem</b>：主助手调不到 <code>book_meeting_room</code>；<code>general-purpose</code> 与 <code>researcher</code> 的工具集不含 4 个会议室工具。</li>
+            <li><b>repeatedSpawnResumesAfterRestartAndBooksFromOriginalOrderedToolResult</b>：父级工具集不含会议室工具；每轮换随机 label 仍能续接；关闭父子实例重启后靠子会话恢复原始候选顺序，第三轮「就订第二个」订到 <code>room-202</code>，且子代理只拿到 4 个会议室工具。</li>
+            <li><b>isolatesUsersAndSessionsAndClearsOnlyDeletedConversation</b>：同用户不同会话、不同用户同会话都拿不到前文；<code>clearContext("u1","s1")</code> 只清 s1，s2 照常续接。</li>
+            <li><b>refusesForeignSendAndResumesWithOwnKey</b>：在 s2 用 s1 的回执 key 调 <code>agent_send</code> 被拒「不属于当前会话」；回到 s1 用同一个 key 可以续接。</li>
+          </ul>
+        </div>
+      </div>
+
+      <details class="evidence">
+        <summary>🔍 源码证据：包装、安装、守门、改造对应的类与行号（点开）</summary>
+        <div class="details-body">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>环节</th>
+                  <th>文件</th>
+                  <th>行号</th>
+                  <th>做了什么</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>装配入口</td>
+                  <td><code>AgentConfig.java</code></td>
+                  <td><code>151</code></td>
+                  <td>主 Harness 构建完成后调用 <code>meetingRoomAssistant.installOn(agent)</code></td>
+                </tr>
+                <tr>
+                  <td>安装包装</td>
+                  <td><code>MeetingRoomAssistant.java</code></td>
+                  <td><code>85-88</code></td>
+                  <td>新建 <code>DefaultAgentManager(List.of(entry), …)</code>，调用 <code>MeetingRoomDelegationTool.install(...)</code></td>
+                </tr>
+                <tr>
+                  <td>替换工具</td>
+                  <td><code>MeetingRoomDelegationTool.java</code></td>
+                  <td><code>32-38</code></td>
+                  <td>遍历 <code>agent_spawn</code>、<code>agent_send</code>：取原工具 → <code>removeTool</code> → 注册包装版</td>
+                </tr>
+                <tr>
+                  <td>照抄属性</td>
+                  <td><code>MeetingRoomDelegationTool.java</code></td>
+                  <td><code>40-51</code></td>
+                  <td>沿用 name、parameters、stateInjected、concurrencySafe、readOnly；描述追加会议室引导</td>
+                </tr>
+                <tr>
+                  <td>认路直通</td>
+                  <td><code>MeetingRoomDelegationTool.java</code></td>
+                  <td><code>60-67</code></td>
+                  <td>按 agent_id / agent_key 判断；非会议室直接 <code>delegate.callAsync(param)</code></td>
+                </tr>
+                <tr>
+                  <td>守门校验</td>
+                  <td><code>MeetingRoomDelegationTool.java</code></td>
+                  <td><code>68-78</code></td>
+                  <td>校验 userId/sessionId；send 校验当前会话 SpawnRegistry 是否含该 key</td>
+                </tr>
+                <tr>
+                  <td>改任务文本</td>
+                  <td><code>MeetingRoomDelegationTool.java</code></td>
+                  <td><code>80-86, 102-114</code></td>
+                  <td>删 <code>label</code>；拼当前日期、时区与最近一条用户原话</td>
+                </tr>
+                <tr>
+                  <td>换上下文副本</td>
+                  <td><code>MeetingRoomDelegationTool.java</code></td>
+                  <td><code>87-95</code></td>
+                  <td>放入 <code>CTX_AGENT_MANAGER</code>、<code>CTX_FORCE_SYNC=true</code>、<code>ToolRequestConfig.NONE</code>，交回 <code>delegate.callAsync</code></td>
+                </tr>
+                <tr>
+                  <td>子代理白名单</td>
+                  <td><code>MeetingRoomAssistant.java</code></td>
+                  <td><code>45-75</code></td>
+                  <td>独立 Toolkit 只注册 4 个会议室工具；strictAllow + 关默认工具</td>
+                </tr>
+                <tr>
+                  <td>清理会话</td>
+                  <td><code>MeetingRoomAssistant.java</code></td>
+                  <td><code>90-95</code></td>
+                  <td><code>"sub-" + deterministicHash(parentSessionId, ID)</code>，与无 label 续接算法一致</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <div class="big-idea">
+    <div class="small">一句话带走</div>
+    <h2>派发工具没换名、没换协议，<br>只在壳里把「找觅室小助」的那次调用换了上下文和任务文本。</h2>
+    <p>其他子任务原样直通；会议室工具只在子代理自己的工具箱里；续接靠确定性哈希而不是 label。</p>
+  </div>
+
+  <footer>
+    依据 <code>AgentConfig.java:151</code>、<code>MeetingRoomAssistant.java</code>、<code>MeetingRoomDelegationTool.java</code> 与 <code>MeetingRoomDelegationTest.java</code> 整理<br>
+    暖纸色零基础图解 · 单文件零外部依赖 · 不联网也可离线打开
+  </footer>
+</div>
+</body>
+</html>
