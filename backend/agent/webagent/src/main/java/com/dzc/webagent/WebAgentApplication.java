@@ -17,7 +17,7 @@ import java.nio.file.Path;
  */
 @Slf4j
 @SpringBootApplication
-@MapperScan("com.dzc.webagent.mapper")
+@MapperScan({"com.dzc.webagent.mapper", "com.dzc.meetingroom.mapper"})
 public class WebAgentApplication {
 
     public static void main(String[] args) throws IOException {

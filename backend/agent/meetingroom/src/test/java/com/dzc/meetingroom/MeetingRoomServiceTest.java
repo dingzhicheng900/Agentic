@@ -5,9 +5,9 @@ import com.dzc.meetingroom.dto.RoomView;
 import com.dzc.meetingroom.enums.BookingStatus;
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
 import com.dzc.meetingroom.exception.MeetingRoomException;
-import com.dzc.meetingroom.model.Booking;
-import com.dzc.meetingroom.model.MeetingRoom;
-import com.dzc.meetingroom.model.TimeSlot;
+import com.dzc.meetingroom.entity.Booking;
+import com.dzc.meetingroom.entity.MeetingRoom;
+import com.dzc.meetingroom.dto.TimeSlot;
 import com.dzc.meetingroom.repository.MeetingRoomData;
 import com.dzc.meetingroom.service.MeetingRoomService;
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,7 @@ class MeetingRoomServiceTest {
 
     @Test
     void preferredHitSkipsFallbackAndSortsByCapacity() {
-        MeetingRoomService service = service(new MeetingRoomData(1, List.of(
+        MeetingRoomService service = service(new MeetingRoomData(List.of(
                 new MeetingRoom("room-302", "302", 8, true),
                 new MeetingRoom("room-201", "201", 6, true)), List.of()));
 
@@ -69,7 +69,7 @@ class MeetingRoomServiceTest {
 
     @Test
     void capacityFilterExcludesSmallRoomsAndSortsByRoomNumber() {
-        MeetingRoomService service = service(new MeetingRoomData(1, List.of(
+        MeetingRoomService service = service(new MeetingRoomData(List.of(
                 new MeetingRoom("room-101", "101", 4, true),
                 new MeetingRoom("room-302", "302", 8, true),
                 new MeetingRoom("room-202", "202", 8, true),
@@ -119,7 +119,7 @@ class MeetingRoomServiceTest {
 
     @Test
     void inactiveRoomCannotBeBooked() {
-        InMemoryMeetingRoomRepository repository = new InMemoryMeetingRoomRepository(new MeetingRoomData(1,
+        InMemoryMeetingRoomRepository repository = new InMemoryMeetingRoomRepository(new MeetingRoomData(
                 List.of(new MeetingRoom("room-302", "302", 8, false)), List.of()));
         MeetingRoomService service = new MeetingRoomService(repository, CLOCK);
 
@@ -131,8 +131,8 @@ class MeetingRoomServiceTest {
     @Test
     void inactiveRoomCannotBeRescheduled() {
         Booking booking = new Booking("booking-1", "u1", "room-302", DATE, TWO, THREE, 6,
-                BookingStatus.ACTIVE, "seed", Instant.EPOCH, Instant.EPOCH);
-        MeetingRoomService service = service(new MeetingRoomData(1,
+                BookingStatus.ACTIVE, "seed", 0L, 0L);
+        MeetingRoomService service = service(new MeetingRoomData(
                 List.of(new MeetingRoom("room-302", "302", 8, false)), List.of(booking)));
 
         assertThatThrownBy(() -> service.reschedule("u1", "booking-1", slot(THREE, FOUR)))
@@ -185,9 +185,9 @@ class MeetingRoomServiceTest {
                 .isInstanceOfSatisfying(MeetingRoomException.class,
                         error -> assertThat(error.getStatus()).isEqualTo(MeetingRoomStatus.CONFLICT));
         Booking original = repository.read().bookings().stream()
-                .filter(booking -> booking.id().equals(first)).findFirst().orElseThrow();
-        assertThat(original.startTime()).isEqualTo(TWO);
-        assertThat(original.endTime()).isEqualTo(THREE);
+                .filter(booking -> booking.getId().equals(first)).findFirst().orElseThrow();
+        assertThat(original.getStartTime()).isEqualTo(TWO);
+        assertThat(original.getEndTime()).isEqualTo(THREE);
     }
 
     @Test
@@ -223,7 +223,7 @@ class MeetingRoomServiceTest {
 
     private MeetingRoomData dataWithBooking(LocalTime start, LocalTime end) {
         Booking booking = new Booking("booking-1", "u1", "room-302", DATE, start, end, 6,
-                BookingStatus.ACTIVE, "seed", Instant.EPOCH, Instant.EPOCH);
-        return new MeetingRoomData(1, List.of(new MeetingRoom("room-302", "302", 8, true)), List.of(booking));
+                BookingStatus.ACTIVE, "seed", 0L, 0L);
+        return new MeetingRoomData(List.of(new MeetingRoom("room-302", "302", 8, true)), List.of(booking));
     }
 }

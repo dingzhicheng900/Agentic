@@ -4,9 +4,9 @@ import com.dzc.meetingroom.dto.MeetingRoomToolResult;
 import com.dzc.meetingroom.dto.RoomView;
 import com.dzc.meetingroom.enums.BookingStatus;
 import com.dzc.meetingroom.exception.MeetingRoomException;
-import com.dzc.meetingroom.model.Booking;
-import com.dzc.meetingroom.model.MeetingRoom;
-import com.dzc.meetingroom.model.TimeSlot;
+import com.dzc.meetingroom.entity.Booking;
+import com.dzc.meetingroom.entity.MeetingRoom;
+import com.dzc.meetingroom.dto.TimeSlot;
 import com.dzc.meetingroom.repository.MeetingRoomData;
 import com.dzc.meetingroom.repository.MeetingRoomRepository;
 import com.dzc.meetingroom.service.MeetingRoomService;
@@ -18,7 +18,6 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -147,9 +146,9 @@ class MeetingRoomEvaluationDatasetTest {
                     booking.get("roomId").asText(), LocalDate.parse(booking.get("date").asText()),
                     LocalTime.parse(booking.get("startTime").asText()), LocalTime.parse(booking.get("endTime").asText()),
                     booking.get("attendees").asInt(), BookingStatus.valueOf(booking.get("status").asText()),
-                    "eval-seed", Instant.EPOCH, Instant.EPOCH));
+                    "eval-seed", 0L, 0L));
         }
-        return new MeetingRoomData(1, rooms, bookings);
+        return new MeetingRoomData(rooms, bookings);
     }
 
     private List<TimeSlot> slots(JsonNode input) {

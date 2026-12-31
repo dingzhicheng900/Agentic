@@ -2,6 +2,7 @@ package com.dzc.webagent.config;
 
 import com.dzc.a2a.nacos.discovery.NacosAgentCatalog;
 import com.dzc.meetingroom.dto.MeetingRoomToolResult;
+import com.dzc.meetingroom.repository.MeetingRoomData;
 import com.dzc.meetingroom.repository.MeetingRoomRepository;
 import com.dzc.webagent.observability.AgentMetricsMiddleware;
 import io.agentscope.core.agent.RuntimeContext;
@@ -43,6 +44,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -70,7 +72,7 @@ class MeetingRoomDelegationTest {
     @BeforeEach
     void setup() {
         previousHome = System.setProperty("agentscope.state.home", dir.resolve("state").toString());
-        repository = config.meetingRoomRepository(dir.toString());
+        repository = new InMemoryMeetingRoomRepository(MeetingRoomData.initialData());
         start();
     }
 
@@ -127,9 +129,9 @@ class MeetingRoomDelegationTest {
         turn("u1", "s1", BOOK);
         assertThat(model.lastResult).contains("预订成功");
         assertThat(repository.read().bookings()).singleElement().satisfies(booking -> {
-            assertThat(booking.userId()).isEqualTo("u1");
-            assertThat(booking.roomId()).isEqualTo("room-202");
-            assertThat(booking.attendees()).isEqualTo(6);
+            assertThat(booking.getUserId()).isEqualTo("u1");
+            assertThat(booking.getRoomId()).isEqualTo("room-202");
+            assertThat(booking.getAttendees()).isEqualTo(6);
         });
         assertThat(model.childTools).allSatisfy(names -> assertThat(names).isEqualTo(TOOLS));
         assertThat(model.parentTools).allSatisfy(names -> assertThat(names).doesNotContainAnyElementsOf(TOOLS));
@@ -171,6 +173,27 @@ class MeetingRoomDelegationTest {
         var events = processor.process(request).events().collectList().block(Duration.ofSeconds(15));
         assertThat(events).noneMatch(AguiEvent.RunError.class::isInstance)
                 .anyMatch(AguiEvent.RunFinished.class::isInstance);
+    }
+
+    /** 本测试只验证委派链路与持久化后的业务数据，不依赖数据库，使用内存仓库。 */
+    private static final class InMemoryMeetingRoomRepository implements MeetingRoomRepository {
+        private MeetingRoomData data;
+
+        InMemoryMeetingRoomRepository(MeetingRoomData data) {
+            this.data = data;
+        }
+
+        @Override
+        public synchronized MeetingRoomData read() {
+            return data;
+        }
+
+        @Override
+        public synchronized <T> T update(Function<MeetingRoomData, Update<T>> updater) {
+            Update<T> update = updater.apply(data);
+            data = update.data();
+            return update.result();
+        }
     }
 
     private static final class ScriptedModel extends ChatModelBase {

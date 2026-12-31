@@ -1,6 +1,6 @@
 package com.dzc.meetingroom.dto;
 
-import com.dzc.meetingroom.model.MeetingRoom;
+import com.dzc.meetingroom.entity.MeetingRoom;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /** 返回给模型的房间视图，只暴露查询所需字段。 */
@@ -18,6 +18,6 @@ public record RoomView(
 
     /** 例：RoomView.from(new MeetingRoom("room-302", "302", 8, true))。 */
     public static RoomView from(MeetingRoom room) {
-        return new RoomView(room.id(), room.roomNumber(), room.capacity());
+        return new RoomView(room.getId(), room.getRoomNumber(), room.getCapacity());
     }
 }

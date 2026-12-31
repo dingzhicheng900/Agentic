@@ -2,7 +2,7 @@ package com.dzc.meetingroom.tool;
 
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
 import com.dzc.meetingroom.exception.MeetingRoomException;
-import com.dzc.meetingroom.model.TimeSlot;
+import com.dzc.meetingroom.dto.TimeSlot;
 import com.dzc.meetingroom.service.MeetingRoomService;
 import com.dzc.meetingroom.support.MeetingRoomToolSupport;
 import io.agentscope.core.message.ToolResultBlock;

@@ -4,8 +4,8 @@ import com.dzc.meetingroom.dto.MeetingRoomToolResult;
 import com.dzc.meetingroom.dto.RoomView;
 import com.dzc.meetingroom.enums.BookingStatus;
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
-import com.dzc.meetingroom.model.Booking;
-import com.dzc.meetingroom.model.MeetingRoom;
+import com.dzc.meetingroom.entity.Booking;
+import com.dzc.meetingroom.entity.MeetingRoom;
 import com.dzc.meetingroom.repository.MeetingRoomData;
 import com.dzc.meetingroom.service.MeetingRoomService;
 import com.dzc.meetingroom.tool.BookMeetingRoomTool;
@@ -63,8 +63,8 @@ class MeetingRoomHarnessBehaviorTest {
     @Test
     void harnessExecutesQueryToolAndRecordsOrderedAttempts() throws Exception {
         Booking booking = new Booking("booking-1", "u1", "room-302", DATE, LocalTime.of(14, 0),
-                LocalTime.of(15, 0), 6, BookingStatus.ACTIVE, "seed", java.time.Instant.EPOCH, java.time.Instant.EPOCH);
-        MeetingRoomData data = new MeetingRoomData(1,
+                LocalTime.of(15, 0), 6, BookingStatus.ACTIVE, "seed", 0L, 0L);
+        MeetingRoomData data = new MeetingRoomData(
                 List.of(new MeetingRoom("room-302", "302", 8, true)), List.of(booking));
         MeetingRoomService service = new MeetingRoomService(new InMemoryMeetingRoomRepository(data), Clock.systemUTC());
         ScriptedQueryModel model = new ScriptedQueryModel();
@@ -113,7 +113,7 @@ class MeetingRoomHarnessBehaviorTest {
                     RuntimeContext.builder().userId(userId).sessionId("parent-session-" + UUID.randomUUID()).build()).block();
 
             assertThat(repository.read().bookings()).hasSize(1);
-            assertThat(repository.read().bookings().getFirst().userId()).isEqualTo(userId);
+            assertThat(repository.read().bookings().getFirst().getUserId()).isEqualTo(userId);
             assertThat(model.childToolNames).contains(
                     "query_meeting_rooms", "book_meeting_room",
                     "cancel_meeting_booking", "reschedule_meeting_booking");

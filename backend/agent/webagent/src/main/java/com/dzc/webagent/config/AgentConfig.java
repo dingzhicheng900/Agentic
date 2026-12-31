@@ -1,7 +1,9 @@
 package com.dzc.webagent.config;
 
-import com.dzc.meetingroom.repository.JsonFileMeetingRoomRepository;
+import com.dzc.meetingroom.mapper.BookingMapper;
+import com.dzc.meetingroom.mapper.MeetingRoomMapper;
 import com.dzc.meetingroom.repository.MeetingRoomRepository;
+import com.dzc.meetingroom.repository.MyBatisMeetingRoomRepository;
 import com.dzc.a2a.nacos.discovery.NacosAgentCatalog;
 import com.dzc.meetingroom.service.MeetingRoomService;
 import com.dzc.webagent.a2a.A2aAgentCatalog;
@@ -33,6 +35,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.DependsOn;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import reactor.core.publisher.Hooks;
 
 import java.net.http.HttpClient;
@@ -86,12 +90,14 @@ public class AgentConfig {
                 "/prompts/subagents/meeting-room-assistant.md");
     }
 
-    // 会议室子 agent 在独立模块 meetingroom 里，那个模块不依赖 Spring：存储与服务两个 bean 由 webagent 装配
+    // 会议室子 agent 在独立模块 meetingroom 里：存储与服务两个 bean 由 webagent 装配
 
-    /** 例：数据目录下的 meeting-rooms-mock.json 首次启动自动播种。 */
+    /** 会议室数据存 PostgreSQL（meetingroom 模块的 MyBatis-Flex 实现）；写操作在事务内锁房间行完成。 */
     @Bean
-    public MeetingRoomRepository meetingRoomRepository(@Value("${webagent.data-dir}") String dataDir) {
-        return new JsonFileMeetingRoomRepository(Path.of(dataDir).resolve("meeting-rooms-mock.json"));
+    public MeetingRoomRepository meetingRoomRepository(MeetingRoomMapper roomMapper,
+                                                       BookingMapper bookingMapper,
+                                                       PlatformTransactionManager transactionManager) {
+        return new MyBatisMeetingRoomRepository(roomMapper, bookingMapper, new TransactionTemplate(transactionManager));
     }
 
     /** 例：所有相对日期与时间都按 Asia/Shanghai 解释。 */

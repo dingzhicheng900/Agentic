@@ -11,14 +11,27 @@
     </parent>
 
     <artifactId>meetingroom</artifactId>
-    <description>会议室子 agent「觅室小助」：查询、预订、取消、改期四个工具，确定性业务服务，JSON mock 存储与子 agent spec 母版</description>
+    <description>会议室子 agent「觅室小助」：查询、预订、取消、改期四个工具，确定性业务服务，PostgreSQL 存储与子 agent spec 母版</description>
 
     <dependencies>
-        <!-- 工具基类（ToolBase 等）与 Reactor：agentscope-core 传递带入。本模块不依赖 Spring 与 webagent -->
+        <!-- 工具基类（ToolBase 等）与 Reactor：agentscope-core 传递带入。本模块不依赖 webagent -->
         <dependency>
             <groupId>io.agentscope</groupId>
             <artifactId>agentscope-core</artifactId>
             <version>${agentscope.version}</version>
+        </dependency>
+        <!-- 持久层：实体 + BaseMapper + TransactionTemplate（版本与 webagent 保持一致） -->
+        <dependency>
+            <groupId>com.mybatis-flex</groupId>
+            <artifactId>mybatis-flex-spring-boot4-starter</artifactId>
+            <version>${mybatis-flex.version}</version>
+        </dependency>
+        <!-- Lombok：实体编译期生成 getter/setter，不进运行时 classpath -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>${lombok.version}</version>
+            <scope>provided</scope>
         </dependency>
         <!-- agentscope-core 传递带入的是 Jackson 2（com.fasterxml），本模块用的是 Jackson 3（tools.jackson，
              与 Spring Boot 4 一致），要自己声明；版本由上方 BOM 管理（3.1.x），java.time 支持已内置 -->
@@ -60,8 +73,27 @@
     <build>
         <plugins>
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <!-- 顺序：lombok 先生成 getter/setter，mybatis-flex-processor 再读实体生成 *TableDef -->
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                        <path>
+                            <groupId>com.mybatis-flex</groupId>
+                            <artifactId>mybatis-flex-processor</artifactId>
+                            <version>${mybatis-flex.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <plugin>
                 <!-- 只为让 `mvn spring-boot:run -pl webagent -am` 跑得通：带 -am 时该目标也会在本模块上执行，
-                     默认因找不到 main class 失败，这里跳过，webagent 照常启动。它是构建期插件，不给主代码引入 Spring -->
+                     默认因找不到 main class 失败，这里跳过，webagent 照常启动 -->
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>

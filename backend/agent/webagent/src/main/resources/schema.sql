@@ -1,4 +1,4 @@
--- webagent 表结构（web 层数据；AgentScope 的对话状态由其自身持久化，不入库）。
+-- webagent 与 meetingroom 表结构（业务数据；AgentScope 的对话状态由其自身持久化，不入库）。
 -- PostgreSQL 上 SQL init 每次启动都跑（spring.sql.init.mode=always），建表与索引全部用 IF NOT EXISTS。
 -- 约定：主键统一为应用生成的 uuid 字符串（TEXT）；时间戳统一为毫秒 Long（BIGINT），
 --       由 Java 写入 System.currentTimeMillis()，DEFAULT（秒级 ×1000）仅兜底；
@@ -118,3 +118,62 @@ CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, created_
 CREATE INDEX IF NOT EXISTS idx_tool_calls_message ON tool_calls(message_id, seq);
 -- 消息块查询：历史回放按消息取该轮的有序块序列
 CREATE INDEX IF NOT EXISTS idx_message_blocks_message ON message_blocks(message_id, seq);
+
+-- ===== meetingroom 模块（会议室子 agent）表：由 meetingroom 的 MyBatisMeetingRoomRepository 读写 =====
+CREATE TABLE IF NOT EXISTS meeting_rooms (
+    id          TEXT PRIMARY KEY,                       -- 会议室 id，如 room-302
+    room_number TEXT NOT NULL UNIQUE,                   -- 会议室编号，如 302
+    capacity    INTEGER NOT NULL CHECK (capacity > 0),  -- 会议室可容纳人数
+    active      BOOLEAN NOT NULL DEFAULT TRUE           -- 是否启用；false 不可查询和预订
+);
+
+CREATE TABLE IF NOT EXISTS meeting_room_bookings (
+    id           TEXT PRIMARY KEY,                      -- 预订 id，应用生成 uuid
+    user_id      TEXT NOT NULL,                         -- 预订所属用户 id（不建外键到 users，保持 meetingroom 独立）
+    room_id      TEXT NOT NULL REFERENCES meeting_rooms(id),  -- 会议室 id
+    booking_date DATE NOT NULL,                         -- 预订日期
+    start_time   TIME NOT NULL,                         -- 开始时间
+    end_time     TIME NOT NULL,                         -- 结束时间（半开区间，不含）
+    attendees    INTEGER NOT NULL CHECK (attendees > 0),  -- 参会人数
+    status       TEXT NOT NULL CHECK (status IN ('ACTIVE', 'CANCELED')),  -- 预订状态
+    operation_id TEXT,                                  -- 本次业务操作 id，仅审计，可空
+    created_at   BIGINT NOT NULL,                       -- 创建时间，毫秒时间戳（UTC）
+    updated_at   BIGINT NOT NULL,                       -- 最后更新时间，毫秒时间戳（UTC）
+    CHECK (end_time > start_time)
+);
+
+-- 首次启动播种 5 个演示房间；重复启动不覆盖已有数据
+INSERT INTO meeting_rooms (id, room_number, capacity, active) VALUES
+    ('room-101', '101', 4, TRUE),
+    ('room-201', '201', 6, TRUE),
+    ('room-202', '202', 8, TRUE),
+    ('room-302', '302', 8, TRUE),
+    ('room-501', '501', 12, TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+COMMENT ON COLUMN meeting_rooms.id IS '会议室 id，如 room-302';
+COMMENT ON COLUMN meeting_rooms.room_number IS '会议室编号，如 302，唯一';
+COMMENT ON COLUMN meeting_rooms.capacity IS '会议室可容纳人数';
+COMMENT ON COLUMN meeting_rooms.active IS '是否启用；false 不可查询和预订';
+
+COMMENT ON COLUMN meeting_room_bookings.id IS '预订 id，应用生成 uuid';
+COMMENT ON COLUMN meeting_room_bookings.user_id IS '预订所属用户 id（归属校验 ensureOwner 用；不建外键到 users）';
+COMMENT ON COLUMN meeting_room_bookings.room_id IS '会议室 id，指向 meeting_rooms.id';
+COMMENT ON COLUMN meeting_room_bookings.booking_date IS '预订日期';
+COMMENT ON COLUMN meeting_room_bookings.start_time IS '开始时间';
+COMMENT ON COLUMN meeting_room_bookings.end_time IS '结束时间（半开区间，不含）';
+COMMENT ON COLUMN meeting_room_bookings.attendees IS '参会人数';
+COMMENT ON COLUMN meeting_room_bookings.status IS '预订状态：ACTIVE 有效 | CANCELED 已取消';
+COMMENT ON COLUMN meeting_room_bookings.operation_id IS '本次业务操作 id，仅用于审计，可空';
+COMMENT ON COLUMN meeting_room_bookings.created_at IS '创建时间，毫秒时间戳（UTC）';
+COMMENT ON COLUMN meeting_room_bookings.updated_at IS '最后更新时间，毫秒时间戳（UTC）';
+
+-- 冲突判断：按房间 + 日期查有效预订
+CREATE INDEX IF NOT EXISTS idx_meeting_room_bookings_room_date
+    ON meeting_room_bookings(room_id, booking_date, status);
+-- 按用户查自己的预订（幂等查重也按 userId 过滤）
+CREATE INDEX IF NOT EXISTS idx_meeting_room_bookings_user
+    ON meeting_room_bookings(user_id);
+-- 审计操作 id 在同一用户下唯一（等价于原 JSON 文件加载时的校验）
+CREATE UNIQUE INDEX IF NOT EXISTS uk_meeting_room_bookings_operation
+    ON meeting_room_bookings(user_id, operation_id) WHERE operation_id IS NOT NULL;

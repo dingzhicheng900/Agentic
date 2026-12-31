@@ -4,7 +4,7 @@ import com.dzc.meetingroom.dto.MeetingRoomToolResult;
 import com.dzc.meetingroom.enums.BookingStatus;
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
 import com.dzc.meetingroom.exception.MeetingRoomException;
-import com.dzc.meetingroom.model.TimeSlot;
+import com.dzc.meetingroom.dto.TimeSlot;
 import com.dzc.meetingroom.repository.MeetingRoomData;
 import com.dzc.meetingroom.repository.MeetingRoomRepository;
 import com.dzc.meetingroom.service.MeetingRoomService;
@@ -81,7 +81,7 @@ class MeetingRoomToolsTest {
         MeetingRoomToolResult result = read(tool.callAsync(param(tool.getName(), input, "real-user")).block());
 
         assertThat(result.status()).isEqualTo(MeetingRoomStatus.BOOKED);
-        assertThat(repository.read().bookings().getFirst().userId()).isEqualTo("real-user");
+        assertThat(repository.read().bookings().getFirst().getUserId()).isEqualTo("real-user");
     }
 
     @Test
@@ -114,7 +114,7 @@ class MeetingRoomToolsTest {
                 Map.of("bookingId", bookingId), "u2")).block());
 
         assertThat(result.status()).isEqualTo(MeetingRoomStatus.FORBIDDEN);
-        assertThat(repository.read().bookings().getFirst().status()).isEqualTo(BookingStatus.ACTIVE);
+        assertThat(repository.read().bookings().getFirst().getStatus()).isEqualTo(BookingStatus.ACTIVE);
     }
 
     @Test

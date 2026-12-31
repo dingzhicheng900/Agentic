@@ -7,14 +7,13 @@ import com.dzc.meetingroom.dto.RoomView;
 import com.dzc.meetingroom.enums.BookingStatus;
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
 import com.dzc.meetingroom.exception.MeetingRoomException;
-import com.dzc.meetingroom.model.Booking;
-import com.dzc.meetingroom.model.MeetingRoom;
-import com.dzc.meetingroom.model.TimeSlot;
+import com.dzc.meetingroom.entity.Booking;
+import com.dzc.meetingroom.entity.MeetingRoom;
+import com.dzc.meetingroom.dto.TimeSlot;
 import com.dzc.meetingroom.repository.MeetingRoomData;
 import com.dzc.meetingroom.repository.MeetingRoomRepository;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -44,11 +43,11 @@ public class MeetingRoomService {
         List<QueryAttempt> attempts = new ArrayList<>();
         for (TimeSlot slot : slots) {
             List<RoomView> rooms = data.rooms().stream()
-                    .filter(MeetingRoom::active)
-                    .filter(room -> room.capacity() >= minAttendees)
+                    .filter(room -> Boolean.TRUE.equals(room.getActive()))
+                    .filter(room -> room.getCapacity() >= minAttendees)
                     .filter(room -> isFree(data, room, slot))
-                    .sorted(Comparator.comparingInt(MeetingRoom::capacity)
-                            .thenComparing(MeetingRoom::roomNumber))
+                    .sorted(Comparator.comparingInt(MeetingRoom::getCapacity)
+                            .thenComparing(MeetingRoom::getRoomNumber))
                     .map(RoomView::from)
                     .toList();
             attempts.add(new QueryAttempt(slot, rooms.isEmpty() ? MeetingRoomStatus.EMPTY : MeetingRoomStatus.FOUND, rooms));
@@ -75,14 +74,14 @@ public class MeetingRoomService {
             }
 
             MeetingRoom room = findActiveRoom(data, roomId);
-            if (room.capacity() < attendees) {
-                throw invalid("房间 " + room.roomNumber() + " 最多可坐 " + room.capacity() + " 人，不满足人数要求");
+            if (room.getCapacity() < attendees) {
+                throw invalid("房间 " + room.getRoomNumber() + " 最多可坐 " + room.getCapacity() + " 人，不满足人数要求");
             }
             if (!isFree(data, room, slot)) {
                 throw new MeetingRoomException(MeetingRoomStatus.CONFLICT, "房间在该时间段已被预订");
             }
 
-            Instant now = clock.instant();
+            long now = clock.millis();
             Booking booking = new Booking(UUID.randomUUID().toString(), userId, roomId, slot.date(),
                     slot.startTime(), slot.endTime(), attendees, BookingStatus.ACTIVE,
                     normalizedOperationId, now, now);
@@ -100,12 +99,12 @@ public class MeetingRoomService {
         return repository.update(data -> {
             Booking booking = findBooking(data, bookingId);
             ensureOwner(booking, userId);
-            if (booking.status() == BookingStatus.CANCELED) {
+            if (booking.getStatus() == BookingStatus.CANCELED) {
                 return MeetingRoomRepository.Update.unchanged(data,
                         MeetingRoomToolResult.booking(MeetingRoomStatus.CANCELED, "预订已取消", toBookingView(data, booking)));
             }
 
-            Booking canceled = withStatus(booking, BookingStatus.CANCELED, clock.instant());
+            Booking canceled = withStatus(booking, BookingStatus.CANCELED, clock.millis());
             List<Booking> updated = replaceBooking(data, canceled);
             return MeetingRoomRepository.Update.changed(data.withBookings(updated),
                     MeetingRoomToolResult.booking(MeetingRoomStatus.CANCELED, "预订已取消", toBookingView(data, canceled)));
@@ -120,22 +119,22 @@ public class MeetingRoomService {
         return repository.update(data -> {
             Booking booking = findBooking(data, bookingId);
             ensureOwner(booking, userId);
-            if (booking.status() == BookingStatus.CANCELED) {
+            if (booking.getStatus() == BookingStatus.CANCELED) {
                 throw new MeetingRoomException(MeetingRoomStatus.CONFLICT, "已取消的预订不能改期");
             }
-            if (booking.date().equals(newSlot.date()) && booking.startTime().equals(newSlot.startTime())
-                    && booking.endTime().equals(newSlot.endTime())) {
+            if (booking.getBookingDate().equals(newSlot.date()) && booking.getStartTime().equals(newSlot.startTime())
+                    && booking.getEndTime().equals(newSlot.endTime())) {
                 return MeetingRoomRepository.Update.unchanged(data,
                         MeetingRoomToolResult.booking(MeetingRoomStatus.RESCHEDULED, "预订时间未变化", toBookingView(data, booking)));
             }
 
-            MeetingRoom room = findActiveRoom(data, booking.roomId());
-            if (!isFree(data, room, newSlot, booking.id())) {
+            MeetingRoom room = findActiveRoom(data, booking.getRoomId());
+            if (!isFree(data, room, newSlot, booking.getId())) {
                 throw new MeetingRoomException(MeetingRoomStatus.CONFLICT, "房间在新时间段已被预订");
             }
-            Booking rescheduled = new Booking(booking.id(), booking.userId(), booking.roomId(), newSlot.date(),
-                    newSlot.startTime(), newSlot.endTime(), booking.attendees(), booking.status(),
-                    booking.operationId(), booking.createdAt(), clock.instant());
+            Booking rescheduled = new Booking(booking.getId(), booking.getUserId(), booking.getRoomId(), newSlot.date(),
+                    newSlot.startTime(), newSlot.endTime(), booking.getAttendees(), booking.getStatus(),
+                    booking.getOperationId(), booking.getCreatedAt(), clock.millis());
             List<Booking> updated = replaceBooking(data, rescheduled);
             return MeetingRoomRepository.Update.changed(data.withBookings(updated),
                     MeetingRoomToolResult.booking(MeetingRoomStatus.RESCHEDULED, "改期成功", toBookingView(data, rescheduled)));
@@ -149,31 +148,31 @@ public class MeetingRoomService {
 
     private boolean isFree(MeetingRoomData data, MeetingRoom room, TimeSlot slot, String excludeBookingId) {
         return data.bookings().stream()
-                .filter(booking -> booking.status() == BookingStatus.ACTIVE)
-                .filter(booking -> booking.roomId().equals(room.id()))
-                .filter(booking -> booking.date().equals(slot.date()))
-                .filter(booking -> !booking.id().equals(excludeBookingId))
-                .noneMatch(booking -> slot.startTime().isBefore(booking.endTime())
-                        && slot.endTime().isAfter(booking.startTime()));
+                .filter(booking -> booking.getStatus() == BookingStatus.ACTIVE)
+                .filter(booking -> booking.getRoomId().equals(room.getId()))
+                .filter(booking -> booking.getBookingDate().equals(slot.date()))
+                .filter(booking -> !booking.getId().equals(excludeBookingId))
+                .noneMatch(booking -> slot.startTime().isBefore(booking.getEndTime())
+                        && slot.endTime().isAfter(booking.getStartTime()));
     }
 
     private Booking findActiveExactBooking(MeetingRoomData data, String userId, String roomId,
                                             TimeSlot slot, int attendees) {
         return data.bookings().stream()
-                .filter(booking -> booking.status() == BookingStatus.ACTIVE)
-                .filter(booking -> booking.userId().equals(userId))
-                .filter(booking -> booking.roomId().equals(roomId))
-                .filter(booking -> booking.date().equals(slot.date()))
-                .filter(booking -> booking.startTime().equals(slot.startTime()))
-                .filter(booking -> booking.endTime().equals(slot.endTime()))
-                .filter(booking -> booking.attendees() == attendees)
+                .filter(booking -> booking.getStatus() == BookingStatus.ACTIVE)
+                .filter(booking -> booking.getUserId().equals(userId))
+                .filter(booking -> booking.getRoomId().equals(roomId))
+                .filter(booking -> booking.getBookingDate().equals(slot.date()))
+                .filter(booking -> booking.getStartTime().equals(slot.startTime()))
+                .filter(booking -> booking.getEndTime().equals(slot.endTime()))
+                .filter(booking -> booking.getAttendees() == attendees)
                 .findFirst()
                 .orElse(null);
     }
 
     private MeetingRoom findActiveRoom(MeetingRoomData data, String roomId) {
         MeetingRoom room = findRoom(data, roomId);
-        if (!room.active()) {
+        if (!Boolean.TRUE.equals(room.getActive())) {
             throw new MeetingRoomException(MeetingRoomStatus.CONFLICT, "房间已停用，不能预订或改期");
         }
         return room;
@@ -181,33 +180,33 @@ public class MeetingRoomService {
 
     private MeetingRoom findRoom(MeetingRoomData data, String roomId) {
         return data.rooms().stream()
-                .filter(room -> room.id().equals(roomId))
+                .filter(room -> room.getId().equals(roomId))
                 .findFirst()
                 .orElseThrow(() -> new MeetingRoomException(MeetingRoomStatus.NOT_FOUND, "房间不存在"));
     }
 
     private Booking findBooking(MeetingRoomData data, String bookingId) {
         return data.bookings().stream()
-                .filter(booking -> booking.id().equals(bookingId))
+                .filter(booking -> booking.getId().equals(bookingId))
                 .findFirst()
                 .orElseThrow(() -> new MeetingRoomException(MeetingRoomStatus.NOT_FOUND, "预订不存在或无权操作"));
     }
 
     private void ensureOwner(Booking booking, String userId) {
-        if (!booking.userId().equals(userId)) {
+        if (!booking.getUserId().equals(userId)) {
             throw new MeetingRoomException(MeetingRoomStatus.FORBIDDEN, "预订不存在或无权操作");
         }
     }
 
-    private Booking withStatus(Booking booking, BookingStatus status, Instant updatedAt) {
-        return new Booking(booking.id(), booking.userId(), booking.roomId(), booking.date(), booking.startTime(),
-                booking.endTime(), booking.attendees(), status, booking.operationId(), booking.createdAt(), updatedAt);
+    private Booking withStatus(Booking booking, BookingStatus status, long updatedAt) {
+        return new Booking(booking.getId(), booking.getUserId(), booking.getRoomId(), booking.getBookingDate(), booking.getStartTime(),
+                booking.getEndTime(), booking.getAttendees(), status, booking.getOperationId(), booking.getCreatedAt(), updatedAt);
     }
 
     private List<Booking> replaceBooking(MeetingRoomData data, Booking updated) {
         List<Booking> bookings = new ArrayList<>(data.bookings());
         for (int i = 0; i < bookings.size(); i++) {
-            if (bookings.get(i).id().equals(updated.id())) {
+            if (bookings.get(i).getId().equals(updated.getId())) {
                 bookings.set(i, updated);
                 return bookings;
             }
@@ -216,9 +215,9 @@ public class MeetingRoomService {
     }
 
     private BookingView toBookingView(MeetingRoomData data, Booking booking) {
-        MeetingRoom room = findRoom(data, booking.roomId());
-        return new BookingView(booking.id(), room.id(), room.roomNumber(), room.capacity(), booking.date(),
-                booking.startTime(), booking.endTime(), booking.attendees(), booking.status());
+        MeetingRoom room = findRoom(data, booking.getRoomId());
+        return new BookingView(booking.getId(), room.getId(), room.getRoomNumber(), room.getCapacity(), booking.getBookingDate(),
+                booking.getStartTime(), booking.getEndTime(), booking.getAttendees(), booking.getStatus());
     }
 
     private void validateSlot(TimeSlot slot) {

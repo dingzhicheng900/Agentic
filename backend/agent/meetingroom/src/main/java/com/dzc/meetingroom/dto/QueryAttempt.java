@@ -1,7 +1,6 @@
 package com.dzc.meetingroom.dto;
 
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
-import com.dzc.meetingroom.model.TimeSlot;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
