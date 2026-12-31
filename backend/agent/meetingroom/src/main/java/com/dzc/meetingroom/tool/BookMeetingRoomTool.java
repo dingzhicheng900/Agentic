@@ -11,7 +11,6 @@ import io.agentscope.core.tool.ToolBase;
 import io.agentscope.core.tool.ToolCallParam;
 import reactor.core.publisher.Mono;
 
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -26,15 +25,7 @@ public class BookMeetingRoomTool extends ToolBase {
                 .name("book_meeting_room")
                 .description("用户明确要求预订时调用。校验房间容量、整个时间段是否空闲，并返回预订编号；"
                         + "当前用户从运行时上下文获取，不需要也不能传入 userId。")
-                .inputSchema(Map.of(
-                        "type", "object",
-                        "properties", Map.of(
-                                "roomId", Map.of("type", "string", "description", "房间 ID"),
-                                "date", Map.of("type", "string", "format", "date", "description", "日期 yyyy-MM-dd"),
-                                "startTime", Map.of("type", "string", "format", "time", "description", "开始时间 HH:mm"),
-                                "endTime", Map.of("type", "string", "format", "time", "description", "结束时间 HH:mm"),
-                                "attendees", Map.of("type", "integer", "minimum", 1, "description", "参会人数")),
-                        "required", List.of("roomId", "date", "startTime", "endTime", "attendees")))
+                .inputSchema(ToolSchemas.of(MeetingRoomInputs.Book.class))
                 .readOnly(false)
                 .concurrencySafe(false));
         this.service = service;

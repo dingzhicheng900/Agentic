@@ -11,7 +11,6 @@ import io.agentscope.core.tool.ToolBase;
 import io.agentscope.core.tool.ToolCallParam;
 import reactor.core.publisher.Mono;
 
-import java.util.List;
 import java.util.Map;
 
 /** 改期当前用户的预订；房间不变，冲突时保留原预订。 */
@@ -25,14 +24,7 @@ public class RescheduleMeetingRoomBookingTool extends ToolBase {
                 .name("reschedule_meeting_booking")
                 .description("用户明确要求改期时调用。只需预订编号和新时间段，房间保持不变；"
                         + "当前用户从运行时上下文获取，新时间段冲突时不会修改原预订。")
-                .inputSchema(Map.of(
-                        "type", "object",
-                        "properties", Map.of(
-                                "bookingId", Map.of("type", "string", "description", "预订编号"),
-                                "date", Map.of("type", "string", "format", "date", "description", "新日期 yyyy-MM-dd"),
-                                "startTime", Map.of("type", "string", "format", "time", "description", "新开始时间 HH:mm"),
-                                "endTime", Map.of("type", "string", "format", "time", "description", "新结束时间 HH:mm")),
-                        "required", List.of("bookingId", "date", "startTime", "endTime")))
+                .inputSchema(ToolSchemas.of(MeetingRoomInputs.Reschedule.class))
                 .readOnly(false)
                 .concurrencySafe(false));
         this.service = service;

@@ -13,6 +13,11 @@
     <artifactId>meetingroom</artifactId>
     <description>会议室子 agent「觅室小助」：查询、预订、取消、改期四个工具，确定性业务服务，PostgreSQL 存储与子 agent spec 母版</description>
 
+    <properties>
+        <!-- 与 AgentScope 2.0.5 的 Jackson 2 版生成器保持一致。 -->
+        <victools.version>4.38.0</victools.version>
+    </properties>
+
     <dependencies>
         <!-- 工具基类（ToolBase 等）与 Reactor：agentscope-core 传递带入。本模块不依赖 webagent -->
         <dependency>
@@ -48,6 +53,21 @@
         <dependency>
             <groupId>io.swagger.core.v3</groupId>
             <artifactId>swagger-annotations</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.github.victools</groupId>
+            <artifactId>jsonschema-generator</artifactId>
+            <version>${victools.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.victools</groupId>
+            <artifactId>jsonschema-module-jakarta-validation</artifactId>
+            <version>${victools.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.victools</groupId>
+            <artifactId>jsonschema-module-swagger-2</artifactId>
+            <version>${victools.version}</version>
         </dependency>
 
         <!-- 真实 Harness + 脚本化模型的行为测试 -->

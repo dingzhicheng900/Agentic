@@ -11,7 +11,6 @@ import io.agentscope.core.tool.ToolBase;
 import io.agentscope.core.tool.ToolCallParam;
 import reactor.core.publisher.Mono;
 
-import java.util.List;
 import java.util.Map;
 
 /** 取消当前用户的预订；重复取消幂等。 */
@@ -25,11 +24,7 @@ public class CancelMeetingRoomBookingTool extends ToolBase {
                 .name("cancel_meeting_booking")
                 .description("用户明确要求取消预订时调用。只需预订编号，当前用户从运行时上下文获取；"
                         + "不能取消其他用户的预订，重复取消返回已取消。")
-                .inputSchema(Map.of(
-                        "type", "object",
-                        "properties", Map.of(
-                                "bookingId", Map.of("type", "string", "description", "预订编号")),
-                        "required", List.of("bookingId")))
+                .inputSchema(ToolSchemas.of(MeetingRoomInputs.Cancel.class))
                 .readOnly(false)
                 .concurrencySafe(false));
         this.service = service;

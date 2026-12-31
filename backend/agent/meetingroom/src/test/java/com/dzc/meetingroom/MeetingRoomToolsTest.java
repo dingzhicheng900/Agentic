@@ -14,12 +14,16 @@ import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.message.TextBlock;
 import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.message.ToolUseBlock;
+import io.agentscope.core.tool.ToolBase;
 import io.agentscope.core.tool.ToolCallParam;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.io.InputStream;
 import java.time.Clock;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -164,20 +168,18 @@ class MeetingRoomToolsTest {
     }
 
     @Test
-    void allToolSchemasExposeRequiredFields() {
+    void inputSchemasMatchPublishedToolContracts() throws Exception {
         MeetingRoomService service = new MeetingRoomFixture().service(Clock.systemUTC());
-        List<ToolBaseFixture> tools = List.of(
-                new ToolBaseFixture(new MeetingRoomQueryTool(service), List.of("minAttendees", "slots")),
-                new ToolBaseFixture(new BookMeetingRoomTool(service),
-                        List.of("roomId", "date", "startTime", "endTime", "attendees")),
-                new ToolBaseFixture(new CancelMeetingRoomBookingTool(service), List.of("bookingId")),
-                new ToolBaseFixture(new RescheduleMeetingRoomBookingTool(service),
-                        List.of("bookingId", "date", "startTime", "endTime")));
-
-        for (ToolBaseFixture fixture : tools) {
-            assertThat(fixture.tool.getParameters()).containsKey("required");
-            assertThat((List<?>) fixture.tool.getParameters().get("required"))
-                    .isEqualTo(fixture.required);
+        List<ToolBase> tools = List.of(new MeetingRoomQueryTool(service), new BookMeetingRoomTool(service),
+                new CancelMeetingRoomBookingTool(service), new RescheduleMeetingRoomBookingTool(service));
+        Map<String, Object> schemas = new LinkedHashMap<>();
+        for (ToolBase tool : tools) {
+            schemas.put(tool.getName(), tool.getParameters());
+        }
+        try (InputStream input = getClass().getResourceAsStream("/meetingroom/tool-schemas.json")) {
+            assertThat(input).isNotNull();
+            JsonNode actual = JSON.valueToTree(schemas);
+            assertThat(actual).isEqualTo(JSON.readTree(input));
         }
     }
 
@@ -196,8 +198,5 @@ class MeetingRoomToolsTest {
 
     private MeetingRoomToolResult read(ToolResultBlock block) throws Exception {
         return JSON.readValue(((TextBlock) block.getOutput().getFirst()).getText(), MeetingRoomToolResult.class);
-    }
-
-    private record ToolBaseFixture(io.agentscope.core.tool.ToolBase tool, List<String> required) {
     }
 }

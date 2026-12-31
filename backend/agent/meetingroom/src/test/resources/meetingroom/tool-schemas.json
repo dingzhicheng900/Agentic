@@ -1,0 +1,124 @@
+{
+  "query_meeting_rooms": {
+    "required": [
+      "minAttendees",
+      "slots"
+    ],
+    "type": "object",
+    "properties": {
+      "minAttendees": {
+        "minimum": 1,
+        "type": "integer",
+        "description": "最少容纳人数"
+      },
+      "slots": {
+        "items": {
+          "required": [
+            "date",
+            "startTime",
+            "endTime"
+          ],
+          "type": "object",
+          "properties": {
+            "date": {
+              "description": "日期 yyyy-MM-dd",
+              "type": "string",
+              "format": "date"
+            },
+            "endTime": {
+              "description": "结束时间 HH:mm",
+              "type": "string",
+              "format": "time"
+            },
+            "startTime": {
+              "description": "开始时间 HH:mm",
+              "type": "string",
+              "format": "time"
+            }
+          }
+        },
+        "minItems": 1,
+        "description": "按首选到备选排列的时间段",
+        "type": "array"
+      }
+    }
+  },
+  "book_meeting_room": {
+    "required": [
+      "roomId",
+      "date",
+      "startTime",
+      "endTime",
+      "attendees"
+    ],
+    "type": "object",
+    "properties": {
+      "roomId": {
+        "description": "房间 ID",
+        "type": "string"
+      },
+      "startTime": {
+        "description": "开始时间 HH:mm",
+        "type": "string",
+        "format": "time"
+      },
+      "endTime": {
+        "description": "结束时间 HH:mm",
+        "type": "string",
+        "format": "time"
+      },
+      "attendees": {
+        "minimum": 1,
+        "type": "integer",
+        "description": "参会人数"
+      },
+      "date": {
+        "description": "日期 yyyy-MM-dd",
+        "type": "string",
+        "format": "date"
+      }
+    }
+  },
+  "cancel_meeting_booking": {
+    "required": [
+      "bookingId"
+    ],
+    "type": "object",
+    "properties": {
+      "bookingId": {
+        "description": "预订编号",
+        "type": "string"
+      }
+    }
+  },
+  "reschedule_meeting_booking": {
+    "required": [
+      "bookingId",
+      "date",
+      "startTime",
+      "endTime"
+    ],
+    "type": "object",
+    "properties": {
+      "endTime": {
+        "description": "新结束时间 HH:mm",
+        "type": "string",
+        "format": "time"
+      },
+      "startTime": {
+        "description": "新开始时间 HH:mm",
+        "type": "string",
+        "format": "time"
+      },
+      "date": {
+        "description": "新日期 yyyy-MM-dd",
+        "type": "string",
+        "format": "date"
+      },
+      "bookingId": {
+        "description": "预订编号",
+        "type": "string"
+      }
+    }
+  }
+}
