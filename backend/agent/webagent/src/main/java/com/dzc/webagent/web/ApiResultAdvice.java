@@ -1,6 +1,7 @@
 package com.dzc.webagent.web;
 
 import com.dzc.webagent.model.ApiResult;
+import org.jspecify.annotations.NonNull;
 import org.reactivestreams.Publisher;
 import org.springframework.core.MethodParameter;
 import org.springframework.core.annotation.AnnotatedElementUtils;
@@ -30,16 +31,16 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 public class ApiResultAdvice implements ResponseBodyAdvice<Object> {
 
     @Override
-    public boolean supports(MethodParameter returnType, Class<? extends HttpMessageConverter<?>> converterType) {
+    public boolean supports(MethodParameter returnType, @NonNull Class<? extends HttpMessageConverter<?>> converterType) {
         return AnnotatedElementUtils.hasAnnotation(returnType.getContainingClass(), Controller.class)
                 && AbstractJacksonHttpMessageConverter.class.isAssignableFrom(converterType)
                 && !isStreaming(returnType);
     }
 
     @Override
-    public Object beforeBodyWrite(Object body, MethodParameter returnType, MediaType selectedContentType,
-                                  Class<? extends HttpMessageConverter<?>> selectedConverterType,
-                                  ServerHttpRequest request, ServerHttpResponse response) {
+    public Object beforeBodyWrite(Object body, @NonNull MethodParameter returnType, @NonNull MediaType selectedContentType,
+                                  @NonNull Class<? extends HttpMessageConverter<?>> selectedConverterType,
+                                  @NonNull ServerHttpRequest request, @NonNull ServerHttpResponse response) {
         return body == null ? ApiResult.ok() : ApiResult.ok(body);
     }
 
