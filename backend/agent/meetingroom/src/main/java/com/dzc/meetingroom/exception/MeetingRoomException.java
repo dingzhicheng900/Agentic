@@ -1,8 +1,10 @@
 package com.dzc.meetingroom.exception;
 
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
+import lombok.Getter;
 
 /** 可预期的业务错误；工具会把它转成结构化结果而不是堆栈。 */
+@Getter
 public class MeetingRoomException extends RuntimeException {
 
     private final MeetingRoomStatus status;
@@ -12,7 +14,4 @@ public class MeetingRoomException extends RuntimeException {
         this.status = status;
     }
 
-    public MeetingRoomStatus getStatus() {
-        return status;
-    }
 }
