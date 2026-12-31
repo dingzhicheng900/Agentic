@@ -19,13 +19,13 @@
 
 ## P2 健壮性
 
-- [ ] **6. 确定其他运行时异常的处理方式** — `support/MeetingRoomToolSupport.java`
+- [ ] **6. 确定其他运行时异常的处理方式** — `tool/MeetingRoomToolSupport.java`
   工具已统一处理参数校验、业务异常、Spring 数据访问和事务异常。后两类返回 `SOURCE_FAILURE`，其余运行时异常仍由框架处理。
 
 - [ ] **7. `MeetingRoomException` 支持 cause** — `exception/MeetingRoomException.java`
   增加 `(status, message, cause)` 构造器，转换存储异常时保留原始原因。
 
-- [x] **8. 人数解析保留整数语义** — `support/MeetingRoomToolSupport.java`
+- [x] **8. 人数解析保留整数语义** — `tool/MeetingRoomToolSupport.java`
   `6.0` 仍可用，`6.7` 和超出 int 范围的数值返回 `INVALID_ARGUMENT`。
 
 ## P3 去重与结构（可延后）
@@ -42,4 +42,4 @@
 - `MeetingRoomService` 接收请求对象，返回 `List<QueryAttempt>` 或 `BookingResult`。通过 Spring 注入的服务调用，保证方法校验和写事务生效。
 - `BookingValidator` 基于传入的房间、预订和重叠记录判断业务规则，数据查询和行锁由 Service 调用 Mapper 完成。
 - 工具层使用 `MeetingRoomToolResult.from` 映射结果。重复预订仍返回 `BOOKED`，重复取消返回 `CANCELED`，改期时间未变返回 `RESCHEDULED`。
-- 保留现有 `support` 包和统一的 `MeetingRoomStatus` 枚举。
+- `MeetingRoomToolSupport` 放在 `tool` 包，与它唯一的调用方（四个工具）同包，不再保留单独的 `support` 包；保留统一的 `MeetingRoomStatus` 枚举。

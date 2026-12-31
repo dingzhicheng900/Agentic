@@ -1,5 +1,8 @@
-package com.dzc.meetingroom.dto;
+package com.dzc.meetingroom.tool;
 
+import com.dzc.meetingroom.dto.BookingResult;
+import com.dzc.meetingroom.dto.BookingView;
+import com.dzc.meetingroom.dto.QueryAttempt;
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 

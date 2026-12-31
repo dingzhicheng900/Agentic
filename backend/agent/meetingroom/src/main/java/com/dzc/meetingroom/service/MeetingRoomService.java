@@ -14,7 +14,6 @@ import com.dzc.meetingroom.entity.Booking;
 import com.dzc.meetingroom.entity.MeetingRoom;
 import com.dzc.meetingroom.mapper.BookingMapper;
 import com.dzc.meetingroom.mapper.MeetingRoomMapper;
-import com.dzc.meetingroom.validator.BookingValidator;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;

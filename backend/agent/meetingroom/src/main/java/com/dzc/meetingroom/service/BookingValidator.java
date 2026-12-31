@@ -1,4 +1,4 @@
-package com.dzc.meetingroom.validator;
+package com.dzc.meetingroom.service;
 
 import com.dzc.meetingroom.entity.Booking;
 import com.dzc.meetingroom.entity.MeetingRoom;

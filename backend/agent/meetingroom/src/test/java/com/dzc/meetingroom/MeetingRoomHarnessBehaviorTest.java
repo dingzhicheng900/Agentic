@@ -1,6 +1,5 @@
 package com.dzc.meetingroom;
 
-import com.dzc.meetingroom.dto.MeetingRoomToolResult;
 import com.dzc.meetingroom.dto.RoomView;
 import com.dzc.meetingroom.enums.BookingStatus;
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
@@ -10,6 +9,7 @@ import com.dzc.meetingroom.service.MeetingRoomService;
 import com.dzc.meetingroom.tool.BookMeetingRoomTool;
 import com.dzc.meetingroom.tool.CancelMeetingRoomBookingTool;
 import com.dzc.meetingroom.tool.MeetingRoomQueryTool;
+import com.dzc.meetingroom.tool.MeetingRoomToolResult;
 import com.dzc.meetingroom.tool.RescheduleMeetingRoomBookingTool;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.message.ContentBlock;

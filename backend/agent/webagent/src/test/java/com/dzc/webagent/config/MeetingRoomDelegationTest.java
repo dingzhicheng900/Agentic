@@ -1,11 +1,11 @@
 package com.dzc.webagent.config;
 
 import com.dzc.a2a.nacos.discovery.NacosAgentCatalog;
-import com.dzc.meetingroom.dto.MeetingRoomToolResult;
 import com.dzc.meetingroom.entity.Booking;
 import com.dzc.meetingroom.entity.MeetingRoom;
 import com.dzc.meetingroom.mapper.BookingMapper;
 import com.dzc.meetingroom.mapper.MeetingRoomMapper;
+import com.dzc.meetingroom.tool.MeetingRoomToolResult;
 import com.dzc.webagent.observability.AgentMetricsMiddleware;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.agui.event.AguiEvent;

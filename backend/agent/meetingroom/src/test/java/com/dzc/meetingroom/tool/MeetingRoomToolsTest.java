@@ -1,15 +1,11 @@
-package com.dzc.meetingroom;
+package com.dzc.meetingroom.tool;
 
-import com.dzc.meetingroom.dto.MeetingRoomToolResult;
+import com.dzc.meetingroom.MeetingRoomFixture;
 import com.dzc.meetingroom.dto.TimeSlot;
 import com.dzc.meetingroom.dto.request.BookRoomRequest;
 import com.dzc.meetingroom.enums.BookingStatus;
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
 import com.dzc.meetingroom.service.MeetingRoomService;
-import com.dzc.meetingroom.tool.BookMeetingRoomTool;
-import com.dzc.meetingroom.tool.CancelMeetingRoomBookingTool;
-import com.dzc.meetingroom.tool.MeetingRoomQueryTool;
-import com.dzc.meetingroom.tool.RescheduleMeetingRoomBookingTool;
 import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.message.TextBlock;
 import io.agentscope.core.message.ToolResultBlock;

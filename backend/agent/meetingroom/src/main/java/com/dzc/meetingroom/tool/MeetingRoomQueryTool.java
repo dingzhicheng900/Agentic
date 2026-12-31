@@ -1,9 +1,7 @@
 package com.dzc.meetingroom.tool;
 
-import com.dzc.meetingroom.dto.MeetingRoomToolResult;
 import com.dzc.meetingroom.dto.request.QueryRoomRequest;
 import com.dzc.meetingroom.service.MeetingRoomService;
-import com.dzc.meetingroom.support.MeetingRoomToolSupport;
 import io.agentscope.core.message.ToolResultBlock;
 import io.agentscope.core.permission.PermissionContextState;
 import io.agentscope.core.permission.PermissionDecision;

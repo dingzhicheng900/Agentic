@@ -1,5 +1,6 @@
-package com.dzc.meetingroom;
+package com.dzc.meetingroom.service;
 
+import com.dzc.meetingroom.MeetingRoomFixture;
 import com.dzc.meetingroom.dto.BookingResult;
 import com.dzc.meetingroom.dto.BookingResult.Outcome;
 import com.dzc.meetingroom.dto.QueryAttempt;
@@ -14,7 +15,6 @@ import com.dzc.meetingroom.entity.MeetingRoom;
 import com.dzc.meetingroom.enums.BookingStatus;
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
 import com.dzc.meetingroom.exception.MeetingRoomException;
-import com.dzc.meetingroom.service.MeetingRoomService;
 import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 

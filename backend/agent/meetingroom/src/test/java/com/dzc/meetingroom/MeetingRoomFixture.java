@@ -22,19 +22,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /** 工具与评测集共用的测试数据。真实 SQL 和事务由 WebAgent 的 PostgreSQL 集成测试覆盖。 */
-class MeetingRoomFixture {
+public class MeetingRoomFixture {
 
     private static final MethodValidationInterceptor VALIDATION = new MethodValidationInterceptor();
 
-    final MeetingRoomMapper roomMapper = mock(MeetingRoomMapper.class);
-    final BookingMapper bookingMapper = mock(BookingMapper.class);
-    final List<Booking> bookings;
+    public final MeetingRoomMapper roomMapper = mock(MeetingRoomMapper.class);
+    public final BookingMapper bookingMapper = mock(BookingMapper.class);
+    public final List<Booking> bookings;
 
-    MeetingRoomFixture() {
+    public MeetingRoomFixture() {
         this(defaultRooms(), List.of());
     }
 
-    MeetingRoomFixture(List<MeetingRoom> rooms, List<Booking> initialBookings) {
+    public MeetingRoomFixture(List<MeetingRoom> rooms, List<Booking> initialBookings) {
         bookings = new ArrayList<>(initialBookings);
         when(roomMapper.lockById(anyString())).thenAnswer(call -> rooms.stream()
                 .filter(room -> room.getId().equals(call.getArgument(0))).findFirst().orElse(null));
@@ -54,7 +54,7 @@ class MeetingRoomFixture {
         });
     }
 
-    MeetingRoomService service(Clock clock) {
+    public MeetingRoomService service(Clock clock) {
         // 单元测试不启动 Spring Boot，显式启用和生产环境一致的方法校验。
         ProxyFactory factory = new ProxyFactory(new MeetingRoomService(roomMapper, bookingMapper, clock));
         factory.addAdvice(VALIDATION);

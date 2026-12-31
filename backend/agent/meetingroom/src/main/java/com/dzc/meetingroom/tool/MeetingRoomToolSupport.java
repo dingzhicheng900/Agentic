@@ -1,6 +1,5 @@
-package com.dzc.meetingroom.support;
+package com.dzc.meetingroom.tool;
 
-import com.dzc.meetingroom.dto.MeetingRoomToolResult;
 import com.dzc.meetingroom.dto.TimeSlot;
 import com.dzc.meetingroom.enums.MeetingRoomStatus;
 import com.dzc.meetingroom.exception.MeetingRoomException;
