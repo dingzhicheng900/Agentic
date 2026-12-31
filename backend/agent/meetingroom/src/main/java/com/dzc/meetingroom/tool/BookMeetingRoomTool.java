@@ -10,7 +10,6 @@ import io.agentscope.core.tool.ToolCallParam;
 import reactor.core.publisher.Mono;
 
 import java.util.Map;
-import java.util.UUID;
 
 /** 预订指定会议室与时间段。 */
 public class BookMeetingRoomTool extends ToolBase {
@@ -42,8 +41,7 @@ public class BookMeetingRoomTool extends ToolBase {
                     MeetingRoomToolSupport.requiredUser(param, "缺少登录用户，无法预订"),
                     MeetingRoomToolSupport.text(input, "roomId"),
                     MeetingRoomToolSupport.slot(input),
-                    MeetingRoomToolSupport.integer(input, "attendees"),
-                    UUID.randomUUID().toString());
+                    MeetingRoomToolSupport.integer(input, "attendees"));
             return MeetingRoomToolResult.from(service.book(request));
         });
     }

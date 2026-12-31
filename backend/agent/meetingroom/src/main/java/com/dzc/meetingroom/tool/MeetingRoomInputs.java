@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
-/** 仅声明模型可传入的字段。用户身份和操作编号由工具执行时补齐。 */
+/** 仅声明模型可传入的字段。用户身份由工具执行时从运行时上下文补齐。 */
 final class MeetingRoomInputs {
 
     private MeetingRoomInputs() {

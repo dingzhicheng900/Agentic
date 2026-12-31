@@ -81,7 +81,7 @@ class MeetingRoomToolsTest {
     }
 
     @Test
-    void bookingIdempotencyKeyIsScopedBySession() throws Exception {
+    void adjacentSlotsCreateSeparateBookings() throws Exception {
         MeetingRoomFixture fixture = new MeetingRoomFixture();
         BookMeetingRoomTool tool = new BookMeetingRoomTool(fixture.service(Clock.systemUTC()));
         Map<String, Object> firstInput = Map.of(
@@ -91,8 +91,8 @@ class MeetingRoomToolsTest {
                 "roomId", "room-302", "date", "2026-12-17", "startTime", "15:00", "endTime", "16:00",
                 "attendees", 6);
 
-        read(tool.callAsync(param(tool.getName(), firstInput, "u1", "session-1")).block());
-        read(tool.callAsync(param(tool.getName(), secondInput, "u1", "session-2")).block());
+        read(tool.callAsync(param(tool.getName(), firstInput, "u1")).block());
+        read(tool.callAsync(param(tool.getName(), secondInput, "u1")).block());
 
         assertThat(fixture.bookings).hasSize(2);
     }
@@ -103,7 +103,7 @@ class MeetingRoomToolsTest {
         MeetingRoomService service = fixture.service(Clock.systemUTC());
         String bookingId = service.book(new BookRoomRequest("u1", "room-302",
                 TimeSlot.of(java.time.LocalDate.of(2026, 12, 17), java.time.LocalTime.of(14, 0),
-                        java.time.LocalTime.of(15, 0)), 6, "seed")).booking().bookingId();
+                        java.time.LocalTime.of(15, 0)), 6)).booking().bookingId();
         CancelMeetingRoomBookingTool tool = new CancelMeetingRoomBookingTool(service);
 
         MeetingRoomToolResult result = read(tool.callAsync(param(tool.getName(),
@@ -179,16 +179,21 @@ class MeetingRoomToolsTest {
         }
     }
 
-    private ToolCallParam param(String name, Map<String, Object> input, String userId) {
-        return param(name, input, userId, "session-1");
+    @Test
+    void outputSchemaMatchesPublishedResultContract() throws Exception {
+        try (InputStream input = getClass().getResourceAsStream("/meetingroom/tool-result-schema.json")) {
+            assertThat(input).isNotNull();
+            JsonNode actual = JSON.valueToTree(ToolSchemas.of(MeetingRoomToolResult.class));
+            assertThat(actual).isEqualTo(JSON.readTree(input));
+        }
     }
 
-    private ToolCallParam param(String name, Map<String, Object> input, String userId, String sessionId) {
+    private ToolCallParam param(String name, Map<String, Object> input, String userId) {
         ToolUseBlock block = new ToolUseBlock("call-1", name, input);
         return ToolCallParam.builder()
                 .toolUseBlock(block)
                 .input(input)
-                .runtimeContext(RuntimeContext.builder().userId(userId).sessionId(sessionId).build())
+                .runtimeContext(RuntimeContext.builder().userId(userId).sessionId("session-1").build())
                 .build();
     }
 

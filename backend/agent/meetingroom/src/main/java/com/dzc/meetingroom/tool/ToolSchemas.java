@@ -17,7 +17,7 @@ import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** 将工具输入 record 转成 AgentScope 所需的 JSON Schema。 */
+/** 将工具输入与输出 record 转成 AgentScope 所需的 JSON Schema。 */
 final class ToolSchemas {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();

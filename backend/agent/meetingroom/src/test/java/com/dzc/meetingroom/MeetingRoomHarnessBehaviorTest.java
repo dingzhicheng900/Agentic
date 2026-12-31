@@ -62,7 +62,7 @@ class MeetingRoomHarnessBehaviorTest {
     @Test
     void harnessExecutesQueryToolAndRecordsOrderedAttempts() throws Exception {
         Booking booking = new Booking("booking-1", "u1", "room-302", DATE, LocalTime.of(14, 0),
-                LocalTime.of(15, 0), 6, BookingStatus.ACTIVE, "seed", 0L, 0L);
+                LocalTime.of(15, 0), 6, BookingStatus.ACTIVE, 0L, 0L);
         MeetingRoomFixture fixture = new MeetingRoomFixture(
                 List.of(new MeetingRoom("room-302", "302", 8, true)), List.of(booking));
         MeetingRoomService service = fixture.service(Clock.systemUTC());

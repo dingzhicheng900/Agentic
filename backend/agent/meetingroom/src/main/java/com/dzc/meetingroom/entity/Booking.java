@@ -15,7 +15,7 @@ import java.util.UUID;
 
 /**
  * 预订表实体（meeting_room_bookings）。id 是应用生成的 uuid；取消保留记录（status = CANCELED），
- * 便于取消幂等与审计；operationId 仅审计，幂等由有效预订的业务唯一条件保证。
+ * 便于取消幂等与审计；幂等由有效预订的业务唯一条件保证。
  */
 @Data
 @AllArgsConstructor
@@ -47,9 +47,6 @@ public class Booking {
     @Column(comment = "预订状态：ACTIVE 有效 | CANCELED 已取消")
     private BookingStatus status;
 
-    @Column(comment = "本次业务操作 id，仅用于审计，可空")
-    private String operationId;
-
     @Column(comment = "创建时间，毫秒时间戳（UTC）")
     private Long createdAt;
 
@@ -60,7 +57,7 @@ public class Booking {
         TimeSlot slot = request.slot();
         return new Booking(UUID.randomUUID().toString(), request.userId(), request.roomId(),
                 slot.date(), slot.startTime(), slot.endTime(), request.attendees(), BookingStatus.ACTIVE,
-                request.operationId(), now, now);
+                now, now);
     }
 
     public boolean matches(BookRoomRequest request) {

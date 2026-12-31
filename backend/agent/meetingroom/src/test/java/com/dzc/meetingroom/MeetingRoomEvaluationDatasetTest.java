@@ -116,7 +116,6 @@ class MeetingRoomEvaluationDatasetTest {
         };
         Map<String, Object> input = JSON.convertValue(testCase.get("input"), new TypeReference<>() {});
         String userId = (String) input.remove("userId");
-        input.remove("operationId");
         ToolCallParam param = ToolCallParam.builder()
                 .toolUseBlock(new ToolUseBlock(testCase.get("id").asText(), name, input))
                 .input(input)
@@ -143,7 +142,7 @@ class MeetingRoomEvaluationDatasetTest {
                     booking.get("roomId").asText(), LocalDate.parse(booking.get("date").asText()),
                     LocalTime.parse(booking.get("startTime").asText()), LocalTime.parse(booking.get("endTime").asText()),
                     booking.get("attendees").asInt(), BookingStatus.valueOf(booking.get("status").asText()),
-                    "eval-seed", 0L, 0L));
+                    0L, 0L));
         }
         return new MeetingRoomFixture(rooms, bookings);
     }

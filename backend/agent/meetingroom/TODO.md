@@ -6,12 +6,8 @@
 
 ## P0 语义矛盾，先修（会误导后来者）
 
-- [ ] **3. 删掉 `operationId`（待拍板）** — `entity/Booking.java`、`dto/request/BookRoomRequest.java`、`tool/BookMeetingRoomTool.java`
-  推荐整字段删除。决定性理由：它每次是随机 UUID、任何判断都不读它，`Booking` 注释自己说「不参与幂等判断」，
-  唯一约束却按幂等键 `(userId, operationId)` 判重——现在是无信息量的死数据 + 一条数据库唯一约束。
-  代价：改动面波及 `src/test/resources/meetingroom/eval-cases.json` 与 3 个测试类。
-  翻转条件：要保留「哪次调用建的预订」这个审计线索——那应改存 `ToolUseBlock` 的调用 id，而不是随机 UUID。
-  验收：全库 grep `operationId` 零命中；`MeetingRoomToolsTest.bookingIdempotencyKeyIsScopedBySession` 按实际语义改名或删除（它现在与 session、与幂等键都无关）。
+- [x] **3. 删掉 `operationId`** — `entity/Booking.java`、`dto/request/BookRoomRequest.java`、`tool/BookMeetingRoomTool.java`
+  已删除字段、`schema.sql` 列与唯一索引；`MeetingRoomToolsTest.bookingIdempotencyKeyIsScopedBySession` 按实际语义改名为 `adjacentSlotsCreateSeparateBookings`。全库源码 grep `operationId` 零命中。
 
 ## P1 契约与文档一致性
 
@@ -33,9 +29,8 @@
 - [x] **9. 登录用户与时段解析移到 MeetingRoomToolSupport**
   三个写工具共用 `requiredUser`，所有时段都经 `slot` 解析，起止时间关系由 `TimeSlot` 的校验约束检查。
 
-- [ ] **10. 补 `meetingroom/README.md`**
-  写三件事：Service 直接调用 Mapper，预订和改期在事务内按房间加锁、`MeetingRoomStatus` 的两个维度（结果态 vs 错误类）、评测集怎么加条目。
-  依据：根 `AGENTS.md` 约定细节放各目录自己的文档，目前本目录只有 pom 与源码。
+- [x] **10. 补 `meetingroom/README.md`**
+  已写：包与职责、Service 直接调用 Mapper、预订和改期在事务内按房间加锁、`MeetingRoomStatus` 的两个维度（结果态 vs 错误类）、改动路线（加字段 / 加工具动作 / 字段别名）、评测集怎么加条目。
 
 ## 已确定的职责划分
 

@@ -136,7 +136,6 @@ CREATE TABLE IF NOT EXISTS meeting_room_bookings (
     end_time     TIME NOT NULL,                         -- 结束时间（半开区间，不含）
     attendees    INTEGER NOT NULL CHECK (attendees > 0),  -- 参会人数
     status       TEXT NOT NULL CHECK (status IN ('ACTIVE', 'CANCELED')),  -- 预订状态
-    operation_id TEXT,                                  -- 本次业务操作 id，仅审计，可空
     created_at   BIGINT NOT NULL,                       -- 创建时间，毫秒时间戳（UTC）
     updated_at   BIGINT NOT NULL,                       -- 最后更新时间，毫秒时间戳（UTC）
     CHECK (end_time > start_time)
@@ -164,16 +163,12 @@ COMMENT ON COLUMN meeting_room_bookings.start_time IS '开始时间';
 COMMENT ON COLUMN meeting_room_bookings.end_time IS '结束时间（半开区间，不含）';
 COMMENT ON COLUMN meeting_room_bookings.attendees IS '参会人数';
 COMMENT ON COLUMN meeting_room_bookings.status IS '预订状态：ACTIVE 有效 | CANCELED 已取消';
-COMMENT ON COLUMN meeting_room_bookings.operation_id IS '本次业务操作 id，仅用于审计，可空';
 COMMENT ON COLUMN meeting_room_bookings.created_at IS '创建时间，毫秒时间戳（UTC）';
 COMMENT ON COLUMN meeting_room_bookings.updated_at IS '最后更新时间，毫秒时间戳（UTC）';
 
 -- 冲突判断：按房间 + 日期查有效预订
 CREATE INDEX IF NOT EXISTS idx_meeting_room_bookings_room_date
     ON meeting_room_bookings(room_id, booking_date, status);
--- 按用户查自己的预订（幂等查重也按 userId 过滤）
+-- 按用户查自己的预订
 CREATE INDEX IF NOT EXISTS idx_meeting_room_bookings_user
     ON meeting_room_bookings(user_id);
--- 审计操作 id 在同一用户下唯一（等价于原 JSON 文件加载时的校验）
-CREATE UNIQUE INDEX IF NOT EXISTS uk_meeting_room_bookings_operation
-    ON meeting_room_bookings(user_id, operation_id) WHERE operation_id IS NOT NULL;

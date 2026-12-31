@@ -61,7 +61,7 @@ class MeetingRoomIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void springValidatesRequestsBeforeBooking() {
-        BookRoomRequest request = new BookRoomRequest("u1", "room-302", TimeSlot.of(DATE, THREE, TWO), 6, null);
+        BookRoomRequest request = new BookRoomRequest("u1", "room-302", TimeSlot.of(DATE, THREE, TWO), 6);
         assertThatThrownBy(() -> service.book(request)).isInstanceOf(ConstraintViolationException.class);
         assertThat(bookingMapper.selectAll()).isEmpty();
     }
@@ -85,8 +85,8 @@ class MeetingRoomIntegrationTest extends BaseIntegrationTest {
     void bookPersistsAndIsIdempotent() {
         TimeSlot slot = TimeSlot.of(DATE, TWO, THREE);
 
-        BookingResult first = service.book(new BookRoomRequest("u1", "room-302", slot, 6, "op-1"));
-        BookingResult second = service.book(new BookRoomRequest("u1", "room-302", slot, 6, "op-2"));
+        BookingResult first = service.book(new BookRoomRequest("u1", "room-302", slot, 6));
+        BookingResult second = service.book(new BookRoomRequest("u1", "room-302", slot, 6));
 
         assertThat(first.outcome()).isEqualTo(Outcome.CREATED);
         assertThat(second.booking().bookingId()).isEqualTo(first.booking().bookingId());
@@ -107,10 +107,10 @@ class MeetingRoomIntegrationTest extends BaseIntegrationTest {
     @Test
     void conflictDoesNotWriteAndCancelReschedulePersist() {
         TimeSlot slot = TimeSlot.of(DATE, TWO, THREE);
-        BookRoomRequest request = new BookRoomRequest("u1", "room-302", slot, 6, "op-1");
+        BookRoomRequest request = new BookRoomRequest("u1", "room-302", slot, 6);
         String bookingId = service.book(request).booking().bookingId();
 
-        assertThatThrownBy(() -> service.book(new BookRoomRequest("u2", "room-302", slot, 6, "op-2")))
+        assertThatThrownBy(() -> service.book(new BookRoomRequest("u2", "room-302", slot, 6)))
                 .isInstanceOfSatisfying(MeetingRoomException.class,
                         error -> assertThat(error.getStatus()).isEqualTo(MeetingRoomStatus.CONFLICT));
         assertThat(bookingMapper.selectAll()).hasSize(1);
@@ -127,7 +127,7 @@ class MeetingRoomIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void availabilityUsesHalfOpenSlotsAndIgnoresCanceledBookings() {
-        BookRoomRequest request = new BookRoomRequest("u1", "room-202", TimeSlot.of(DATE, TWO, THREE), 6, "op-1");
+        BookRoomRequest request = new BookRoomRequest("u1", "room-202", TimeSlot.of(DATE, TWO, THREE), 6);
         String id = service.book(request).booking().bookingId();
         TimeSlot overlap = TimeSlot.of(DATE, TWO.plusMinutes(30), FOUR);
         assertThat(roomMapper.findAvailable(overlap, 6)).extracting(MeetingRoom::getRoomNumber)
@@ -136,7 +136,7 @@ class MeetingRoomIntegrationTest extends BaseIntegrationTest {
                 .containsExactly("202", "302", "501");
 
         service.reschedule(new RescheduleBookingRequest("u1", id, overlap));
-        assertThatThrownBy(() -> service.book(new BookRoomRequest("u2", "room-202", TimeSlot.of(DATE, TWO, THREE), 6, "op-2")))
+        assertThatThrownBy(() -> service.book(new BookRoomRequest("u2", "room-202", TimeSlot.of(DATE, TWO, THREE), 6)))
                 .isInstanceOfSatisfying(MeetingRoomException.class,
                         error -> assertThat(error.getStatus()).isEqualTo(MeetingRoomStatus.CONFLICT));
         service.cancel(new CancelBookingRequest("u1", id));
@@ -159,7 +159,7 @@ class MeetingRoomIntegrationTest extends BaseIntegrationTest {
     private MeetingRoomStatus attemptBooking(CyclicBarrier start, String user) throws Exception {
         start.await(5, TimeUnit.SECONDS);
         try {
-            BookingResult result = service.book(new BookRoomRequest(user, "room-302", TimeSlot.of(DATE, TWO, THREE), 6, null));
+            BookingResult result = service.book(new BookRoomRequest(user, "room-302", TimeSlot.of(DATE, TWO, THREE), 6));
             assertThat(result.outcome()).isEqualTo(Outcome.CREATED);
             return MeetingRoomStatus.BOOKED;
         } catch (MeetingRoomException error) {
@@ -176,7 +176,7 @@ class MeetingRoomIntegrationTest extends BaseIntegrationTest {
             try {
                 statement.execute("SELECT id FROM meeting_rooms WHERE id = 'room-302' FOR UPDATE");
                 Future<BookingResult> other = executor.submit(() ->
-                        service.book(new BookRoomRequest("u1", "room-201", TimeSlot.of(DATE, TWO, THREE), 6, null)));
+                        service.book(new BookRoomRequest("u1", "room-201", TimeSlot.of(DATE, TWO, THREE), 6)));
                 assertThat(other.get(5, TimeUnit.SECONDS).outcome()).isEqualTo(Outcome.CREATED);
             } finally {
                 connection.rollback();
