@@ -29,8 +29,7 @@
 - [x] **9. 登录用户与时段解析移到 MeetingRoomToolSupport**
   三个写工具共用 `requiredUser`，所有时段都经 `slot` 解析，起止时间关系由 `TimeSlot` 的校验约束检查。
 
-- [x] **10. 补 `meetingroom/README.md`**
-  已写改动路线：加字段站点表、字段别名、加工具动作与 `strictAllow` 过滤提示；代码可读出的内容不再重复写入。
+- [x] **10. 将模块维护要点集中到 [AGENTS.md](AGENTS.md)**
 
 ## 已确定的职责划分
 
