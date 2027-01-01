@@ -9,7 +9,7 @@ import com.dzc.a2a.nacos.config.NacosRegistryProperties;
 import com.dzc.a2a.nacos.registry.NacosRegistry;
 import com.dzc.expressagent.config.ExpressAgentConfig;
 import com.dzc.expressagent.express.ExpressTools;
-import com.dzc.expressagent.express.MockTrajectoryStore;
+import com.dzc.expressagent.express.service.TrajectoryService;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.a2aproject.sdk.client.http.JdkA2AHttpClient;
@@ -76,6 +76,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 /** 假模型 + 本机随机端口：回环验证卡片发现、SendMessage 任务路径与 JSON-RPC 错误信封。 */
@@ -83,7 +84,8 @@ import static org.mockito.Mockito.when;
         properties = {
                 "logging.level.org.a2aproject.sdk=DEBUG",
                 "spring.ai.openai.api-key=test-key",
-                "a2a.nacos.server-addr="
+                "a2a.nacos.server-addr=",
+                "spring.sql.init.mode=never"
         })
 class A2aEndpointTest {
 
@@ -99,12 +101,22 @@ class A2aEndpointTest {
     @MockitoBean
     private ChatModel chatModel;
 
+    /** 替换轨迹服务，测试不连数据库；行为委托给与种子数据一致的 TrajectoryFixture。 */
+    @MockitoBean
+    private TrajectoryService trajectoryService;
+
+    @Autowired
+    private ExpressTools expressTools;
+
     private HttpClient http;
 
     @BeforeEach
     void setUp() {
         http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
-        var scripted = new ToolLoopChatModel();
+        TrajectoryService fixtureService = new TrajectoryFixture().service();
+        when(trajectoryService.describe(anyString()))
+                .thenAnswer(invocation -> fixtureService.describe(invocation.getArgument(0)));
+        var scripted = new ToolLoopChatModel(expressTools);
         when(chatModel.call(any(Prompt.class)))
                 .thenAnswer(invocation -> scripted.call(invocation.getArgument(0, Prompt.class)));
         when(chatModel.stream(any(Prompt.class)))
@@ -147,7 +159,7 @@ class A2aEndpointTest {
         assertFalse(task.contextId() == null || task.contextId().isBlank());
         assertEquals(1, task.artifacts().size());
         String text = ((TextPart) task.artifacts().getFirst().parts().getFirst()).text();
-        // 回答里出现承运方与签收状态，说明 @Tool 真的查了模拟轨迹库
+        // 回答里出现承运方与签收状态，说明 @Tool 真的走了轨迹查询服务
         assertTrue(text.contains("顺丰速运"), text);
         assertTrue(text.contains("已签收"), text);
     }
@@ -543,12 +555,17 @@ class A2aEndpointTest {
     static final class ToolLoopChatModel implements ChatModel {
 
         private final ToolCallingManager toolManager = ToolCallingManager.builder().build();
+        private final ExpressTools expressTools;
+
+        ToolLoopChatModel(ExpressTools expressTools) {
+            this.expressTools = expressTools;
+        }
 
         @Override
         public ChatResponse call(Prompt prompt) {
             // 真模型会把自己的工具定义放进请求选项；假模型同样构造带工具回调的选项
             var options = ToolCallingChatOptions.builder()
-                    .toolCallbacks(ToolCallbacks.from(new ExpressTools(new MockTrajectoryStore())))
+                    .toolCallbacks(ToolCallbacks.from(expressTools))
                     .build();
             Prompt promptWithTools = new Prompt(prompt.getInstructions(), options);
             AssistantMessage toolCall = AssistantMessage.builder()
@@ -572,7 +589,7 @@ class A2aEndpointTest {
                     .findFirst().orElse("");
             Matcher matcher = Pattern.compile("[A-Za-z0-9]{8,20}").matcher(userText);
             String candidate = matcher.find() ? matcher.group() : "UNKNOWN000";
-            return MockTrajectoryStore.normalize(candidate);
+            return TrajectoryService.normalize(candidate);
         }
 
         /**

@@ -54,6 +54,22 @@
             <artifactId>a2a-sdk-nacos</artifactId>
         </dependency>
 
+        <!-- 持久层：实体 + BaseMapper + @Transactional（版本与 webagent 保持一致） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.mybatis-flex</groupId>
+            <artifactId>mybatis-flex-spring-boot4-starter</artifactId>
+            <version>${mybatis-flex.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- 接口文档（Swagger UI），springdoc 自带 swagger-annotations，@Schema 由它提供 -->
         <dependency>
             <groupId>org.springdoc</groupId>
@@ -99,10 +115,16 @@
                     <!-- Spring AI @Tool 的入参 schema 依赖参数名，本工程 parent 是 com.dzc:agent，需显式配 -->
                     <parameters>true</parameters>
                     <annotationProcessorPaths>
+                        <!-- 顺序：lombok 先生成 getter/setter，mybatis-flex-processor 再读实体生成 *TableDef -->
                         <path>
                             <groupId>org.projectlombok</groupId>
                             <artifactId>lombok</artifactId>
                             <version>${lombok.version}</version>
+                        </path>
+                        <path>
+                            <groupId>com.mybatis-flex</groupId>
+                            <artifactId>mybatis-flex-processor</artifactId>
+                            <version>${mybatis-flex.version}</version>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>

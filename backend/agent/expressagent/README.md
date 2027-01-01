@@ -1,6 +1,6 @@
 # expressagent —— 快递小助
 
-快递小助通过 Spring AI 2.1.0 提供 A2A 1.0 服务，供 `webagent` 查询快递轨迹。使用内置演示数据询问「SF1234567890 到哪了？」时，会返回承运方、当前状态和最近节点。
+快递小助通过 Spring AI 2.1.0 提供 A2A 1.0 服务，供 `webagent` 查询快递轨迹。查询 PostgreSQL 中的演示数据，询问「SF1234567890 到哪了？」时，会返回承运方、当前状态和最近节点。
 
 以下 Maven 命令在 `backend/agent` 目录运行。参见 [A2A 协议设计与验证](../webagent/docs/specs/2026-12-22-a2a-1.0-design.md)。
 
@@ -21,7 +21,7 @@ webagent 主助手 (18080)            ← 总控（AgentScope Harness）
    ├ 启动时向 Nacos 注册卡片与心跳端点（SERVICE 类型，下线自动消失）
    ├ GET /agents/express-agent/.well-known/agent-card.json   ← 卡片：1.0 + JSONRPC，streaming=true
    ├ POST /agents/express-agent/a2a                          ← JSONRPCHandler：SendMessage 返回 JSON，SendStreamingMessage 返回 SSE
-   └ ChatClient（LLM 循环）→ @Tool queryTrajectory → 内存 mock 轨迹表
+   └ ChatClient（LLM 循环）→ @Tool queryTrajectory → MyBatis-Flex → PostgreSQL（express_* 三张表）
 ```
 
 ## 运行
@@ -29,6 +29,8 @@ webagent 主助手 (18080)            ← 总控（AgentScope Harness）
 Spring Boot 通过 `spring.config.import` 按 properties 格式读取工作目录的 `.env`。下面的 Maven 启动命令已将工作目录设为 `backend/agent`，与 WebAgent 共用同一份文件。用 IDE 直接运行时，将工作目录设为 `backend/agent`，或用 JVM 参数 `-Dexpressagent.env-dir=D:/WorkSpace/Agentic/backend/agent` 指定目录。
 
 `.env` 可省略，系统环境变量优先于文件。请提供 `OPENAI_API_KEY`，按需设置 `OPENAI_BASE_URL`（保留 `/v1` 或 `/v4` 等版本路径）和 `OPENAI_MODEL`。文件中使用 `KEY=value`，不要给值加引号，注释单独占一行。
+
+数据库使用 `EXPRESSAGENT_DB_*` 环境变量（未设置时回退到共享 `.env` 里的 `WEBAGENT_DB_*`，默认连接本机 `localhost:5432/agent`，用户名 `postgres`），与 webagent 共用同一个 PostgreSQL 实例和库，表用 `express_` 前缀隔离。启动时执行 `src/main/resources/schema.sql`（`spring.sql.init.mode=always`），建表、注释和种子数据均幂等。
 
 A2A 1.0 服务端装配与 Nacos 注册已抽到同工程的 `a2a-sdk` 公共模块（`a2a-sdk-core` / `a2a-sdk-server` / `a2a-sdk-nacos`），本模块只保留 Spring AI 业务层。expressagent 独立于根 Reactor 构建，首次或修改 SDK 后先安装父 POM 与 SDK：
 
@@ -87,17 +89,18 @@ NACOS_NAMESPACE=
 8. **流式双通道 artifact**：流式路径从 `ChatResponse` 的 `AssistantMessage` 零件里分别取 `ReasoningPart` 与正文，思考走 `metadata={"channel":"reasoning"}`，回答走 `metadata={"channel":"answer"}`，两个通道各自固定 `artifactId`；首块 `append=false`、后续 `append=true`。Spring AI 2.1.0 的 OpenAI 客户端会把模型的 `reasoning_content` 解析成 `ReasoningPart`；如果当前模型不返回它，思考通道为空，只流正文。对不存在的 artifact 传 `append=true` 会被 SDK 直接丢弃。流式中间件用 SDK 的 `SseFormatter` 生成 `data + id` 帧、`HttpServletResponse` 写 `text/event-stream`；客户端断连时 Controller 取消订阅并调 `ServerCallContext.invokeEventConsumerCancelCallback()`。
 9. **流式工具调用由 Spring AI 的 `ToolCallingAdvisor` 接管**：`chatModel.getOptions()` 必须是 `ToolCallingChatOptions`，否则流式请求不会被工具 advisor 接管（测试里的 mock 也要这样返回）。
 
-## mock 数据
+## 数据源与种子数据
 
-`MockTrajectoryStore` 内置 4 个固定单号（顺丰已签收、圆通派送中、京东运输中、中通已揽收），演示与测试都用它，不接真实快递 API。查无此单返回固定话术，不编造。
+`expressagent` 通过 MyBatis-Flex 读取 PostgreSQL 三张表：`express_carriers`（承运商字典）、`express_waybills`（运单主表，冗余当前状态）、`express_tracking_events`（轨迹节点，按 `seq` 升序）。建表、列注释与种子数据都在 `src/main/resources/schema.sql`，每次启动幂等执行：4 家承运商（sf / yto / jd / zto）、4 个固定单号（顺丰已签收、圆通派送中、京东运输中、中通已揽收）共 11 个轨迹节点。查无此单返回固定话术，不编造。
 
 ## 测试覆盖
 
-- `A2aEndpointTest`：假模型（`ToolCallingManager` 真实执行 `@Tool`，阻塞与流式两条工具循环；流式额外产出 reasoning/answer 两种分块）+ 随机端口——卡片 1.0/JSONRPC/streaming 声明、SDK 客户端阻塞回环拿到 COMPLETED 任务、SDK 客户端流式回环按 `metadata.channel` 区分思考与回答并拼出增量 artifact、裸 JSON-RPC 信封 id 回显、裸 SSE 帧格式与分块 append 语义、流式非法参数与协议版本的 SSE 错误事件、未知方法 -32601、坏报文 -32700；`nacosStoredCardDrivesOfficialSdkClient`（默认跳过）走真实 Nacos 注册/读回并驱动官方客户端完成 SendMessage。
+- `A2aEndpointTest`：假模型（`ToolCallingManager` 真实执行 `@Tool`，阻塞与流式两条工具循环；流式额外产出 reasoning/answer 两种分块；轨迹服务用测试替身）+ 随机端口——卡片 1.0/JSONRPC/streaming 声明、SDK 客户端阻塞回环拿到 COMPLETED 任务、SDK 客户端流式回环按 `metadata.channel` 区分思考与回答并拼出增量 artifact、裸 JSON-RPC 信封 id 回显、裸 SSE 帧格式与分块 append 语义、流式非法参数与协议版本的 SSE 错误事件、未知方法 -32601、坏报文 -32700；`nacosStoredCardDrivesOfficialSdkClient`（默认跳过）走真实 Nacos 注册/读回并驱动官方客户端完成 SendMessage。
 - `AgentCardContractTest`：协议卡片官方 SDK 校验 + golden 快照；Nacos 模型与协议卡片核心字段语义一致、通过 Nacos 官方校验器与归一化检查。
 - SDK 侧 `a2a-sdk-server` 的 `A2aAgentRegistryTest` / `A2aControllerTest`：多卡片按卡片名路由、未知 Agent 404、卡片名重复/非法校验；`a2a-sdk-nacos` 的 `NacosAgentRegistrarTest`：登记端点从卡片 `supportedInterfaces` 首个接口推导（协议绑定、显式/默认端口、缺省路径）以及多卡片注册/注销与重名校验。
-- `MockTrajectoryStoreTest`：播报格式、单号归一化、查无此单话术。
+- `TrajectoryServiceTest`：播报格式、单号归一化、查无此单话术（mapper 用 `TrajectoryFixture` mock，种子数据与 `schema.sql` 一致）。
+- `A2aEndpointTest` 用 `@MockitoBean` 替换 `TrajectoryService` 并把查询委托给 `TrajectoryFixture`，测试不连数据库；`spring.sql.init.mode=never` 关闭启动建表。
 
 ## 明确不做（首版）
 
-多轮 `contextId` 续接、认证、`GetTask` / `CancelTask`、真实快递数据源。扩展方式见设计文档第 4 节。
+多轮 `contextId` 续接、认证、`GetTask` / `CancelTask`、外部快递公司 API 接入（当前轨迹数据来自本地 PostgreSQL 种子数据）。扩展方式见设计文档第 4 节。

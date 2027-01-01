@@ -10,6 +10,20 @@ spring:
   config:
     # .env 所在目录（可选），默认使用工作目录，示例 EXPRESSAGENT_ENV_DIR=D:/WorkSpace/Agentic/backend/agent
     import: "optional:file:${expressagent.env-dir:.}/.env[.properties]"
+  datasource:
+    # 数据库地址与库名（可选；未设置 EXPRESSAGENT_DB_* 时回退到 webagent 的同名配置），
+    # 示例 EXPRESSAGENT_DB_HOST=localhost / EXPRESSAGENT_DB_PORT=5432 / EXPRESSAGENT_DB_NAME=agent
+    url: jdbc:postgresql://${EXPRESSAGENT_DB_HOST:${WEBAGENT_DB_HOST:localhost}}:${EXPRESSAGENT_DB_PORT:${WEBAGENT_DB_PORT:5432}}/${EXPRESSAGENT_DB_NAME:${WEBAGENT_DB_NAME:agent}}
+    driver-class-name: org.postgresql.Driver
+    # 数据库用户名（可选；未设置时回退到 WEBAGENT_DB_USERNAME），示例 EXPRESSAGENT_DB_USERNAME=postgres
+    username: ${EXPRESSAGENT_DB_USERNAME:${WEBAGENT_DB_USERNAME:postgres}}
+    # 数据库密码（可选，本机可留空；未设置时回退到 WEBAGENT_DB_PASSWORD），示例 EXPRESSAGENT_DB_PASSWORD=your-password
+    password: ${EXPRESSAGENT_DB_PASSWORD:${WEBAGENT_DB_PASSWORD:}}
+    hikari:
+      maximum-pool-size: 5
+  sql:
+    init:
+      mode: always          # 每次启动执行 schema.sql（建表、索引与种子数据均幂等）
   ai:
     openai:
       # 模型服务密钥（必填），示例 OPENAI_API_KEY=your-api-key
@@ -19,6 +33,10 @@ spring:
       chat:
         # 支持工具调用的模型（可选），示例 OPENAI_MODEL=gpt-4.1-mini
         model: "${OPENAI_MODEL:gpt-4.1-mini}"
+
+mybatis-flex:
+  global-config:
+    print-banner: false
 
 # A2A 服务端与 Nacos 注册配置（a2a-sdk 的 A2aServerProperties / NacosRegistryProperties）
 a2a:
