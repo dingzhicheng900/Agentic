@@ -263,7 +263,7 @@ class MeetingRoomServiceTest {
     }
 
     private TimeSlot slot(LocalTime start, LocalTime end) {
-        return TimeSlot.of(DATE, start, end);
+        return new TimeSlot(DATE, start, end);
     }
 
     private MeetingRoomFixture dataWithBooking(LocalTime start, LocalTime end) {

@@ -26,14 +26,14 @@ import java.util.function.Supplier;
 
 /** 四个会议室工具共用的参数解析与结果转换。 */
 @Slf4j
-public final class MeetingRoomToolSupport {
+final class MeetingRoomToolSupport {
 
     private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
 
     private MeetingRoomToolSupport() {
     }
 
-    public static Mono<ToolResultBlock> execute(ToolCallParam param, Supplier<MeetingRoomToolResult> action) {
+    static Mono<ToolResultBlock> execute(ToolCallParam param, Supplier<MeetingRoomToolResult> action) {
         MeetingRoomToolResult result;
         try {
             result = action.get();
@@ -61,7 +61,7 @@ public final class MeetingRoomToolSupport {
                 .build();
     }
 
-    public static String requiredUser(ToolCallParam param, String missingUserMessage) {
+    static String requiredUser(ToolCallParam param, String missingUserMessage) {
         String userId = param.getRuntimeContext() == null ? null : param.getRuntimeContext().getUserId();
         if (userId == null || userId.isBlank()) {
             throw new MeetingRoomException(MeetingRoomStatus.FORBIDDEN, missingUserMessage);
@@ -73,12 +73,12 @@ public final class MeetingRoomToolSupport {
         return new MeetingRoomException(MeetingRoomStatus.INVALID_ARGUMENT, message);
     }
 
-    public static String text(Map<?, ?> input, String key) {
+    static String text(Map<?, ?> input, String key) {
         Object value = input.get(key);
         return value instanceof String s && !s.isBlank() ? s.trim() : null;
     }
 
-    public static Integer integer(Map<String, ?> input, String key) {
+    static Integer integer(Map<String, ?> input, String key) {
         Object value = input.get(key);
         try {
             if (value instanceof Number number) {
@@ -93,9 +93,9 @@ public final class MeetingRoomToolSupport {
         return null;
     }
 
-    public static TimeSlot slot(Map<?, ?> input) {
+    static TimeSlot slot(Map<?, ?> input) {
         try {
-            return TimeSlot.of(LocalDate.parse(requiredText(input, "date")),
+            return new TimeSlot(LocalDate.parse(requiredText(input, "date")),
                     LocalTime.parse(requiredText(input, "startTime")),
                     LocalTime.parse(requiredText(input, "endTime")));
         } catch (DateTimeParseException e) {
@@ -111,7 +111,7 @@ public final class MeetingRoomToolSupport {
         return value;
     }
 
-    public static List<TimeSlot> slots(Object raw) {
+    static List<TimeSlot> slots(Object raw) {
         if (!(raw instanceof List<?> list)) {
             throw invalid("slots 必须是数组");
         }

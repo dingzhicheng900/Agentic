@@ -8,7 +8,7 @@
 
 | 站点 | 文件 | 漏了会怎样 |
 | --- | --- | --- |
-| 模型入参 | `tool/MeetingRoomInputs.java` | 模型传了不生效，schema 不认 |
+| 模型入参 | 对应工具内的 `Input` record，例如 `tool/BookMeetingRoomTool.java` | 模型传了不生效，schema 不认 |
 | 入参解析 | `tool/BookMeetingRoomTool.java`（复用 `MeetingRoomToolSupport`，新类型才加 helper） | 编译过，字段悄悄丢 |
 | 服务请求 | `dto/request/BookRoomRequest.java` | 编译不过 |
 | 实体 | `entity/Booking.java`（`create`、`matches`） | 不落库或幂等口径不对 |

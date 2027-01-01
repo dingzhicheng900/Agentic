@@ -16,9 +16,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
 
 import java.io.InputStream;
 import java.time.Clock;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,8 +45,15 @@ class MeetingRoomToolsTest {
                         Map.of("date", "2026-12-17", "startTime", "14:00", "endTime", "15:00"),
                         Map.of("date", "2026-12-17", "startTime", "15:00", "endTime", "16:00")));
 
-        MeetingRoomToolResult result = read(tool.callAsync(param(tool.getName(), input, "u1")).block());
+        ToolResultBlock block = tool.callAsync(param(tool.getName(), input, "u1")).block();
+        JsonNode output = JSON.readTree(outputText(block));
+        assertThat(output.propertyNames()).containsExactlyInAnyOrder("status", "message", "attempts", "booking");
+        JsonNode attempt = output.at("/attempts/0");
+        assertThat(attempt.propertyNames()).containsExactlyInAnyOrder("slot", "status", "rooms");
+        assertThat(attempt.get("slot").propertyNames()).containsExactlyInAnyOrder("date", "startTime", "endTime");
+        assertThat(attempt.at("/rooms/0").propertyNames()).containsExactlyInAnyOrder("roomId", "roomNumber", "capacity");
 
+        MeetingRoomToolResult result = read(block);
         assertThat(result.status()).isEqualTo(MeetingRoomStatus.FOUND);
         assertThat(result.attempts()).hasSize(1);
         assertThat(result.attempts().getFirst().slot().startTime().toString()).isEqualTo("14:00");
@@ -74,8 +83,11 @@ class MeetingRoomToolsTest {
                 "attendees", 6,
                 "userId", "attacker");
 
-        MeetingRoomToolResult result = read(tool.callAsync(param(tool.getName(), input, "real-user")).block());
-
+        ToolResultBlock block = tool.callAsync(param(tool.getName(), input, "real-user")).block();
+        JsonNode booking = JSON.readTree(outputText(block)).get("booking");
+        assertThat(booking.propertyNames()).containsExactlyInAnyOrder("bookingId", "roomId", "roomNumber",
+                "capacity", "date", "startTime", "endTime", "attendees", "status");
+        MeetingRoomToolResult result = read(block);
         assertThat(result.status()).isEqualTo(MeetingRoomStatus.BOOKED);
         assertThat(fixture.bookings.getFirst().getUserId()).isEqualTo("real-user");
     }
@@ -102,7 +114,7 @@ class MeetingRoomToolsTest {
         MeetingRoomFixture fixture = new MeetingRoomFixture();
         MeetingRoomService service = fixture.service(Clock.systemUTC());
         String bookingId = service.book(new BookRoomRequest("u1", "room-302",
-                TimeSlot.of(java.time.LocalDate.of(2026, 12, 17), java.time.LocalTime.of(14, 0),
+                new TimeSlot(java.time.LocalDate.of(2026, 12, 17), java.time.LocalTime.of(14, 0),
                         java.time.LocalTime.of(15, 0)), 6)).booking().bookingId();
         CancelMeetingRoomBookingTool tool = new CancelMeetingRoomBookingTool(service);
 
@@ -175,7 +187,19 @@ class MeetingRoomToolsTest {
         try (InputStream input = getClass().getResourceAsStream("/meetingroom/tool-schemas.json")) {
             assertThat(input).isNotNull();
             JsonNode actual = JSON.valueToTree(schemas);
-            assertThat(actual).isEqualTo(JSON.readTree(input));
+            JsonNode expected = JSON.readTree(input);
+            sortRequiredFields(actual);
+            sortRequiredFields(expected);
+            assertThat(actual).isEqualTo(expected);
+        }
+    }
+
+    // 只忽略 required 的排列顺序，其他数组仍按快照逐项比较。
+    private static void sortRequiredFields(JsonNode schema) {
+        for (JsonNode required : schema.findValues("required")) {
+            ArrayNode fields = (ArrayNode) required;
+            List<JsonNode> sorted = fields.valueStream().sorted(Comparator.comparing(JsonNode::stringValue)).toList();
+            fields.removeAll().addAll(sorted);
         }
     }
 
@@ -198,6 +222,10 @@ class MeetingRoomToolsTest {
     }
 
     private MeetingRoomToolResult read(ToolResultBlock block) throws Exception {
-        return JSON.readValue(((TextBlock) block.getOutput().getFirst()).getText(), MeetingRoomToolResult.class);
+        return JSON.readValue(outputText(block), MeetingRoomToolResult.class);
+    }
+
+    private static String outputText(ToolResultBlock block) {
+        return ((TextBlock) block.getOutput().getFirst()).getText();
     }
 }

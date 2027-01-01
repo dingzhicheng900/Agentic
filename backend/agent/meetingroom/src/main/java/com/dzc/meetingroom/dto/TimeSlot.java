@@ -1,5 +1,6 @@
 package com.dzc.meetingroom.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 
@@ -19,11 +20,7 @@ public record TimeSlot(
         @Schema(description = "结束时间，ISO 本地时间格式；必须晚于开始时间", example = "15:00:00")
         LocalTime endTime) {
 
-    /** 例：TimeSlot.of(2026-12-17, 14:00, 15:00)。 */
-    public static TimeSlot of(LocalDate date, LocalTime startTime, LocalTime endTime) {
-        return new TimeSlot(date, startTime, endTime);
-    }
-
+    @JsonIgnore
     @AssertTrue(message = "时间段必须包含日期、开始时间和结束时间，且结束时间必须晚于开始时间")
     public boolean isValid() {
         return date != null && startTime != null && endTime != null && endTime.isAfter(startTime);
