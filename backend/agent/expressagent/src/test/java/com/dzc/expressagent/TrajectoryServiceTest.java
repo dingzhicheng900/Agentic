@@ -26,6 +26,23 @@ class TrajectoryServiceTest {
     }
 
     @Test
+    void blankNumberAsksForCompleteTrackingNumber() {
+        assertEquals("请提供完整的快递单号。", service.describe(null));
+        assertEquals("请提供完整的快递单号。", service.describe(""));
+        assertEquals("请提供完整的快递单号。", service.describe("   "));
+    }
+
+    @Test
+    void invalidNumberAsksForSingleCompleteTrackingNumber() {
+        String expected = "请一次提供一个完整、只含字母和数字的快递单号。";
+        assertEquals(expected, service.describe("SF 1234 5678"));
+        assertEquals(expected, service.describe("sd22 sd33"));
+        assertEquals(expected, service.describe("sd 22 sd fgd"));
+        assertEquals(expected, service.describe("SD22-33"));
+        assertEquals(expected, service.describe("AB12"));
+    }
+
+    @Test
     void unknownNumberGivesFixedWordingInsteadOfFabrication() {
         String text = service.describe("XX0000000000");
         assertTrue(text.contains("查无此单"));

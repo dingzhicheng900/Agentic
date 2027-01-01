@@ -29,6 +29,12 @@ public class TrajectoryService {
     /** 播报文本：承运方、单号、当前状态与全部节点；查无此单时给固定话术，不编造。 */
     public String describe(String trackingNo) {
         String normalized = normalize(trackingNo);
+        if (normalized.isEmpty()) {
+            return TrajectoryTemplate.missingTrackingNo();
+        }
+        if (!normalized.matches("[A-Z0-9]{6,32}")) {
+            return TrajectoryTemplate.invalidTrackingNo();
+        }
         Waybill waybill = waybillMapper.findByTrackingNo(normalized);
         if (waybill == null) {
             return TrajectoryTemplate.notFound(normalized);

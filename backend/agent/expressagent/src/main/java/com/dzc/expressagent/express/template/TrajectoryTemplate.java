@@ -30,6 +30,12 @@ public final class TrajectoryTemplate {
     /** 单个轨迹节点模板。 */
     private static final String NODE = "[${time}] ${place} ${action}";
 
+    /** 单号为空话术。 */
+    private static final String MISSING_TRACKING_NO = "请提供完整的快递单号。";
+
+    /** 单号格式不合法话术。 */
+    private static final String INVALID_TRACKING_NO = "请一次提供一个完整、只含字母和数字的快递单号。";
+
     /** 查无此单话术。 */
     private static final String NOT_FOUND = "查无此单：没有找到单号 ${trackingNo} 的轨迹记录，请核对单号后重试。";
 
@@ -52,6 +58,16 @@ public final class TrajectoryTemplate {
                 "count", String.valueOf(events.size()),
                 "nodes", nodes);
         return PLACEHOLDER.replacePlaceholders(TRAJECTORY, values::get);
+    }
+
+    /** 单号为空话术。 */
+    public static String missingTrackingNo() {
+        return MISSING_TRACKING_NO;
+    }
+
+    /** 单号格式不合法话术。 */
+    public static String invalidTrackingNo() {
+        return INVALID_TRACKING_NO;
     }
 
     /** 查无此单话术。 */
